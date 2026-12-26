@@ -2214,43 +2214,12 @@ fun AureoleDockFadeScrim(
 }
 
 /**
- * Replaces plain `" • "` bullet separators with a quiet antique-gold `" ✦ "` star
- * strictly in UI presentation without altering localized string resources.
+ * Returns folder metadata with the standard muted bullet separator (` • `) unchanged.
  */
 fun buildAureoleMetadataAnnotatedString(
     text: String,
     isAureole: Boolean,
     isLight: Boolean
-): AnnotatedString {
-    if (!isAureole || !text.contains("•")) return AnnotatedString(text)
-    val starColor = if (isLight) Color(0xFFC4A05A) else Color(0xFFDDB668).copy(alpha = 0.86f)
-    val parts = text.split(" • ")
-    if (parts.size <= 1) {
-        val replaced = text.replace("•", "✦")
-        return buildAnnotatedString {
-            replaced.forEach { ch ->
-                if (ch == '✦') {
-                    pushStyle(SpanStyle(color = starColor))
-                    append(ch)
-                    pop()
-                } else {
-                    append(ch)
-                }
-            }
-        }
-    }
-    return buildAnnotatedString {
-        parts.forEachIndexed { idx, part ->
-            if (idx > 0) {
-                append(" ")
-                pushStyle(SpanStyle(color = starColor))
-                append("✦")
-                pop()
-                append(" ")
-            }
-            append(part)
-        }
-    }
-}
+): AnnotatedString = AnnotatedString(text)
 
 

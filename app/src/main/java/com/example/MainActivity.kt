@@ -76,8 +76,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 
-// TODO: Revert to false before public release to re-enable FLAG_SECURE inside Private Vault
-private const val TEMP_ALLOW_VAULT_SCREENSHOTS = true
+private const val TEMP_ALLOW_VAULT_SCREENSHOTS = false
 
 internal data class DisplayModeCandidate(
     val modeId: Int,

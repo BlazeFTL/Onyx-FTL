@@ -296,6 +296,7 @@ import com.example.model.withUniqueLazyKeys
 import com.example.ui.NocturneViewModel
 import com.example.ui.components.LocalOnyxAutoHideScrollController
 import com.example.ui.theme.AureoleDockFadeScrim
+import com.example.ui.theme.AureoleEarringGlint
 import com.example.ui.theme.AureoleKeepsakeNotebookDoodle
 import com.example.ui.theme.AureoleLostSearchDoodle
 import com.example.ui.theme.AureoleMaterialTokens
@@ -8677,15 +8678,34 @@ internal fun OnyxBorderlessVideoRow(
                         )
                     }
                 }
+                val isAureoleInlineBadge = onyxTheme.isAureoleTheme
+                val aureoleInlineColors = if (isAureoleInlineBadge) resolveAureoleExtraColors(onyxTheme.isLightTheme) else null
                 if (isLastPlayed) {
+                    val lastShape = when {
+                        isM3E -> RoundedCornerShape(6.dp)
+                        isAureoleInlineBadge -> OnyxListBadgeShape5Dp
+                        else -> OnyxListBadgeShape4Dp
+                    }
                     Box(
                         modifier = Modifier
                             .padding(end = 6.dp)
-                            .clip(if (isM3E) RoundedCornerShape(6.dp) else OnyxListBadgeShape4Dp)
-                            .background(if (isM3E) onyxTheme.m3TertiaryContainer else lastPillFillColor)
+                            .clip(lastShape)
+                            .background(
+                                when {
+                                    isAureoleInlineBadge -> if (onyxTheme.isLightTheme) Color(0xFFF8EED6) else Color(0xFF332D22)
+                                    isM3E -> onyxTheme.m3TertiaryContainer
+                                    else -> lastPillFillColor
+                                }
+                            )
                             .then(
                                 if (isM3E) {
                                     Modifier
+                                } else if (isAureoleInlineBadge && aureoleInlineColors != null) {
+                                    Modifier.border(
+                                        width = 0.8.dp,
+                                        color = aureoleInlineColors.staffGold.copy(alpha = 0.78f),
+                                        shape = lastShape
+                                    )
                                 } else {
                                     Modifier.border(
                                         width = if (isWireframe) 1.0.dp else 0.75.dp,
@@ -8694,39 +8714,75 @@ internal fun OnyxBorderlessVideoRow(
                                     )
                                 }
                             )
-                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                            .padding(
+                                horizontal = if (isAureoleInlineBadge) 5.5.dp else 5.dp,
+                                vertical = if (isAureoleInlineBadge) 1.5.dp else 1.dp
+                            )
                             .testTag("video_last_badge_${video.id}")
                     ) {
-                        Text(
-                            text = stringResource(R.string.badge_last),
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp,
-                            color = if (isM3E) onyxTheme.m3OnTertiaryContainer else lastAccentTextColor
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            if (isAureoleInlineBadge) {
+                                AureoleEarringGlint(
+                                    isLight = onyxTheme.isLightTheme,
+                                    modifier = Modifier.size(width = 3.5.dp, height = 6.5.dp)
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.badge_last),
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = if (isAureoleInlineBadge) 8.5.sp else 9.sp,
+                                color = when {
+                                    isAureoleInlineBadge -> if (onyxTheme.isLightTheme) Color(0xFF4C3A16) else Color(0xFFF3DFB1)
+                                    isM3E -> onyxTheme.m3OnTertiaryContainer
+                                    else -> lastAccentTextColor
+                                }
+                            )
+                        }
                     }
                 }
                 if (globalSettings.showNewTag && video.isNew) {
+                    val newShape = when {
+                        isM3E -> RoundedCornerShape(6.dp)
+                        isAureoleInlineBadge -> OnyxListBadgeShape5Dp
+                        else -> OnyxListBadgeShape4Dp
+                    }
                     Box(
                         modifier = Modifier
                             .padding(end = 6.dp)
-                            .clip(if (isM3E) RoundedCornerShape(6.dp) else OnyxListBadgeShape4Dp)
-                            .background(if (isM3E) onyxTheme.m3PrimaryContainer else onyxTheme.badgeFillColor)
+                            .clip(newShape)
+                            .background(
+                                when {
+                                    isAureoleInlineBadge -> if (onyxTheme.isLightTheme) Color(0xFF79B4D2) else Color(0xFF8EC5E2)
+                                    isM3E -> onyxTheme.m3PrimaryContainer
+                                    else -> onyxTheme.badgeFillColor
+                                }
+                            )
                             .then(
-                                if (isM3E) {
+                                if (isM3E || isAureoleInlineBadge) {
                                     Modifier
                                 } else {
                                     Modifier.border(onyxTheme.badgeBorderWidth, onyxTheme.badgeBorderColor, OnyxListBadgeShape4Dp)
                                 }
                             )
-                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                            .padding(
+                                horizontal = if (isAureoleInlineBadge) 5.5.dp else 5.dp,
+                                vertical = if (isAureoleInlineBadge) 1.5.dp else 1.dp
+                            )
                     ) {
                         Text(
                             text = stringResource(R.string.badge_new),
                             fontFamily = JetBrainsMonoFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp,
-                            color = if (isM3E) onyxTheme.m3OnPrimaryContainer else TextPrimary
+                            fontSize = if (isAureoleInlineBadge) 8.5.sp else 9.sp,
+                            color = when {
+                                isAureoleInlineBadge -> Color(0xFF142130)
+                                isM3E -> onyxTheme.m3OnPrimaryContainer
+                                else -> TextPrimary
+                            }
                         )
                     }
                 }
@@ -9080,52 +9136,105 @@ private fun OnyxCinemaGridCard(
                             )
                         }
                     }
+                    val isAureoleGridBadge = onyxTheme.isAureoleTheme
+                    val aureoleGridColors = if (isAureoleGridBadge) resolveAureoleExtraColors(onyxTheme.isLightTheme) else null
                     if (isLastPlayed) {
-                        val lastShape = if (isM3E) RoundedCornerShape(6.dp) else OnyxListBadgeShape4Dp
+                        val lastShape = when {
+                            isM3E -> RoundedCornerShape(6.dp)
+                            isAureoleGridBadge -> OnyxListBadgeShape5Dp
+                            else -> OnyxListBadgeShape4Dp
+                        }
                         Box(
                             modifier = Modifier
                                 .padding(end = 5.dp)
                                 .clip(lastShape)
-                                .background(if (isM3E) onyxTheme.m3TertiaryContainer else lastPillFillColor)
+                                .background(
+                                    when {
+                                        isAureoleGridBadge -> if (onyxTheme.isLightTheme) Color(0xFFF8EED6) else Color(0xFF332D22)
+                                        isM3E -> onyxTheme.m3TertiaryContainer
+                                        else -> lastPillFillColor
+                                    }
+                                )
                                 .then(
                                     if (isM3E) Modifier
-                                    else Modifier.border(
+                                    else if (isAureoleGridBadge && aureoleGridColors != null) {
+                                        Modifier.border(
+                                            width = 0.8.dp,
+                                            color = aureoleGridColors.staffGold.copy(alpha = 0.78f),
+                                            shape = lastShape
+                                        )
+                                    } else Modifier.border(
                                         width = if (isWireframe) 1.0.dp else 0.75.dp,
                                         color = lastPillBorderColor,
                                         shape = OnyxListBadgeShape4Dp
                                     )
                                 )
-                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                                .padding(
+                                    horizontal = if (isAureoleGridBadge) 5.dp else 4.dp,
+                                    vertical = if (isAureoleGridBadge) 1.5.dp else 1.dp
+                                )
                                 .testTag("video_last_badge_${video.id}")
                         ) {
-                            Text(
-                                text = stringResource(R.string.badge_last),
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 9.sp,
-                                color = if (isM3E) onyxTheme.m3OnTertiaryContainer else lastAccentTextColor
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                if (isAureoleGridBadge) {
+                                    AureoleEarringGlint(
+                                        isLight = onyxTheme.isLightTheme,
+                                        modifier = Modifier.size(width = 3.5.dp, height = 6.5.dp)
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(R.string.badge_last),
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = if (isAureoleGridBadge) 8.5.sp else 9.sp,
+                                    color = when {
+                                        isAureoleGridBadge -> if (onyxTheme.isLightTheme) Color(0xFF4C3A16) else Color(0xFFF3DFB1)
+                                        isM3E -> onyxTheme.m3OnTertiaryContainer
+                                        else -> lastAccentTextColor
+                                    }
+                                )
+                            }
                         }
                     }
                     if (globalSettings.showNewTag && video.isNew) {
-                        val newShape = if (isM3E) RoundedCornerShape(6.dp) else OnyxListBadgeShape4Dp
+                        val newShape = when {
+                            isM3E -> RoundedCornerShape(6.dp)
+                            isAureoleGridBadge -> OnyxListBadgeShape5Dp
+                            else -> OnyxListBadgeShape4Dp
+                        }
                         Box(
                             modifier = Modifier
                                 .padding(end = 5.dp)
                                 .clip(newShape)
-                                .background(if (isM3E) onyxTheme.m3PrimaryContainer else onyxTheme.badgeFillColor)
+                                .background(
+                                    when {
+                                        isAureoleGridBadge -> if (onyxTheme.isLightTheme) Color(0xFF79B4D2) else Color(0xFF8EC5E2)
+                                        isM3E -> onyxTheme.m3PrimaryContainer
+                                        else -> onyxTheme.badgeFillColor
+                                    }
+                                )
                                 .then(
-                                    if (isM3E) Modifier
+                                    if (isM3E || isAureoleGridBadge) Modifier
                                     else Modifier.border(onyxTheme.badgeBorderWidth, onyxTheme.badgeBorderColor, OnyxListBadgeShape4Dp)
                                 )
-                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                                .padding(
+                                    horizontal = if (isAureoleGridBadge) 5.dp else 4.dp,
+                                    vertical = if (isAureoleGridBadge) 1.5.dp else 1.dp
+                                )
                         ) {
                             Text(
                                 text = stringResource(R.string.badge_new),
                                 fontFamily = JetBrainsMonoFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 9.sp,
-                                color = if (isM3E) onyxTheme.m3OnPrimaryContainer else TextPrimary
+                                fontSize = if (isAureoleGridBadge) 8.5.sp else 9.sp,
+                                color = when {
+                                    isAureoleGridBadge -> Color(0xFF142130)
+                                    isM3E -> onyxTheme.m3OnPrimaryContainer
+                                    else -> TextPrimary
+                                }
                             )
                         }
                     }
