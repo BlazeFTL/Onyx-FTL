@@ -278,7 +278,7 @@ import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.components.rememberOnyxReducedMotion
 import com.example.ui.theme.AureoleHeaderPetals
-import com.example.ui.theme.AureoleMimicCornerPeek
+import com.example.ui.theme.AureoleFullCardMimicOverlay
 import com.example.ui.theme.AureoleShootingStarOverlay
 import com.example.ui.theme.StrahlButterflyGlint
 import com.example.ui.theme.drawEraSliderThumbAndTrack
@@ -2734,17 +2734,21 @@ private fun AppUiThemePreviewCard(
     }
 
     val isAureoleCard = theme == AppUiTheme.AUREOLE
+    val reducedMotion = rememberOnyxReducedMotion()
+    val enableMimicMotion = !reducedMotion && onyxTheme.enableFolderEffects
     val secretScope = rememberCoroutineScope()
     val secretWiggleOffset = remember { Animatable(0f) }
+    val cardScaleAnim = remember { Animatable(1f) }
+    val cardRockRotAnim = remember { Animatable(0f) }
     var secretTapCount by remember { mutableIntStateOf(0) }
     var secretLastTapMs by remember { mutableLongStateOf(0L) }
     var secretLineIndex by remember { mutableIntStateOf(0) }
-    var showMimicCornerPeek by remember { mutableStateOf(false) }
+    var showFullCardMimic by remember { mutableStateOf(false) }
 
-    LaunchedEffect(showMimicCornerPeek) {
-        if (showMimicCornerPeek) {
-            delay(1800L)
-            showMimicCornerPeek = false
+    LaunchedEffect(showFullCardMimic, enableMimicMotion) {
+        if (showFullCardMimic) {
+            delay(if (enableMimicMotion) 2150L else 1400L)
+            showFullCardMimic = false
         }
     }
 
@@ -2752,6 +2756,9 @@ private fun AppUiThemePreviewCard(
         modifier = modifier
             .graphicsLayer {
                 translationX = if (isAureoleCard) secretWiggleOffset.value else 0f
+                scaleX = if (isAureoleCard) cardScaleAnim.value else 1f
+                scaleY = if (isAureoleCard) cardScaleAnim.value else 1f
+                rotationZ = if (isAureoleCard) cardRockRotAnim.value else 0f
             }
             .clip(RoundedCornerShape(14.dp))
             .background(cardBackground)
@@ -2770,24 +2777,63 @@ private fun AppUiThemePreviewCard(
                         secretTapCount = 1
                     }
                     secretLastTapMs = now
-                    if (secretTapCount >= 3) {
-                        secretTapCount = 0
-                        val msgRes = if (secretLineIndex % 2 == 0) {
-                            R.string.theme_aureole_secret_1
-                        } else {
-                            R.string.theme_aureole_secret_2
+                    when (secretTapCount) {
+                        1 -> {
+                            if (enableMimicMotion) {
+                                secretScope.launch {
+                                    launch {
+                                        cardScaleAnim.animateTo(0.96f, tween(65, easing = FastOutSlowInEasing))
+                                        cardScaleAnim.animateTo(1.02f, tween(85, easing = FastOutSlowInEasing))
+                                        cardScaleAnim.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium))
+                                    }
+                                    launch {
+                                        listOf(-3.5f, 3.5f, -1.8f, 0f).forEach { target ->
+                                            cardRockRotAnim.animateTo(target, tween(68, easing = FastOutSlowInEasing))
+                                        }
+                                    }
+                                }
+                            }
                         }
-                        secretLineIndex += 1
-                        val msg = previewContext.getString(msgRes)
-                        onShowToast?.invoke(msg)
-                        showMimicCornerPeek = true
-                        if (onyxTheme.enableFolderEffects) {
-                            secretScope.launch {
-                                listOf(-10f, 10f, -7f, 7f, -3f, 3f, 0f).forEach { target ->
-                                    secretWiggleOffset.animateTo(
-                                        targetValue = target,
-                                        animationSpec = tween(durationMillis = 48, easing = FastOutSlowInEasing)
-                                    )
+                        2 -> {
+                            if (enableMimicMotion) {
+                                secretScope.launch {
+                                    launch {
+                                        cardScaleAnim.animateTo(0.95f, tween(60, easing = FastOutSlowInEasing))
+                                        cardScaleAnim.animateTo(1.03f, tween(80, easing = FastOutSlowInEasing))
+                                        cardScaleAnim.animateTo(1f, spring(dampingRatio = 0.50f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium))
+                                    }
+                                    launch {
+                                        listOf(-6f, 6f, -4.5f, 3.5f, -2f, 0f).forEach { target ->
+                                            cardRockRotAnim.animateTo(target, tween(58, easing = FastOutSlowInEasing))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        else -> {
+                            secretTapCount = 0
+                            val msgRes = if (secretLineIndex % 2 == 0) {
+                                R.string.theme_aureole_secret_1
+                            } else {
+                                R.string.theme_aureole_secret_2
+                            }
+                            secretLineIndex += 1
+                            val msg = previewContext.getString(msgRes)
+                            onShowToast?.invoke(msg)
+                            showFullCardMimic = true
+                            if (enableMimicMotion) {
+                                secretScope.launch {
+                                    cardRockRotAnim.snapTo(0f)
+                                    cardScaleAnim.animateTo(1.03f, tween(80, easing = FastOutSlowInEasing))
+                                    cardScaleAnim.animateTo(1f, spring(dampingRatio = 0.52f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium))
+                                }
+                                secretScope.launch {
+                                    listOf(-8f, 8f, -5f, 5f, -2f, 0f).forEach { target ->
+                                        secretWiggleOffset.animateTo(
+                                            targetValue = target,
+                                            animationSpec = tween(durationMillis = 48, easing = FastOutSlowInEasing)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -3077,17 +3123,14 @@ private fun AppUiThemePreviewCard(
         }
         }
 
-        if (isAureoleCard) {
-            androidx.compose.animation.AnimatedVisibility(
-                visible = showMimicCornerPeek,
-                enter = fadeIn(tween(180)),
-                exit = fadeOut(tween(260)),
+        if (isAureoleCard && showFullCardMimic) {
+            AureoleFullCardMimicOverlay(
+                isLight = isPreviewLight,
+                enableMotion = enableMimicMotion,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 2.dp, end = 2.dp)
-            ) {
-                AureoleMimicCornerPeek(isLight = isPreviewLight)
-            }
+                    .matchParentSize()
+                    .clip(RoundedCornerShape(14.dp))
+            )
         }
     }
 }

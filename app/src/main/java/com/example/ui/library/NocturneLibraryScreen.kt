@@ -475,7 +475,9 @@ private class AureoleScarfController {
     val onLogoOffsetYDpAnim = Animatable(0f)
     val onLogoTasselFlutterAnim = Animatable(0f)
     val fallProgressAnim = Animatable(0f)
+    val fallHopDpAnim = Animatable(0f)
     val settleBounceDpAnim = Animatable(0f)
+    val settleScaleYAnim = Animatable(1f)
 
     suspend fun resetSilently() {
         tapCount = 0
@@ -484,7 +486,9 @@ private class AureoleScarfController {
         onLogoOffsetYDpAnim.snapTo(0f)
         onLogoTasselFlutterAnim.snapTo(0f)
         fallProgressAnim.snapTo(0f)
+        fallHopDpAnim.snapTo(0f)
         settleBounceDpAnim.snapTo(0f)
+        settleScaleYAnim.snapTo(1f)
     }
 }
 
@@ -731,22 +735,53 @@ fun NocturneLibraryScreen(
         if (aureoleScarfController.state == AureoleScarfState.FALLING && onyxTheme.isAureoleTheme) {
             val enableMotion = !aureoleReducedMotion && onyxTheme.enableFolderEffects
             aureoleScarfController.fallProgressAnim.snapTo(0f)
+            aureoleScarfController.fallHopDpAnim.snapTo(0f)
             aureoleScarfController.settleBounceDpAnim.snapTo(0f)
-            aureoleScarfController.fallProgressAnim.animateTo(
-                targetValue = 1f,
-                animationSpec = if (enableMotion) {
-                    tween(durationMillis = 1150, easing = androidx.compose.animation.core.EaseInOutCubic)
-                } else {
-                    tween(durationMillis = 300, easing = FastOutSlowInEasing)
+            aureoleScarfController.settleScaleYAnim.snapTo(1f)
+            if (enableMotion) {
+                // Brief upward micro-hop on detach (~90ms, -5.dp) before drifting down
+                aureoleScarfController.fallHopDpAnim.animateTo(
+                    targetValue = -5f,
+                    animationSpec = tween(durationMillis = 90, easing = FastOutSlowInEasing)
+                )
+                val fallJob = launch {
+                    aureoleScarfController.fallProgressAnim.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(
+                            durationMillis = 1200,
+                            easing = androidx.compose.animation.core.EaseInOutCubic
+                        )
+                    )
                 }
-            )
+                aureoleScarfController.fallHopDpAnim.animateTo(
+                    targetValue = 0f,
+                    animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                )
+                fallJob.join()
+            } else {
+                aureoleScarfController.fallProgressAnim.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
+                )
+            }
             aureoleScarfController.state = AureoleScarfState.ON_HOME_TAB
             if (enableMotion) {
                 launch {
-                    aureoleScarfController.settleBounceDpAnim.snapTo(-4.5f)
+                    aureoleScarfController.settleBounceDpAnim.snapTo(2f)
                     aureoleScarfController.settleBounceDpAnim.animateTo(
                         targetValue = 0f,
-                        animationSpec = spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessMediumLow)
+                        animationSpec = spring(dampingRatio = 0.50f, stiffness = Spring.StiffnessMedium)
+                    )
+                }
+                launch {
+                    aureoleScarfController.settleScaleYAnim.snapTo(0.92f)
+                    aureoleScarfController.settleScaleYAnim.animateTo(
+                        targetValue = 1.03f,
+                        animationSpec = tween(durationMillis = 95, easing = FastOutSlowInEasing)
+                    )
+                    aureoleScarfController.settleScaleYAnim.animateTo(
+                        targetValue = 1f,
+                        animationSpec = spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessMediumLow)
                     )
                 }
             }
@@ -2755,9 +2790,11 @@ fun NocturneLibraryScreen(
             val overlayDensity = LocalDensity.current
             val enableMotion = !aureoleReducedMotion && onyxTheme.enableFolderEffects
             val startLocal = scarfOrigin - libraryRootOriginInRoot
+            // Target the exact Home house roof peak reported by OnyxDockAnimatedIcon so the
+            // collar bottom drapes directly over the pointy roof tip with zero gap.
             val endLocal = Offset(
                 x = scarfHomeRoof.x - libraryRootOriginInRoot.x,
-                y = scarfHomeRoof.y - libraryRootOriginInRoot.y - with(overlayDensity) { 2.dp.toPx() }
+                y = scarfHomeRoof.y - libraryRootOriginInRoot.y - with(overlayDensity) { 2.5.dp.toPx() }
             )
             val baseW = 30.dp
             val baseH = 21.dp
@@ -2765,27 +2802,30 @@ fun NocturneLibraryScreen(
             val baseHPx = with(overlayDensity) { baseH.toPx() }
             val isFalling = aureoleScarfController.state == AureoleScarfState.FALLING
             val p = if (isFalling) aureoleScarfController.fallProgressAnim.value.coerceIn(0f, 1f) else 1f
-            val pendulumAmpPx = with(overlayDensity) { 18.dp.toPx() }
-            val damp = (1f - p)
+            val pendulumAmpPx = with(overlayDensity) { 16.dp.toPx() }
+            val damp = (1f - p) * (1f - p * 0.15f)
+            val driftPhase = p * 3.0 * kotlin.math.PI
             val driftX = if (isFalling && enableMotion) {
-                pendulumAmpPx * kotlin.math.sin(p * 3.5 * kotlin.math.PI).toFloat() * damp
+                pendulumAmpPx * kotlin.math.sin(driftPhase).toFloat() * damp
             } else {
                 0f
             }
+            // Phase-lagged rotation aligned to horizontal pendulum velocity (±14° max)
             val swayRot = if (isFalling && enableMotion) {
-                15f * kotlin.math.cos(p * 3.5 * kotlin.math.PI).toFloat() * damp
+                14f * kotlin.math.cos(driftPhase).toFloat() * damp
             } else {
                 0f
             }
             val fringeDrag = if (isFalling && enableMotion) {
-                -14f * kotlin.math.sin(p * kotlin.math.PI).toFloat()
+                -15f * kotlin.math.sin(p * kotlin.math.PI).toFloat()
             } else {
                 0f
             }
+            val hopPx = with(overlayDensity) { aureoleScarfController.fallHopDpAnim.value.dp.toPx() }
             val settlePx = with(overlayDensity) { aureoleScarfController.settleBounceDpAnim.value.dp.toPx() }
+            val settleScaleY = aureoleScarfController.settleScaleYAnim.value
             val centerX = androidx.compose.ui.util.lerp(startLocal.x, endLocal.x, p) + driftX
-            val centerY = androidx.compose.ui.util.lerp(startLocal.y, endLocal.y, p) + settlePx
-            val scarfScale = androidx.compose.ui.util.lerp(1f, 0.72f, p)
+            val centerY = androidx.compose.ui.util.lerp(startLocal.y, endLocal.y, p) + hopPx + settlePx
 
             AureoleScarfMark(
                 isLight = onyxTheme.isLightTheme,
@@ -2802,9 +2842,11 @@ fun NocturneLibraryScreen(
                     }
                     .graphicsLayer {
                         clip = false
-                        scaleX = scarfScale
-                        scaleY = scarfScale
+                        // Stay full size (1.0f) during fall and perched landing
+                        scaleX = 1.0f
+                        scaleY = settleScaleY
                         rotationZ = swayRot
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.72f)
                     }
                     .width(baseW)
                     .height(baseH)
@@ -3821,41 +3863,80 @@ private fun OnyxCleanHeaderBar(
                                 when (controller.tapCount) {
                                     1 -> {
                                         scarfScope.launch {
-                                            controller.onLogoRotationAnim.animateTo(
-                                                targetValue = 5f,
-                                                animationSpec = if (enableMotion) {
-                                                    spring(dampingRatio = 0.58f, stiffness = Spring.StiffnessMediumLow)
-                                                } else snap()
-                                            )
+                                            if (enableMotion) {
+                                                // Vertical micro-pop (-2.5.dp -> 0.dp)
+                                                launch {
+                                                    controller.onLogoOffsetYDpAnim.animateTo(
+                                                        targetValue = -2.5f,
+                                                        animationSpec = tween(durationMillis = 80, easing = FastOutSlowInEasing)
+                                                    )
+                                                    controller.onLogoOffsetYDpAnim.animateTo(
+                                                        targetValue = 0f,
+                                                        animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium)
+                                                    )
+                                                }
+                                                // Curious damped rotational bobble: 0 -> -9 -> +7 -> -4 -> +3 -> settle ~4
+                                                launch {
+                                                    listOf(-9f, 7f, -4f, 3f).forEach { target ->
+                                                        controller.onLogoRotationAnim.animateTo(
+                                                            targetValue = target,
+                                                            animationSpec = tween(durationMillis = 72, easing = FastOutSlowInEasing)
+                                                        )
+                                                    }
+                                                    controller.onLogoRotationAnim.animateTo(
+                                                        targetValue = 4f,
+                                                        animationSpec = spring(dampingRatio = 0.52f, stiffness = Spring.StiffnessMediumLow)
+                                                    )
+                                                }
+                                                // Quick tassel wiggle
+                                                launch {
+                                                    listOf(7f, -5f, 3f, 0f).forEach { target ->
+                                                        controller.onLogoTasselFlutterAnim.animateTo(
+                                                            targetValue = target,
+                                                            animationSpec = tween(durationMillis = 68, easing = FastOutSlowInEasing)
+                                                        )
+                                                    }
+                                                }
+                                            } else {
+                                                controller.onLogoRotationAnim.snapTo(4f)
+                                            }
                                         }
                                     }
                                     2 -> {
                                         scarfScope.launch {
-                                            launch {
-                                                controller.onLogoOffsetYDpAnim.animateTo(
-                                                    targetValue = 3f,
-                                                    animationSpec = if (enableMotion) {
-                                                        spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)
-                                                    } else snap()
-                                                )
-                                            }
-                                            launch {
-                                                controller.onLogoRotationAnim.animateTo(
-                                                    targetValue = 11f,
-                                                    animationSpec = if (enableMotion) {
-                                                        spring(dampingRatio = 0.52f, stiffness = Spring.StiffnessMediumLow)
-                                                    } else snap()
-                                                )
-                                            }
                                             if (enableMotion) {
+                                                // Slip 3.5.dp lower on 'O'
                                                 launch {
-                                                    listOf(8f, -6f, 3f, 0f).forEach { target ->
+                                                    controller.onLogoOffsetYDpAnim.animateTo(
+                                                        targetValue = 3.5f,
+                                                        animationSpec = spring(dampingRatio = 0.48f, stiffness = Spring.StiffnessMediumLow)
+                                                    )
+                                                }
+                                                // Bigger looser double-bobble: +13 -> -11 -> +9
+                                                launch {
+                                                    listOf(13f, -11f, 9f).forEach { target ->
+                                                        controller.onLogoRotationAnim.animateTo(
+                                                            targetValue = target,
+                                                            animationSpec = tween(durationMillis = 82, easing = FastOutSlowInEasing)
+                                                        )
+                                                    }
+                                                    controller.onLogoRotationAnim.animateTo(
+                                                        targetValue = 9f,
+                                                        animationSpec = spring(dampingRatio = 0.46f, stiffness = Spring.StiffnessMediumLow)
+                                                    )
+                                                }
+                                                // Faster tassel flutter
+                                                launch {
+                                                    listOf(11f, -9f, 7f, -4f, 0f).forEach { target ->
                                                         controller.onLogoTasselFlutterAnim.animateTo(
                                                             targetValue = target,
-                                                            animationSpec = tween(durationMillis = 85, easing = FastOutSlowInEasing)
+                                                            animationSpec = tween(durationMillis = 60, easing = FastOutSlowInEasing)
                                                         )
                                                     }
                                                 }
+                                            } else {
+                                                controller.onLogoOffsetYDpAnim.snapTo(3.5f)
+                                                controller.onLogoRotationAnim.snapTo(9f)
                                             }
                                         }
                                     }

@@ -101,10 +101,12 @@ import com.example.model.HudGlassStyle
 import com.example.model.NocturneGlobalSettings
 import com.example.model.VideoFolder
 import com.example.model.VideoItem
+import com.example.ui.theme.AureoleCoatButtonDots
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalOnyxThemeState
 import com.example.ui.theme.buildPureGlassDiagonalRimBrush
 import com.example.ui.theme.buildPureGlassTopEdgeSheenBrush
+import com.example.ui.theme.resolveAureoleExtraColors
 import com.example.ui.theme.resolveM3eFolderPastelPair
 import com.example.ui.theme.resolveSolidFallbackBorderColor
 import com.example.ui.theme.resolveSolidFallbackSurfaceColor
@@ -488,7 +490,24 @@ internal fun pureGlassBleedAlpha(onyxTheme: OnyxThemeState): Float {
         HudGlassStyle.OBSIDIAN_ACRYLIC -> if (isLight) 0.62f else 0.58f
         HudGlassStyle.DEEP_OBSIDIAN -> if (isLight) 0.54f else 0.60f
         HudGlassStyle.MATERIAL_TONAL -> 1.0f
-        HudGlassStyle.STRAHL_GLASS -> if (isLight) 0.84f else 0.78f
+        HudGlassStyle.STRAHL_GLASS -> if (isLight) 0.96f else 0.94f
+    }
+}
+
+internal fun strahlVellumFrontBrush(
+    onyxTheme: OnyxThemeState,
+    bucketSeed: Int
+): Brush {
+    val isLight = onyxTheme.isLightTheme
+    val tint = resolveAureoleExtraColors(isLight).folderTintFor(bucketSeed)
+    return if (isLight) {
+        val topLeft = Color(0xFFFCF9F2).copy(alpha = 0.96f)
+        val bottomRight = lerp(Color(0xFFF2ECE0), tint, 0.16f).copy(alpha = 0.97f)
+        Brush.linearGradient(0f to topLeft, 1f to bottomRight)
+    } else {
+        val topLeft = Color(0xFF242938).copy(alpha = 0.94f)
+        val bottomRight = lerp(Color(0xFF1A1F2C), tint, 0.12f).copy(alpha = 0.95f)
+        Brush.linearGradient(0f to topLeft, 1f to bottomRight)
     }
 }
 
@@ -575,10 +594,12 @@ internal fun pureGlassFrostedVeilBrush(onyxTheme: OnyxThemeState): Brush {
             bottomAlpha = 1f
         }
         HudGlassStyle.STRAHL_GLASS -> {
-            tintBase = if (isLight) Color(0xFFFAF7F0) else Color(0xFF1B202E)
-            topAlpha = if (isLight) 0.76f else 0.70f
-            midAlpha = if (isLight) 0.84f else 0.78f
-            bottomAlpha = if (isLight) 0.90f else 0.86f
+            val topLeft = if (isLight) Color(0xFFFCF9F2).copy(alpha = 0.96f) else Color(0xFF242938).copy(alpha = 0.94f)
+            val bottomRight = if (isLight) Color(0xFFF2ECE0).copy(alpha = 0.97f) else Color(0xFF1A1F2C).copy(alpha = 0.95f)
+            return Brush.linearGradient(
+                0.00f to topLeft,
+                1.00f to bottomRight
+            )
         }
     }
     return Brush.verticalGradient(
@@ -1497,6 +1518,13 @@ internal fun FrostedPocketFolderCard(
                         .fillMaxSize()
                         .background(animatedM3eFront)
                 )
+            } else if (onyxTheme.isStrahlGlassActive) {
+                // Thick Sunlit Vellum pocket eliminates peeking thumbnail bleed
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(strahlVellumFrontBrush(onyxTheme, folder.bucketId.hashCode()))
+                )
             } else if (onyxTheme.isPureGlassActive) {
                 val isPureGlassTheme = onyxTheme.appUiTheme == AppUiTheme.PURE_GLASS
                 if (!onyxTheme.enableBackdropBlur) {
@@ -1527,8 +1555,26 @@ internal fun FrostedPocketFolderCard(
                 )
             }
 
-            // Crisp luminous top-edge specular lip highlight
-            if (!onyxTheme.isMaterialExpressive && onyxTheme.enableFolderEffects && onyxTheme.enableBackdropBlur) {
+            // Crisp top-edge lip highlight (antique-gold cloak-hem on Strahl Glass)
+            if (onyxTheme.isStrahlGlassActive) {
+                val hemGold = if (onyxTheme.isLightTheme) Color(0xFFDFC793) else Color(0xFFDDB668).copy(alpha = 0.62f)
+                val lipShadow = if (onyxTheme.isLightTheme) Color(0xFF2B2118).copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.36f)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(1.2.dp)
+                        .background(hemGold)
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 1.2.dp)
+                        .fillMaxWidth()
+                        .height(2.5.dp)
+                        .background(Brush.verticalGradient(0f to lipShadow, 1f to Color.Transparent))
+                )
+            } else if (!onyxTheme.isMaterialExpressive && onyxTheme.enableFolderEffects && onyxTheme.enableBackdropBlur) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -1543,7 +1589,12 @@ internal fun FrostedPocketFolderCard(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(horizontal = 13.dp, vertical = 12.dp)
+                    .padding(
+                        start = 13.dp,
+                        end = if (onyxTheme.isStrahlGlassActive) 29.dp else 13.dp,
+                        top = 12.dp,
+                        bottom = 12.dp
+                    )
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1578,6 +1629,16 @@ internal fun FrostedPocketFolderCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth()
+                )
+            }
+            if (onyxTheme.isStrahlGlassActive) {
+                AureoleCoatButtonDots(
+                    isLight = onyxTheme.isLightTheme,
+                    dotSize = 3.2.dp,
+                    spacing = 3.5.dp,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 12.dp, bottom = 14.dp)
                 )
             }
         }
@@ -2518,7 +2579,14 @@ internal fun TabbedPocketFolderCard(
                         }
                     }
             ) {
-                if (onyxTheme.isPureGlassActive) {
+                if (onyxTheme.isStrahlGlassActive) {
+                    // Thick Sunlit Vellum pocket eliminates peeking thumbnail bleed
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(strahlVellumFrontBrush(onyxTheme, folder.bucketId.hashCode()))
+                    )
+                } else if (onyxTheme.isPureGlassActive) {
                     val isPureGlassTheme = onyxTheme.appUiTheme == AppUiTheme.PURE_GLASS
                     if (!onyxTheme.enableBackdropBlur) {
                         Box(
@@ -2565,7 +2633,7 @@ internal fun TabbedPocketFolderCard(
                 }
 
                 // Soft 3.dp inner frost glow just beneath the S-curve lip (upper half clipped away cleanly)
-                if (onyxTheme.enableFolderEffects && onyxTheme.enableBackdropBlur) {
+                if (!onyxTheme.isStrahlGlassActive && onyxTheme.enableFolderEffects && onyxTheme.enableBackdropBlur) {
                     Spacer(
                         modifier = Modifier
                             .fillMaxSize()
@@ -2590,7 +2658,11 @@ internal fun TabbedPocketFolderCard(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
-                        .padding(start = 12.dp, bottom = 11.dp, end = 12.dp)
+                        .padding(
+                            start = 12.dp,
+                            bottom = 11.dp,
+                            end = if (onyxTheme.isStrahlGlassActive) 28.dp else 12.dp
+                        )
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -2627,9 +2699,19 @@ internal fun TabbedPocketFolderCard(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+                if (onyxTheme.isStrahlGlassActive) {
+                    AureoleCoatButtonDots(
+                        isLight = onyxTheme.isLightTheme,
+                        dotSize = 3.2.dp,
+                        spacing = 3.5.dp,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 11.dp, bottom = 13.dp)
+                    )
+                }
             }
 
-            // Refined 1.25.dp luminous specular highlight tracing strictly along the S-curve top lip
+            // Refined 1.2.dp cloak-hem antique-gold highlight (or specular highlight) tracing strictly along the S-curve top lip
             Spacer(
                 modifier = Modifier
                     .fillMaxSize()
@@ -2637,13 +2719,29 @@ internal fun TabbedPocketFolderCard(
                         val cachedLipPath = Path().apply {
                             buildTabbedFrontFlapContour(size, density, lipOnly = true)
                         }
-                        val specularStroke = Stroke(width = 1.25.dp.toPx(), cap = StrokeCap.Round)
+                        val specularStroke = Stroke(
+                            width = if (onyxTheme.isStrahlGlassActive) 1.2.dp.toPx() else 1.25.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                        val strahlGold = if (onyxTheme.isLightTheme) {
+                            Color(0xFFDFC793)
+                        } else {
+                            Color(0xFFDDB668).copy(alpha = 0.62f)
+                        }
                         onDrawBehind {
-                            drawPath(
-                                path = cachedLipPath,
-                                brush = tabSpec.lipSpecularBrush,
-                                style = specularStroke
-                            )
+                            if (onyxTheme.isStrahlGlassActive) {
+                                drawPath(
+                                    path = cachedLipPath,
+                                    color = strahlGold,
+                                    style = specularStroke
+                                )
+                            } else {
+                                drawPath(
+                                    path = cachedLipPath,
+                                    brush = tabSpec.lipSpecularBrush,
+                                    style = specularStroke
+                                )
+                            }
                         }
                     }
             )

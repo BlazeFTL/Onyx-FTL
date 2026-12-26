@@ -2145,10 +2145,20 @@ fun NocturnePlayerScreen(
                     window.isStatusBarContrastEnforced = false
                     window.isNavigationBarContrastEnforced = false
                 }
-                val insetsController = WindowCompat.getInsetsController(window, view)
                 val restoreLightBars = (currentBaseThemeMode == AppBaseThemeMode.LIGHT)
-                insetsController.isAppearanceLightStatusBars = restoreLightBars
-                insetsController.isAppearanceLightNavigationBars = restoreLightBars
+                val decorView = window.decorView
+                val applyRestore: () -> Unit = {
+                    WindowCompat.getInsetsController(window, decorView).apply {
+                        isAppearanceLightStatusBars = restoreLightBars
+                        isAppearanceLightNavigationBars = restoreLightBars
+                    }
+                    WindowCompat.getInsetsController(window, view).apply {
+                        isAppearanceLightStatusBars = restoreLightBars
+                        isAppearanceLightNavigationBars = restoreLightBars
+                    }
+                }
+                applyRestore()
+                decorView.post(applyRestore)
             }
         }
     }

@@ -248,6 +248,23 @@ fun OnyxBottomNavigationPill(
                         spotShadowColor = Color(0xFF0F172A).copy(alpha = 0.18f)
                         clip = false
                     }
+                } else if ((onyxTheme.isStrahlGlassActive || onyxTheme.isAureoleTheme) && !isPreview) {
+                    val isLightDock = onyxTheme.isLightTheme
+                    Modifier.graphicsLayer {
+                        shadowElevation = if (isLightDock) 10.dp.toPx() else 12.dp.toPx()
+                        shape = navBarShape
+                        ambientShadowColor = if (isLightDock) {
+                            Color(0xFF3E3122).copy(alpha = 0.12f)
+                        } else {
+                            Color.Black.copy(alpha = 0.42f)
+                        }
+                        spotShadowColor = if (isLightDock) {
+                            Color(0xFF2B2118).copy(alpha = 0.16f)
+                        } else {
+                            Color.Black.copy(alpha = 0.52f)
+                        }
+                        clip = false
+                    }
                 } else if (isM3Expressive && onyxTheme.isLightTheme && !isPreview) {
                     Modifier.graphicsLayer {
                         shadowElevation = 8.dp.toPx()
@@ -290,13 +307,39 @@ fun OnyxBottomNavigationPill(
                             )
                         }
                     }
-                } else if (onyxTheme.isAureoleTheme) {
-                    val gold = resolveAureoleExtraColors(onyxTheme.isLightTheme).staffGold
-                    Modifier.border(
-                        width = 1.dp,
-                        color = gold.copy(alpha = if (onyxTheme.isLightTheme) 0.56f else 0.44f),
-                        shape = navBarShape
-                    )
+                } else if (onyxTheme.isStrahlGlassActive || onyxTheme.isAureoleTheme) {
+                    val isLightDock = onyxTheme.isLightTheme
+                    val outerGold = if (isLightDock) {
+                        Color(0xFFDFC793).copy(alpha = 0.75f)
+                    } else {
+                        Color(0xFFDDB668).copy(alpha = 0.38f)
+                    }
+                    val innerHighlight = if (isLightDock) {
+                        Color.White.copy(alpha = 0.65f)
+                    } else {
+                        Color(0xFF8EC5E2).copy(alpha = 0.18f)
+                    }
+                    Modifier
+                        .border(
+                            width = 1.dp,
+                            color = outerGold,
+                            shape = navBarShape
+                        )
+                        .drawWithCache {
+                            val inset = outerCornerRadius.toPx().coerceAtMost(size.width * 0.25f)
+                            val y = 1.15.dp.toPx()
+                            val strokePx = 0.75.dp.toPx()
+                            onDrawWithContent {
+                                drawContent()
+                                drawLine(
+                                    color = innerHighlight,
+                                    start = Offset(inset, y),
+                                    end = Offset((size.width - inset).coerceAtLeast(inset), y),
+                                    strokeWidth = strokePx,
+                                    cap = StrokeCap.Round
+                                )
+                            }
+                        }
                 } else {
                     Modifier
                 }
@@ -565,7 +608,10 @@ fun OnyxBottomNavigationPill(
                                                     Modifier.onGloballyPositioned { coords ->
                                                         if (coords.isAttached) {
                                                             val b = coords.boundsInRoot()
-                                                            onHomeTabRoofRootOffset(Offset(b.center.x, b.top))
+                                                            // Exact roof apex inside HomeAnimatedIcon 24x24 grid (~y = 3.55)
+                                                            onHomeTabRoofRootOffset(
+                                                                Offset(b.center.x, b.top + b.height * (3.55f / 24f))
+                                                            )
                                                         }
                                                     }
                                                 } else Modifier
@@ -606,7 +652,10 @@ fun OnyxBottomNavigationPill(
                                                 Modifier.onGloballyPositioned { coords ->
                                                     if (coords.isAttached) {
                                                         val b = coords.boundsInRoot()
-                                                        onHomeTabRoofRootOffset(Offset(b.center.x, b.top))
+                                                        // Exact roof apex inside HomeAnimatedIcon 24x24 grid (~y = 3.55)
+                                                        onHomeTabRoofRootOffset(
+                                                            Offset(b.center.x, b.top + b.height * (3.55f / 24f))
+                                                        )
                                                     }
                                                 }
                                             } else Modifier

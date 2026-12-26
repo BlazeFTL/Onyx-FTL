@@ -3,6 +3,7 @@ package com.example.ui.theme
 import android.app.Activity
 import android.content.Context
 import android.os.Build
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -24,6 +25,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -57,6 +59,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp as lerpDp
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlinx.coroutines.channels.Channel
@@ -1614,10 +1619,10 @@ fun computeOnyxThemeState(
                 else -> m3Tokens.m3SurfaceContainer
             }
             HudGlassStyle.STRAHL_GLASS ->
-                if (isLight) Color(0xFFFAF7F0).copy(alpha = 0.84f) else Color(0xFF1B202E).copy(alpha = 0.78f)
+                if (isLight) Color(0xFFF9F6EE).copy(alpha = 0.94f) else Color(0xFF1B202C).copy(alpha = 0.90f)
         }
         isStrahlGlass ->
-            if (isLight) Color(0xFFFAF7F0).copy(alpha = 0.84f) else Color(0xFF1B202E).copy(alpha = 0.78f)
+            if (isLight) Color(0xFFF9F6EE).copy(alpha = 0.94f) else Color(0xFF1B202C).copy(alpha = 0.90f)
         isPureGlass ->
             when {
                 isLight -> Color(0xFFFFFFFF).copy(alpha = 0.48f)
@@ -1658,10 +1663,10 @@ fun computeOnyxThemeState(
                 if (isLight) Color(0xFFC6D0DF).copy(alpha = 0.60f) else Color(0xFF090C11).copy(alpha = 0.70f)
             HudGlassStyle.MATERIAL_TONAL -> m3Tokens.m3SurfaceContainerHigh
             HudGlassStyle.STRAHL_GLASS ->
-                if (isLight) Color(0xFFF4F1EA).copy(alpha = 0.88f) else Color(0xFF22283A).copy(alpha = 0.84f)
+                if (isLight) Color(0xFFF4EFE4).copy(alpha = 0.96f) else Color(0xFF222836).copy(alpha = 0.92f)
         }
         isStrahlGlass ->
-            if (isLight) Color(0xFFF4F1EA).copy(alpha = 0.88f) else Color(0xFF22283A).copy(alpha = 0.84f)
+            if (isLight) Color(0xFFF4EFE4).copy(alpha = 0.96f) else Color(0xFF222836).copy(alpha = 0.92f)
         isPureGlass ->
             when {
                 isLight -> Color(0xFFFFFFFF).copy(alpha = 0.56f)
@@ -1711,10 +1716,10 @@ fun computeOnyxThemeState(
                 else -> m3Tokens.m3SurfaceContainer
             }
             HudGlassStyle.STRAHL_GLASS ->
-                if (isLight) Color(0xFFFAF7F0).copy(alpha = 0.94f) else Color(0xFF1B202E).copy(alpha = 0.92f)
+                if (isLight) Color(0xFFF9F6EE).copy(alpha = 0.97f) else Color(0xFF1B202C).copy(alpha = 0.95f)
         }
         isStrahlGlass ->
-            if (isLight) Color(0xFFFAF7F0).copy(alpha = 0.94f) else Color(0xFF1B202E).copy(alpha = 0.92f)
+            if (isLight) Color(0xFFF9F6EE).copy(alpha = 0.97f) else Color(0xFF1B202C).copy(alpha = 0.95f)
         isPureGlass ->
             when {
                 isLight -> Color(0xFFFFFFFF).copy(alpha = 0.90f)
@@ -1836,7 +1841,7 @@ fun computeOnyxThemeState(
 
     val resolvedActiveTabPillColor = when {
         isM3Expressive -> m3Tokens.m3SecondaryContainer
-        isStrahlGlass -> if (isLight) Color(0xFFEAEFF3).copy(alpha = 0.86f) else Color(0xFF252B3B).copy(alpha = 0.86f)
+        isStrahlGlass -> if (isLight) Color(0xFFE5EFF5).copy(alpha = 0.92f) else Color(0xFF273144).copy(alpha = 0.92f)
         isPureGlassTheme -> when (settings.hudGlassStyle) {
             HudGlassStyle.PURE_GLASS, HudGlassStyle.CRYSTAL_CLEAR_GLASS ->
                 if (isLight) Color.White.copy(alpha = 0.48f) else Color.White.copy(alpha = 0.14f)
@@ -1858,7 +1863,7 @@ fun computeOnyxThemeState(
 
     val resolvedActiveTabPillBorderColor = when {
         isM3Expressive -> Color.Transparent
-        isStrahlGlass -> if (isLight) Color(0xFFDFD4BE) else Color(0x42DDB668)
+        isStrahlGlass -> if (isLight) Color(0xFFDFC793).copy(alpha = 0.72f) else Color(0x61DDB668)
         isPureGlassTheme -> {
             val basePillRim = if (isLight) Color.White.copy(alpha = 0.86f) else Color.White.copy(alpha = 0.42f)
             if (glow <= 0.25f) {
@@ -2374,10 +2379,30 @@ fun MyApplicationTheme(
         )
     }
     val view = LocalView.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     // Point 2: Inside the full-screen Video Player (pure #000000 cinema backdrop), system status/nav bar
     // icons MUST ALWAYS be crisp white across ALL app theme modes (Light, Dark, AMOLED).
     val useDarkStatusBarIcons = !isPlayerOpen && onyxThemeState.isLightTheme
     if (!view.isInEditMode) {
+        val applySystemBarAppearance: () -> Unit = remember(view, useDarkStatusBarIcons) {
+            {
+                val window = (view.context as? Activity)?.window
+                if (window != null) {
+                    val decorView = window.decorView
+                    WindowCompat.getInsetsController(window, decorView).apply {
+                        isAppearanceLightStatusBars = useDarkStatusBarIcons
+                        isAppearanceLightNavigationBars = useDarkStatusBarIcons
+                    }
+                    WindowCompat.getInsetsController(window, view).apply {
+                        isAppearanceLightStatusBars = useDarkStatusBarIcons
+                        isAppearanceLightNavigationBars = useDarkStatusBarIcons
+                    }
+                }
+            }
+        }
+        SideEffect {
+            applySystemBarAppearance()
+        }
         LaunchedEffect(
             view,
             isPlayerOpen,
@@ -2411,13 +2436,38 @@ fun MyApplicationTheme(
                 window.isStatusBarContrastEnforced = false
                 window.isNavigationBarContrastEnforced = false
             }
-            val applyAppearance = {
-                val controller = WindowCompat.getInsetsController(window, decorView)
-                controller.isAppearanceLightStatusBars = useDarkStatusBarIcons
-                controller.isAppearanceLightNavigationBars = useDarkStatusBarIcons
+            applySystemBarAppearance()
+            decorView.post(applySystemBarAppearance)
+        }
+        DisposableEffect(lifecycleOwner, view, useDarkStatusBarIcons) {
+            val decorView = (view.context as? Activity)?.window?.decorView
+            val reapplyRunnable = Runnable { applySystemBarAppearance() }
+            val scheduleReapply = {
+                applySystemBarAppearance()
+                decorView?.removeCallbacks(reapplyRunnable)
+                decorView?.post(reapplyRunnable)
+                decorView?.postDelayed(reapplyRunnable, 64L)
             }
-            applyAppearance()
-            decorView.post(applyAppearance)
+            val lifecycleObserver = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    scheduleReapply()
+                }
+            }
+            val focusListener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+                if (hasFocus) {
+                    scheduleReapply()
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
+            view.viewTreeObserver.addOnWindowFocusChangeListener(focusListener)
+            scheduleReapply()
+            onDispose {
+                decorView?.removeCallbacks(reapplyRunnable)
+                lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
+                if (view.viewTreeObserver.isAlive) {
+                    view.viewTreeObserver.removeOnWindowFocusChangeListener(focusListener)
+                }
+            }
         }
     }
 
@@ -2783,9 +2833,9 @@ private fun buildOnyxBackdropGlassVisuals(
                 blurRadiusDp = 0f
             }
             HudGlassStyle.STRAHL_GLASS -> {
-                baseColor = if (isLight) Color(0xFFFAF7F0) else Color(0xFF1B202E)
-                liveTintAlpha = if (isLight) 0.84f else 0.78f
-                fallbackAlpha = if (isModal) (if (isLight) 0.94f else 0.92f) else liveTintAlpha
+                baseColor = if (isLight) Color(0xFFF9F6EE) else Color(0xFF1B202C)
+                liveTintAlpha = if (isModal) (if (isLight) 0.97f else 0.95f) else (if (isLight) 0.94f else 0.90f)
+                fallbackAlpha = if (isModal) (if (isLight) 0.97f else 0.95f) else liveTintAlpha
                 blurRadiusDp = 0f
             }
         }
@@ -3052,22 +3102,22 @@ private fun buildOnyxBackdropGlassVisuals(
         }
 
         HudGlassStyle.STRAHL_GLASS -> {
-            // Lightweight 144 Hz frosted linen (Light) / moonlit twilight frost (Dark) — zero heavy blur recomposition
-            val baseColor = if (isLight) Color(0xFFFAF7F0) else Color(0xFF1B202E)
+            // Glazed Porcelain (Light) / Moonlit Stone (Dark) — crisp opacity stops scroll bleed, zero heavy blur
+            val baseColor = if (isLight) Color(0xFFF9F6EE) else Color(0xFF1B202C)
             val tintAlpha = if (isModal) {
-                if (isLight) 0.94f else 0.92f
+                if (isLight) 0.97f else 0.95f
             } else {
-                if (isLight) 0.84f else 0.78f
+                if (isLight) 0.94f else 0.90f
             }
             val topSheenColor = if (isLight) {
-                Color(0xFF79B4D2).copy(alpha = 0.18f)
+                Color.White.copy(alpha = 0.65f)
             } else {
-                Color(0xFF8EC5E2).copy(alpha = 0.12f)
+                Color(0xFF8EC5E2).copy(alpha = 0.18f)
             }
             val rimColor = if (isLight) {
-                Color(0xFFDFD4BE)
+                Color(0xFFDFC793).copy(alpha = 0.75f)
             } else {
-                Color(0x42DDB668)
+                Color(0xFFDDB668).copy(alpha = 0.38f)
             }
             OnyxBackdropGlassVisuals(
                 hazeStyle = HazeStyle(
@@ -3079,7 +3129,7 @@ private fun buildOnyxBackdropGlassVisuals(
                 fallbackTint = baseColor.copy(alpha = tintAlpha),
                 sheenBrush = Brush.verticalGradient(
                     0.00f to topSheenColor,
-                    0.28f to Color.Transparent,
+                    0.22f to Color.Transparent,
                     1.00f to Color.Transparent
                 ),
                 rimBrush = Brush.verticalGradient(

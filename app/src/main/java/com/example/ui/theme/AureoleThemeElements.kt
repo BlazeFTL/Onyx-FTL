@@ -2,11 +2,14 @@ package com.example.ui.theme
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -15,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -1417,59 +1421,209 @@ fun AureolePullRefreshBloom(
 }
 
 /**
- * Tiny crisp wooden/brass Mimic chest peeking open in the top-right corner of the
- * Aureole theme preview card after its 3-tap secret trigger.
+ * Full-card wooden/brass Mimic jaw overlay triggered on the 3rd tap of the Aureole
+ * theme preview card. Clipped by the caller to the card's rounded corners.
+ * Under reduced motion, renders a crisp static open-jaw frame with zero rapid chomping.
  */
 @Composable
-fun AureoleMimicCornerPeek(
+fun AureoleFullCardMimicOverlay(
     isLight: Boolean,
+    enableMotion: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val palette = resolveAureoleExtraColors(isLight)
-    Canvas(modifier = modifier.size(28.dp)) {
+    val revealAnim = remember { Animatable(if (enableMotion) 0f else 1f) }
+    val jawOpenAnim = remember { Animatable(if (enableMotion) 0.96f else 0.42f) }
+    val fadeAnim = remember { Animatable(1f) }
+
+    LaunchedEffect(enableMotion) {
+        if (!enableMotion) {
+            revealAnim.snapTo(1f)
+            jawOpenAnim.snapTo(0.42f)
+            fadeAnim.snapTo(1f)
+            return@LaunchedEffect
+        }
+        revealAnim.snapTo(0f)
+        jawOpenAnim.snapTo(0.96f)
+        fadeAnim.snapTo(1f)
+        revealAnim.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing)
+        )
+        // Quick first chomp snap
+        jawOpenAnim.animateTo(
+            targetValue = 0.16f,
+            animationSpec = spring(dampingRatio = 0.48f, stiffness = Spring.StiffnessHigh)
+        )
+        delay(170L)
+        // Playful second bite & subtle idle rattle
+        jawOpenAnim.animateTo(
+            targetValue = 0.56f,
+            animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing)
+        )
+        jawOpenAnim.animateTo(
+            targetValue = 0.18f,
+            animationSpec = spring(dampingRatio = 0.50f, stiffness = Spring.StiffnessHigh)
+        )
+        listOf(0.28f, 0.18f, 0.24f, 0.18f).forEach { target ->
+            jawOpenAnim.animateTo(
+                targetValue = target,
+                animationSpec = tween(durationMillis = 80, easing = FastOutSlowInEasing)
+            )
+        }
+        delay(560L)
+        // Clean slide-away and fade-out
+        val fadeJob = fadeAnim.animateTo(
+            targetValue = 0f,
+            animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+        )
+        fadeJob.endState
+    }
+
+    val brass = resolveAureoleExtraColors(isLight).staffGold
+    val woodLight = Color(0xFF5B3726)
+    val woodDark = Color(0xFF3E2317)
+    val ivoryFang = Color(0xFFF8F4EC)
+    val fangInk = Color(0xFF2B211C)
+    val mouthDark = Color(0xFF171112)
+
+    Canvas(modifier = modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        val cw = w * 0.78f
-        val left = (w - cw) / 2f
-        val bodyTop = h * 0.48f
-        val bodyH = h * 0.40f
-        val wood = if (isLight) Color(0xFF8C5343) else Color(0xFF7B483A)
-        val brass = palette.staffGold
-        val ink = palette.inkOutline
-        val slit = Color(0xFF1A100F)
+        val alpha = fadeAnim.value.coerceIn(0f, 1f)
+        if (alpha <= 0.01f) return@Canvas
 
-        // Base chest box
-        drawRoundRect(
-            color = wood,
-            topLeft = Offset(left, bodyTop),
-            size = Size(cw, bodyH),
-            cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
-        )
-        drawLine(brass, Offset(left + cw * 0.24f, bodyTop), Offset(left + cw * 0.24f, bodyTop + bodyH), 1.8.dp.toPx(), StrokeCap.Butt)
-        drawLine(brass, Offset(left + cw * 0.76f, bodyTop), Offset(left + cw * 0.76f, bodyTop + bodyH), 1.8.dp.toPx(), StrokeCap.Butt)
-        drawRoundRect(
-            color = ink,
-            topLeft = Offset(left, bodyTop),
-            size = Size(cw, bodyH),
-            cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
-            style = Stroke(width = 1.dp.toPx())
+        val reveal = revealAnim.value.coerceIn(0f, 1f)
+        val open = jawOpenAnim.value.coerceIn(0f, 1f)
+
+        // Shadowed interior mouth gap behind the snapping fangs
+        drawRect(
+            color = mouthDark.copy(alpha = 0.72f * alpha * reveal),
+            topLeft = Offset.Zero,
+            size = Size(w, h)
         )
 
-        // Dark ajar interior gap
-        drawRect(color = slit, topLeft = Offset(left + 1.dp.toPx(), bodyTop - 3.dp.toPx()), size = Size(cw - 2.dp.toPx(), 3.2.dp.toPx()))
+        // Rim height closes inward toward the center as jawOpen decreases
+        val closedGapHalf = h * 0.08f
+        val maxOpenGapHalf = h * 0.36f
+        val halfGap = closedGapHalf + (maxOpenGapHalf - closedGapHalf) * open
+        val rawRimH = (h / 2f - halfGap).coerceAtLeast(h * 0.16f)
+        val slideOffset = (1f - reveal) * (rawRimH + h * 0.24f)
 
-        // Snapped-open curved lid
-        rotate(degrees = -18f, pivot = Offset(left, bodyTop - 2.5.dp.toPx())) {
-            val lidBottom = bodyTop - 2.8.dp.toPx()
-            val lid = Path().apply {
-                moveTo(left, lidBottom)
-                cubicTo(left, lidBottom - h * 0.28f, left + cw, lidBottom - h * 0.28f, left + cw, lidBottom)
-                close()
+        val upperRimBottom = rawRimH - slideOffset
+        val lowerRimTop = (h - rawRimH) + slideOffset
+
+        val toothCount = 7
+        val slotW = w / toothCount
+        val fangBaseH = (h * 0.20f).coerceAtLeast(14.dp.toPx())
+        val fangStroke = Stroke(width = 1.15.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val rimOutlineStroke = Stroke(width = 1.2.dp.toPx(), join = StrokeJoin.Round)
+
+        // 1. Upper row of sharp ivory triangular fangs snapping downward
+        val upperFangPath = Path()
+        for (i in 0 until toothCount) {
+            val leftX = i * slotW + slotW * 0.06f
+            val rightX = (i + 1) * slotW - slotW * 0.06f
+            val tipX = (leftX + rightX) / 2f
+            val lenScale = if (i == 1 || i == toothCount - 2) 1.08f else if (i % 2 == 0) 0.90f else 1.0f
+            val tipY = upperRimBottom + fangBaseH * lenScale
+            upperFangPath.reset()
+            upperFangPath.moveTo(leftX, upperRimBottom - 2f)
+            upperFangPath.lineTo(tipX, tipY)
+            upperFangPath.lineTo(rightX, upperRimBottom - 2f)
+            upperFangPath.close()
+            drawPath(upperFangPath, color = ivoryFang.copy(alpha = alpha))
+            drawPath(upperFangPath, color = fangInk.copy(alpha = alpha), style = fangStroke)
+        }
+
+        // 2. Lower row of offset ivory triangular fangs snapping upward
+        val lowerFangPath = Path()
+        for (i in 0 until toothCount) {
+            val offsetShift = if (i == 0) 0f else slotW * 0.10f * (if (i % 2 == 0) -1f else 1f)
+            val leftX = (i * slotW + slotW * 0.08f + offsetShift).coerceIn(0f, w)
+            val rightX = ((i + 1) * slotW - slotW * 0.08f + offsetShift).coerceIn(0f, w)
+            if (rightX - leftX < 4f) continue
+            val tipX = (leftX + rightX) / 2f
+            val lenScale = if (i == 2 || i == toothCount - 3) 1.05f else if (i % 2 == 1) 0.88f else 0.98f
+            val tipY = lowerRimTop - fangBaseH * lenScale
+            lowerFangPath.reset()
+            lowerFangPath.moveTo(leftX, lowerRimTop + 2f)
+            lowerFangPath.lineTo(tipX, tipY)
+            lowerFangPath.lineTo(rightX, lowerRimTop + 2f)
+            lowerFangPath.close()
+            drawPath(lowerFangPath, color = ivoryFang.copy(alpha = alpha))
+            drawPath(lowerFangPath, color = fangInk.copy(alpha = alpha), style = fangStroke)
+        }
+
+        // 3. Upper dark-chestnut wooden rim with antique-brass vertical straps & corner brackets
+        if (upperRimBottom > 0f) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0f to woodDark.copy(alpha = alpha),
+                    0.55f to woodLight.copy(alpha = alpha),
+                    1f to woodDark.copy(alpha = alpha)
+                ),
+                topLeft = Offset(0f, -slideOffset),
+                size = Size(w, rawRimH)
+            )
+            // Vertical antique-brass straps
+            val strapW = (w * 0.07f).coerceIn(7.dp.toPx(), 12.dp.toPx())
+            listOf(w * 0.22f, w * 0.78f).forEach { sx ->
+                drawRect(
+                    color = brass.copy(alpha = 0.92f * alpha),
+                    topLeft = Offset(sx - strapW / 2f, -slideOffset),
+                    size = Size(strapW, rawRimH)
+                )
+                drawCircle(
+                    color = woodDark.copy(alpha = 0.70f * alpha),
+                    radius = 1.4.dp.toPx(),
+                    center = Offset(sx, upperRimBottom - 5.dp.toPx())
+                )
             }
-            drawPath(lid, color = wood)
-            drawLine(brass, Offset(left + cw * 0.24f, lidBottom - h * 0.17f), Offset(left + cw * 0.24f, lidBottom), 1.6.dp.toPx(), StrokeCap.Butt)
-            drawLine(brass, Offset(left + cw * 0.76f, lidBottom - h * 0.17f), Offset(left + cw * 0.76f, lidBottom), 1.6.dp.toPx(), StrokeCap.Butt)
-            drawPath(lid, color = ink, style = Stroke(width = 1.dp.toPx(), join = StrokeJoin.Round))
+            // Corner brass brackets
+            val brW = (w * 0.11f).coerceIn(10.dp.toPx(), 18.dp.toPx())
+            drawRect(color = brass.copy(alpha = 0.85f * alpha), topLeft = Offset(0f, upperRimBottom - 4.dp.toPx()), size = Size(brW, 4.dp.toPx()))
+            drawRect(color = brass.copy(alpha = 0.85f * alpha), topLeft = Offset(w - brW, upperRimBottom - 4.dp.toPx()), size = Size(brW, 4.dp.toPx()))
+            drawLine(
+                color = fangInk.copy(alpha = 0.85f * alpha),
+                start = Offset(0f, upperRimBottom),
+                end = Offset(w, upperRimBottom),
+                strokeWidth = rimOutlineStroke.width
+            )
+        }
+
+        // 4. Lower dark-chestnut wooden rim with antique-brass vertical straps & corner brackets
+        if (lowerRimTop < h) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0f to woodDark.copy(alpha = alpha),
+                    0.45f to woodLight.copy(alpha = alpha),
+                    1f to woodDark.copy(alpha = alpha)
+                ),
+                topLeft = Offset(0f, lowerRimTop),
+                size = Size(w, rawRimH)
+            )
+            val strapW = (w * 0.07f).coerceIn(7.dp.toPx(), 12.dp.toPx())
+            listOf(w * 0.22f, w * 0.78f).forEach { sx ->
+                drawRect(
+                    color = brass.copy(alpha = 0.92f * alpha),
+                    topLeft = Offset(sx - strapW / 2f, lowerRimTop),
+                    size = Size(strapW, rawRimH)
+                )
+                drawCircle(
+                    color = woodDark.copy(alpha = 0.70f * alpha),
+                    radius = 1.4.dp.toPx(),
+                    center = Offset(sx, lowerRimTop + 5.dp.toPx())
+                )
+            }
+            val brW = (w * 0.11f).coerceIn(10.dp.toPx(), 18.dp.toPx())
+            drawRect(color = brass.copy(alpha = 0.85f * alpha), topLeft = Offset(0f, lowerRimTop), size = Size(brW, 4.dp.toPx()))
+            drawRect(color = brass.copy(alpha = 0.85f * alpha), topLeft = Offset(w - brW, lowerRimTop), size = Size(brW, 4.dp.toPx()))
+            drawLine(
+                color = fangInk.copy(alpha = 0.85f * alpha),
+                start = Offset(0f, lowerRimTop),
+                end = Offset(w, lowerRimTop),
+                strokeWidth = rimOutlineStroke.width
+            )
         }
     }
 }
