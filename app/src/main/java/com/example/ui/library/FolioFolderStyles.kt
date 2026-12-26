@@ -96,13 +96,23 @@ import com.example.ui.components.OnyxMotion
 import com.example.ui.components.performSelectionToggleHaptic
 import com.example.ui.components.rememberFolderSelectionProgress
 import com.example.ui.components.rememberUnselectedDimAlpha
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import com.example.ui.theme.AppThemePalette
 import com.example.ui.theme.AureoleCoatButtonDots
+import com.example.ui.theme.AureoleCornerHallmark
 import com.example.ui.theme.AureoleEarringGlint
+import com.example.ui.theme.AureoleMaterialTokens
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalOnyxThemeState
 import com.example.ui.theme.OnyxThemeState
 import com.example.ui.theme.SpaceGroteskFontFamily
+import com.example.ui.theme.buildAureoleMetadataAnnotatedString
+import com.example.ui.theme.buildAureoleVellumBrush
+import com.example.ui.theme.drawAureoleGrimoireCraft
+import com.example.ui.theme.drawStrahlCloakHemLip
+import com.example.ui.theme.resolveAureoleWorldWash
 import com.example.ui.theme.buildPureGlassDiagonalRimBrush
 import com.example.ui.theme.resolveAureoleExtraColors
 import com.example.ui.theme.resolveM3eFolderPastelPair
@@ -1583,6 +1593,21 @@ internal fun OnyxFolioFolderCard(
     val latestShowCanvasMid2 = rememberUpdatedState(isMini && secondVideo == null)
     val shaderBrushHolder = remember { FolioShaderBrushHolder() }
     val interactionSource = remember { MutableInteractionSource() }
+    val isAureoleFolio = onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive
+    val aureoleWash = remember(data.bucketId, data.name) {
+        resolveAureoleWorldWash(data.bucketId.ifBlank { data.name })
+    }
+    val isFolioPressed by interactionSource.collectIsPressedAsState()
+    val isStrahlSheenEnabled = isAureoleFolio && onyxTheme.enableFolderEffects
+    val strahlSheenProgress = rememberStrahlPressSheenProgress(
+        isPressed = isFolioPressed,
+        enabled = isStrahlSheenEnabled
+    )
+    val aureolePressScale by animateFloatAsState(
+        targetValue = if (isStrahlSheenEnabled && isFolioPressed) 0.985f else 1f,
+        animationSpec = if (isStrahlSheenEnabled) spring(dampingRatio = 0.72f, stiffness = 560f) else snap(),
+        label = "folio_aureole_press_scale"
+    )
 
     val cardContent: @Composable (Modifier) -> Unit = { rootModifier ->
     Box(
@@ -1593,7 +1618,7 @@ internal fun OnyxFolioFolderCard(
                 compositingStrategy = CompositingStrategy.ModulateAlpha
                 clip = false
                 val p = selectionProgressState.value
-                val s = 1f + (OnyxMotion.SelectedFolderLiftScale - 1f) * p
+                val s = (1f + (OnyxMotion.SelectedFolderLiftScale - 1f) * p) * aureolePressScale
                 scaleX = s
                 scaleY = s
                 alpha = dimAlphaState.value
@@ -1616,7 +1641,7 @@ internal fun OnyxFolioFolderCard(
                 val cachedGeo = getOrBuildFolioGeometry(size, this, style, geo)
                 val backTabPath = cachedGeo.backTabPath
                 val outerRimStroke = Stroke(width = baseOuterRimWidthDp.dp.toPx())
-                val backStroke = Stroke(width = 1.dp.toPx())
+                val backStroke = Stroke(width = if (isAureoleFolio) 0.6.dp.toPx() else 1.dp.toPx())
                 val back3Path = cachedGeo.back3Path
                 val back3Pivot = cachedGeo.back3Pivot
                 val mid2Path = cachedGeo.mid2Path
@@ -1632,15 +1657,30 @@ internal fun OnyxFolioFolderCard(
 
                 onDrawBehind {
                     val blurBrush = shaderBrushHolder.getOrCreate(glowBitmapState.value, size)
-                    drawPath(
-                        backTabPath,
-                        color = if (m3ePastels != null) m3ePastels.backSurface else themeSpec.backBaseColor
-                    )
-                    if (blurBrush != null) {
-                        drawPath(backTabPath, brush = blurBrush)
-                        drawPath(backTabPath, brush = themeSpec.backWashOverlay)
+                    if (isAureoleFolio) {
+                        val parchmentBack = if (onyxTheme.isLightTheme) {
+                            AureoleMaterialTokens.ParchmentLightFill
+                        } else {
+                            AureoleMaterialTokens.ParchmentDarkFill
+                        }
+                        val parchmentOutline = if (onyxTheme.isLightTheme) {
+                            AureoleMaterialTokens.ParchmentLightOutline
+                        } else {
+                            AureoleMaterialTokens.ParchmentDarkOutline
+                        }
+                        drawPath(backTabPath, color = parchmentBack)
+                        drawPath(backTabPath, color = parchmentOutline, style = Stroke(width = 0.8.dp.toPx()))
+                    } else {
+                        drawPath(
+                            backTabPath,
+                            color = if (m3ePastels != null) m3ePastels.backSurface else themeSpec.backBaseColor
+                        )
+                        if (blurBrush != null) {
+                            drawPath(backTabPath, brush = blurBrush)
+                            drawPath(backTabPath, brush = themeSpec.backWashOverlay)
+                        }
+                        drawPath(backTabPath, color = baseOuterRimColor, style = outerRimStroke)
                     }
-                    drawPath(backTabPath, color = baseOuterRimColor, style = outerRimStroke)
 
                     val showCanvasBack3 = latestShowCanvasBack3.value
                     val showCanvasMid2 = latestShowCanvasMid2.value
@@ -1856,6 +1896,41 @@ internal fun OnyxFolioFolderCard(
                                 dstOffset = IntOffset(-chromeEntry.padPx, -chromeEntry.padPx),
                                 dstSize = IntSize(chromeEntry.bitmap.width, chromeEntry.bitmap.height)
                             )
+                        } else if (isAureoleFolio) {
+                            // 100% opaque matte Bound Grimoire bookcloth (zero translucent scrim leak)
+                            val isLightFolio = onyxTheme.isLightTheme
+                            val clothFill = aureoleWash.fillColor(isLightFolio)
+                            val cornerInset = (if (isMini) 6.dp else 7.dp).toPx()
+                            val topRightY = size.height * geo.frontRightYFraction + (if (isMini) 5.dp else 6.5.dp).toPx()
+                            val botInset = (if (isMini) 5.dp else 6.dp).toPx()
+                            clipPath(frontFlapPath) {
+                                drawRect(color = clothFill)
+                                drawAureoleGrimoireCraft(
+                                    wash = aureoleWash,
+                                    isLight = isLightFolio,
+                                    cornerInsetPx = cornerInset,
+                                    topRightYOffsetPx = topRightY,
+                                    bottomInsetPx = botInset,
+                                    showNew = data.showNew,
+                                    showLast = data.showLast
+                                )
+                                if (isStrahlSheenEnabled && strahlSheenProgress.value > 0.001f && strahlSheenProgress.value < 0.999f) {
+                                    drawStrahlDiagonalSheen(
+                                        progress = strahlSheenProgress.value,
+                                        isLight = isLightFolio
+                                    )
+                                }
+                            }
+                            val borderColor = if (isLightFolio) {
+                                lerp(aureoleWash.trim, Color(0xFFDFC793), 0.45f).copy(alpha = 0.72f)
+                            } else {
+                                Color(0xFFDDB668).copy(alpha = 0.42f)
+                            }
+                            drawPath(
+                                path = frontFlapPath,
+                                color = borderColor,
+                                style = Stroke(width = 1.dp.toPx(), join = StrokeJoin.Round)
+                            )
                         } else if (onyxTheme.isPureGlassActive) {
                             val isPureGlassTheme = onyxTheme.appUiTheme == AppUiTheme.PURE_GLASS
                             if (!onyxTheme.enableBackdropBlur) {
@@ -1885,14 +1960,7 @@ internal fun OnyxFolioFolderCard(
                         } else {
                             val blurBrush = shaderBrushHolder.getOrCreate(glowBitmapState.value, size)
                             drawPath(frontFlapPath, color = themeSpec.backBaseColor)
-                            if (onyxTheme.isAureoleTheme) {
-                                val aureolePalette = resolveAureoleExtraColors(onyxTheme.isLightTheme)
-                                val tint = aureolePalette.folderTintFor(data.bucketId.hashCode())
-                                drawPath(
-                                    path = frontFlapPath,
-                                    color = tint.copy(alpha = if (onyxTheme.isLightTheme) 0.22f else 0.14f)
-                                )
-                            } else if (blurBrush != null) {
+                            if (blurBrush != null) {
                                 drawPath(frontFlapPath, brush = blurBrush)
                             } else {
                                 drawPath(frontFlapPath, brush = themeSpec.frostGlowFallback)
@@ -1902,14 +1970,6 @@ internal fun OnyxFolioFolderCard(
                                 dstOffset = IntOffset(-chromeEntry.padPx, -chromeEntry.padPx),
                                 dstSize = IntSize(chromeEntry.bitmap.width, chromeEntry.bitmap.height)
                             )
-                            if (onyxTheme.isAureoleTheme) {
-                                val gold = resolveAureoleExtraColors(onyxTheme.isLightTheme).staffGold
-                                drawPath(
-                                    path = frontFlapPath,
-                                    color = gold.copy(alpha = if (onyxTheme.isLightTheme) 0.56f else 0.42f),
-                                    style = Stroke(width = 1.dp.toPx(), join = StrokeJoin.Round)
-                                )
-                            }
                         }
                         // Subtle, refined highlight strictly along front S-curve lip (never on backTabPath)
                         val p = selectionProgressState.value
@@ -1954,8 +2014,8 @@ internal fun OnyxFolioFolderCard(
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .padding(
-                        start = horizPad,
-                        end = if (onyxTheme.isAureoleTheme) horizPad + 16.dp else horizPad,
+                        start = if (isAureoleFolio) horizPad + 5.dp else horizPad,
+                        end = if (isAureoleFolio) horizPad + 16.dp else horizPad,
                         bottom = bottomPad
                     )
             ) {
@@ -1985,8 +2045,15 @@ internal fun OnyxFolioFolderCard(
                 }
                 if (data.subtitleText.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(if (isMini) 1.dp else if (isClassic) 1.5.dp else 2.dp))
+                    val formattedFolioSub = remember(data.subtitleText, isAureoleFolio, onyxTheme.isLightTheme) {
+                        buildAureoleMetadataAnnotatedString(
+                            text = data.subtitleText,
+                            isAureole = isAureoleFolio,
+                            isLight = onyxTheme.isLightTheme
+                        )
+                    }
                     Text(
-                        text = data.subtitleText,
+                        text = formattedFolioSub,
                         fontFamily = JetBrainsMonoFontFamily,
                         fontSize = subtitleFontSize,
                         color = folioSubtitleColor,
@@ -1997,14 +2064,13 @@ internal fun OnyxFolioFolderCard(
                 }
             }
 
-            if (onyxTheme.isAureoleTheme) {
-                AureoleCoatButtonDots(
-                    isLight = onyxTheme.isLightTheme,
-                    dotSize = if (isMini) 2.8.dp else 3.2.dp,
-                    spacing = 3.5.dp,
+            if (isAureoleFolio) {
+                AureoleCornerHallmark(
+                    wash = aureoleWash,
+                    isDark = !onyxTheme.isLightTheme,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(end = horizPad, bottom = bottomPad + 2.dp)
+                        .padding(end = horizPad + 1.dp, bottom = bottomPad + 2.dp)
                 )
             }
 
@@ -2494,6 +2560,16 @@ internal fun OnyxGlassPocketUnboundCard(
         ) {
             if (isPureGlass && onyxTheme.enableBackdropBlur && onyxTheme.enableFolderEffects) pureGlassTopLipBrush(onyxTheme) else null
         }
+        val isAureoleUnboundPocket = onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive
+        val aureoleUnboundPocketWash = remember(data.bucketId, data.name) {
+            resolveAureoleWorldWash(data.bucketId.ifBlank { data.name })
+        }
+        val isUnboundPocketPressed by interactionSource.collectIsPressedAsState()
+        val unboundPocketSheenEnabled = isAureoleUnboundPocket && folderEffectsEnabled
+        val unboundPocketSheenProgress = rememberStrahlPressSheenProgress(
+            isPressed = isUnboundPocketPressed,
+            enabled = unboundPocketSheenEnabled
+        )
         val solidFallbackFill = resolveSolidFallbackSurfaceColor(onyxTheme, isElevated = true)
         val solidFallbackBorder = resolveSolidFallbackBorderColor(onyxTheme)
         Box(
@@ -2513,6 +2589,8 @@ internal fun OnyxGlassPocketUnboundCard(
                 .then(
                     if (onyxTheme.isMaterialExpressive) {
                         Modifier.background(frontPocketOpaqueColor)
+                    } else if (isAureoleUnboundPocket) {
+                        Modifier.background(buildAureoleVellumBrush(aureoleUnboundPocketWash, isLight))
                     } else if (isPureGlass) {
                         if (!onyxTheme.enableBackdropBlur) {
                             Modifier.background(solidFallbackFill)
@@ -2536,9 +2614,22 @@ internal fun OnyxGlassPocketUnboundCard(
                     val lipY = 0.75.dp.toPx()
                     val lipInset = 12.dp.toPx()
                     val lipStrokePx = 1.15.dp.toPx()
+                    val goldRim = if (isLight) AureoleMaterialTokens.PorcelainLightOuterGold else AureoleMaterialTokens.PorcelainDarkOuterGold
                     onDrawWithContent {
                         drawContent()
-                        if (pureRimBrush != null) {
+                        if (isAureoleUnboundPocket && unboundPocketSheenEnabled && unboundPocketSheenProgress.value > 0.001f && unboundPocketSheenProgress.value < 0.999f) {
+                            drawStrahlDiagonalSheen(
+                                progress = unboundPocketSheenProgress.value,
+                                isLight = isLight
+                            )
+                        }
+                        if (isAureoleUnboundPocket) {
+                            drawOutline(
+                                outline = outerOutline,
+                                color = goldRim,
+                                style = Stroke(width = 1.dp.toPx() * 2f)
+                            )
+                        } else if (pureRimBrush != null) {
                             drawOutline(
                                 outline = outerOutline,
                                 brush = pureRimBrush,
@@ -2551,8 +2642,14 @@ internal fun OnyxGlassPocketUnboundCard(
                                 style = rimStroke
                             )
                         }
-                        // Tactile specular top lip highlight
-                        if (onyxTheme.enableFolderEffects && onyxTheme.enableBackdropBlur) {
+                        // Tactile specular top lip highlight (or cloak-hem lip + thumb-notch + 4.dp shadow on Aureole)
+                        if (isAureoleUnboundPocket) {
+                            drawStrahlCloakHemLip(
+                                isLight = isLight,
+                                cornerInsetPx = lipInset,
+                                includeThumbNotch = true
+                            )
+                        } else if (onyxTheme.enableFolderEffects && onyxTheme.enableBackdropBlur) {
                             drawLine(
                                 brush = pureLipBrush ?: lipSpecularBrush,
                                 start = Offset(lipInset, lipY),
@@ -2572,7 +2669,7 @@ internal fun OnyxGlassPocketUnboundCard(
                     }
                 }
         ) {
-            if (isPureGlass && pureVeilBrush != null) {
+            if (!isAureoleUnboundPocket && isPureGlass && pureVeilBrush != null) {
                 if (onyxTheme.enableFolderEffects) {
                     // Layer B — Blurred Own-Thumbnail Color Bleed
                     PureGlassBlurredThumbnailLayer(
@@ -2595,7 +2692,12 @@ internal fun OnyxGlassPocketUnboundCard(
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     // Keep >= 12.5.dp horizontal inset so <= 11.dp side overlap never touches title text
-                    .padding(horizontal = 13.dp, vertical = if (isCompactSleeve) 10.5.dp else 12.dp)
+                    .padding(
+                        start = 13.dp,
+                        end = if (isAureoleUnboundPocket) 27.dp else 13.dp,
+                        top = if (isCompactSleeve) 10.5.dp else 12.dp,
+                        bottom = if (isCompactSleeve) 10.5.dp else 12.dp
+                    )
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -2623,8 +2725,15 @@ internal fun OnyxGlassPocketUnboundCard(
                 }
                 if (data.subtitleText.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(2.dp))
+                    val formattedUnboundSub = remember(data.subtitleText, isAureoleUnboundPocket, isLight) {
+                        buildAureoleMetadataAnnotatedString(
+                            text = data.subtitleText,
+                            isAureole = isAureoleUnboundPocket,
+                            isLight = isLight
+                        )
+                    }
                     Text(
-                        text = data.subtitleText,
+                        text = formattedUnboundSub,
                         fontFamily = JetBrainsMonoFontFamily,
                         fontSize = if (isCompactSleeve) 10.2.sp else 11.sp,
                         color = subtitleColor,
@@ -2633,6 +2742,15 @@ internal fun OnyxGlassPocketUnboundCard(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+            }
+            if (isAureoleUnboundPocket) {
+                AureoleCornerHallmark(
+                    wash = aureoleUnboundPocketWash,
+                    isDark = !isLight,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 12.dp, bottom = if (isCompactSleeve) 11.dp else 13.dp)
+                )
             }
         }
 
@@ -2864,6 +2982,16 @@ private fun OnyxFolioUnboundCard(
 
     val dimAlphaState = rememberUnselectedDimAlpha(isMultiSelectMode, isSelected)
     val interactionSource = remember { MutableInteractionSource() }
+    val isAureoleFolioUnbound = onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive
+    val aureoleFolioUnboundWash = remember(data.bucketId, data.name) {
+        resolveAureoleWorldWash(data.bucketId.ifBlank { data.name })
+    }
+    val isUnboundFolioPressed by interactionSource.collectIsPressedAsState()
+    val isUnboundFolioSheenEnabled = isAureoleFolioUnbound && onyxTheme.enableFolderEffects
+    val unboundFolioSheenProgress = rememberStrahlPressSheenProgress(
+        isPressed = isUnboundFolioPressed,
+        enabled = isUnboundFolioSheenEnabled
+    )
     val pressAnim = remember { Animatable(0f) }
     val latestOnPressChange = rememberUpdatedState(onPressChange)
 
@@ -2976,15 +3104,30 @@ private fun OnyxFolioUnboundCard(
                     translate(left = 0f, top = shadowShiftY + (3.dp.toPx() * (press + sel * 0.6f))) {
                         drawPath(backTabPath, color = shadowColor)
                     }
-                    drawPath(
-                        backTabPath,
-                        color = (if (m3ePastels != null) m3ePastels.backSurface else themeSpec.backBaseColor).copy(alpha = 1f)
-                    )
-                    if (blurBrush != null) {
-                        drawPath(backTabPath, brush = blurBrush)
-                        drawPath(backTabPath, brush = themeSpec.backWashOverlay)
+                    if (isAureoleFolioUnbound) {
+                        val parchmentBack = if (isLight) {
+                            AureoleMaterialTokens.ParchmentLightFill
+                        } else {
+                            AureoleMaterialTokens.ParchmentDarkFill
+                        }
+                        val parchmentOutline = if (isLight) {
+                            AureoleMaterialTokens.ParchmentLightOutline
+                        } else {
+                            AureoleMaterialTokens.ParchmentDarkOutline
+                        }
+                        drawPath(backTabPath, color = parchmentBack)
+                        drawPath(backTabPath, color = parchmentOutline, style = Stroke(width = 0.8.dp.toPx()))
+                    } else {
+                        drawPath(
+                            backTabPath,
+                            color = (if (m3ePastels != null) m3ePastels.backSurface else themeSpec.backBaseColor).copy(alpha = 1f)
+                        )
+                        if (blurBrush != null) {
+                            drawPath(backTabPath, brush = blurBrush)
+                            drawPath(backTabPath, brush = themeSpec.backWashOverlay)
+                        }
+                        drawPath(backTabPath, color = themeSpec.backRimColor, style = outerRimStroke)
                     }
-                    drawPath(backTabPath, color = themeSpec.backRimColor, style = outerRimStroke)
                 }
             }
             .testTag("folder_folio_${data.bucketId}")
@@ -3112,6 +3255,40 @@ private fun OnyxFolioUnboundCard(
                                 dstOffset = IntOffset(-chromeEntry.padPx, -chromeEntry.padPx),
                                 dstSize = IntSize(chromeEntry.bitmap.width, chromeEntry.bitmap.height)
                             )
+                        } else if (isAureoleFolioUnbound) {
+                            val isLightFolio = onyxTheme.isLightTheme
+                            val clothFill = aureoleFolioUnboundWash.fillColor(isLightFolio)
+                            val cornerInset = 7.dp.toPx()
+                            val topRightY = size.height * geo.frontRightYFraction + 6.5.dp.toPx()
+                            val botInset = 6.dp.toPx()
+                            clipPath(frontFlapPath) {
+                                drawRect(color = clothFill)
+                                drawAureoleGrimoireCraft(
+                                    wash = aureoleFolioUnboundWash,
+                                    isLight = isLightFolio,
+                                    cornerInsetPx = cornerInset,
+                                    topRightYOffsetPx = topRightY,
+                                    bottomInsetPx = botInset,
+                                    showNew = data.showNew,
+                                    showLast = data.showLast
+                                )
+                                if (isUnboundFolioSheenEnabled && unboundFolioSheenProgress.value > 0.001f && unboundFolioSheenProgress.value < 0.999f) {
+                                    drawStrahlDiagonalSheen(
+                                        progress = unboundFolioSheenProgress.value,
+                                        isLight = isLightFolio
+                                    )
+                                }
+                            }
+                            val borderColor = if (isLightFolio) {
+                                lerp(aureoleFolioUnboundWash.trim, Color(0xFFDFC793), 0.45f).copy(alpha = 0.72f)
+                            } else {
+                                Color(0xFFDDB668).copy(alpha = 0.42f)
+                            }
+                            drawPath(
+                                path = frontFlapPath,
+                                color = borderColor,
+                                style = Stroke(width = 1.dp.toPx(), join = StrokeJoin.Round)
+                            )
                         } else if (onyxTheme.isPureGlassActive) {
                             val isPureGlassTheme = onyxTheme.appUiTheme == AppUiTheme.PURE_GLASS
                             if (!onyxTheme.enableBackdropBlur) {
@@ -3176,7 +3353,11 @@ private fun OnyxFolioUnboundCard(
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     // Keep >= 12.5.dp horizontal inset so <= 11.dp side overlap never touches title text
-                    .padding(start = 13.dp, end = 13.dp, bottom = if (isCompactFolder) 9.dp else 10.dp)
+                    .padding(
+                        start = if (isAureoleFolioUnbound) 16.dp else 13.dp,
+                        end = if (isAureoleFolioUnbound) 27.dp else 13.dp,
+                        bottom = if (isCompactFolder) 9.dp else 10.dp
+                    )
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -3204,8 +3385,15 @@ private fun OnyxFolioUnboundCard(
                 }
                 if (data.subtitleText.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(1.5.dp))
+                    val formattedFolioUnboundSub = remember(data.subtitleText, isAureoleFolioUnbound, onyxTheme.isLightTheme) {
+                        buildAureoleMetadataAnnotatedString(
+                            text = data.subtitleText,
+                            isAureole = isAureoleFolioUnbound,
+                            isLight = onyxTheme.isLightTheme
+                        )
+                    }
                     Text(
-                        text = data.subtitleText,
+                        text = formattedFolioUnboundSub,
                         fontFamily = JetBrainsMonoFontFamily,
                         fontSize = if (isCompactFolder) 9.8.sp else 10.2.sp,
                         color = folioUnboundSubtitleColor,
@@ -3214,6 +3402,15 @@ private fun OnyxFolioUnboundCard(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+            }
+            if (isAureoleFolioUnbound) {
+                AureoleCornerHallmark(
+                    wash = aureoleFolioUnboundWash,
+                    isDark = !onyxTheme.isLightTheme,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 11.dp, bottom = if (isCompactFolder) 10.dp else 11.dp)
+                )
             }
         }
 

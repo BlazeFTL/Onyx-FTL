@@ -36,6 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -45,15 +47,20 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -611,20 +618,73 @@ fun AureoleEarringGlint(
 
 /**
  * Crisp 4-point antique-gold star dot for active bottom navigation tabs.
+ * Optional [twinkleKey] triggers a delicate 400ms scale-and-glow twinkle (e.g., when
+ * the 3-tap falling scarf lands on the Home icon's roof tip).
  */
 @Composable
 fun AureoleStarDot(
     isLight: Boolean,
     starSize: Dp = 5.dp,
+    twinkleKey: Int = 0,
+    animationsEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val gold = resolveAureoleExtraColors(isLight).staffGold
-    Canvas(modifier = modifier.size(starSize)) {
+    val twinkleScale = remember { Animatable(1f) }
+    val twinkleGlow = remember { Animatable(0f) }
+
+    LaunchedEffect(twinkleKey, animationsEnabled) {
+        if (twinkleKey <= 0 || !animationsEnabled) {
+            twinkleScale.snapTo(1f)
+            twinkleGlow.snapTo(0f)
+            return@LaunchedEffect
+        }
+        twinkleScale.snapTo(1f)
+        twinkleGlow.snapTo(0f)
+        twinkleScale.animateTo(
+            targetValue = 1.65f,
+            animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing)
+        )
+        twinkleScale.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing)
+        )
+    }
+    LaunchedEffect(twinkleKey, animationsEnabled) {
+        if (twinkleKey <= 0 || !animationsEnabled) return@LaunchedEffect
+        twinkleGlow.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing)
+        )
+        twinkleGlow.animateTo(
+            targetValue = 0f,
+            animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
+        )
+    }
+
+    Canvas(
+        modifier = modifier
+            .size(starSize)
+            .graphicsLayer {
+                val s = twinkleScale.value
+                scaleX = s
+                scaleY = s
+            }
+    ) {
+        val glow = twinkleGlow.value
+        val c = Offset(size.width / 2f, size.height / 2f)
+        if (glow > 0.01f) {
+            drawCircle(
+                color = (if (isLight) Color(0xFFFFE59E) else Color(0xFFFFF1C7)).copy(alpha = glow * 0.55f),
+                radius = size.minDimension * (0.95f + 0.55f * glow),
+                center = c
+            )
+        }
         drawFourPointStar(
-            center = Offset(size.width / 2f, size.height / 2f),
+            center = c,
             outerRadius = size.minDimension / 2f,
             innerRadius = size.minDimension * 0.19f,
-            color = gold
+            color = if (glow > 0.01f) lerp(gold, Color(0xFFFFF7DE), glow * 0.65f) else gold
         )
     }
 }
@@ -1697,4 +1757,500 @@ fun AureoleShootingStarOverlay(
         )
     }
 }
+
+// =================================================================================================
+// Phase 5 — Flagship Physical Material System (Sunlit Vellum, Bound Grimoire, Glazed Porcelain)
+// =================================================================================================
+
+/**
+ * Five deterministic, muted *Frieren* world watercolor washes assigned consistently per folder.
+ */
+enum class AureoleWorldWash(
+    val lightFill: Color,
+    val darkFill: Color,
+    val trim: Color
+) {
+    TRAVELERS_CLOAK(
+        lightFill = Color(0xFFF7F3E9),
+        darkFill = Color(0xFF222430),
+        trim = Color(0xFFD4B67A)
+    ),
+    SCARF_BLUE_MOON(
+        lightFill = Color(0xFFEBF2F7),
+        darkFill = Color(0xFF1D2634),
+        trim = Color(0xFF79B4D2)
+    ),
+    TWILIGHT_MAGE(
+        lightFill = Color(0xFFF1EDF6),
+        darkFill = Color(0xFF242032),
+        trim = Color(0xFF9A8DB2)
+    ),
+    HEARTH_CLAY(
+        lightFill = Color(0xFFF6ECE6),
+        darkFill = Color(0xFF2B2224),
+        trim = Color(0xFFA67753)
+    ),
+    NORTHERN_MEADOW(
+        lightFill = Color(0xFFECF2EB),
+        darkFill = Color(0xFF1E2826),
+        trim = Color(0xFF7D947B)
+    );
+
+    fun fillColor(isLight: Boolean): Color = if (isLight) lightFill else darkFill
+
+    fun spineBandColor(isLight: Boolean): Color =
+        if (isLight) lerp(lightFill, trim, 0.22f)
+        else lerp(darkFill, Color.Black, 0.22f)
+
+    fun creaseLineColor(isLight: Boolean): Color =
+        if (isLight) lerp(trim, Color(0xFF3E3122), 0.32f).copy(alpha = 0.42f)
+        else Color.Black.copy(alpha = 0.46f)
+}
+
+/**
+ * Assigns a deterministic [AureoleWorldWash] from a stable folder key (handles [Int.MIN_VALUE]).
+ */
+fun resolveAureoleWorldWash(folderKey: String): AureoleWorldWash {
+    val entries = AureoleWorldWash.entries
+    val idx = (folderKey.hashCode() and 0x7FFFFFFF) % entries.size
+    return entries[idx]
+}
+
+/**
+ * Assigns a deterministic [AureoleWorldWash] from a stable integer seed.
+ */
+fun resolveAureoleWorldWash(seed: Int): AureoleWorldWash {
+    val entries = AureoleWorldWash.entries
+    val idx = (seed and 0x7FFFFFFF) % entries.size
+    return entries[idx]
+}
+
+/**
+ * Shared Phase 5 physical material color constants for Aureole / Strahl Glass.
+ */
+object AureoleMaterialTokens {
+    // Glazed Porcelain dock & top pills
+    val PorcelainLightFill = Color(0xFFFAF7F0).copy(alpha = 0.97f)
+    val PorcelainDarkFill = Color(0xFF1B202C).copy(alpha = 0.96f)
+    val PorcelainLightOuterGold = Color(0xFFDFC793).copy(alpha = 0.80f)
+    val PorcelainDarkOuterGold = Color(0xFFDDB668).copy(alpha = 0.42f)
+    val PorcelainLightInnerBevel = Color.White.copy(alpha = 0.75f)
+    val PorcelainDarkInnerBevel = Color(0xFF8EC5E2).copy(alpha = 0.20f)
+    val PorcelainLightActiveHalo = Color(0xFFE5EFF5)
+    val PorcelainDarkActiveHalo = Color(0xFF273144)
+
+    // Warm parchment backing deck cards behind peeking thumbnails
+    val ParchmentLightFill = Color(0xFFEFE9DC)
+    val ParchmentDarkFill = Color(0xFF282E3E)
+    val ParchmentLightOutline = Color(0xFFDFD4BE)
+    val ParchmentDarkOutline = Color(0xFF384054)
+
+    // Pressed Keepsake Plate video thumbnails & badges
+    val KeepsakeBadgeBg = Color(0xDB181C26) // ~86% alpha
+    val KeepsakeBadgeText = Color(0xFFEFECE4)
+    val KeepsakeBadgeRim = Color(0x61DDB668) // ~38% alpha brass
+
+    // Folio bookmark ribbons
+    val RibbonLastCrimson = Color(0xFFB83B48)
+    val RibbonNewScarfBlue = Color(0xFF79B4D2)
+}
+
+/**
+ * Thick Sunlit Vellum diagonal brush for `Glass Pockets` (`alpha = 0.985f` Light / `0.96f` Dark)
+ * so thumbnail text never bleeds behind folder titles.
+ */
+fun buildAureoleVellumBrush(
+    wash: AureoleWorldWash,
+    isLight: Boolean
+): Brush {
+    return if (isLight) {
+        val topLeft = Color(0xFFFCF9F2).copy(alpha = 0.985f)
+        val bottomRight = wash.lightFill.copy(alpha = 0.985f)
+        Brush.linearGradient(0f to topLeft, 1f to bottomRight)
+    } else {
+        val topLeft = Color(0xFF272C3D).copy(alpha = 0.96f)
+        val bottomRight = wash.darkFill.copy(alpha = 0.96f)
+        Brush.linearGradient(0f to topLeft, 1f to bottomRight)
+    }
+}
+
+/**
+ * Tiny crisp (~5.dp–7.dp) tone-on-tone corner hallmark unique to each [AureoleWorldWash],
+ * replacing identical chestnut dots across every folder card.
+ */
+@Composable
+fun AureoleCornerHallmark(
+    wash: AureoleWorldWash,
+    isDark: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val palette = resolveAureoleExtraColors(!isDark)
+    val markColor = remember(wash, isDark) {
+        when (wash) {
+            AureoleWorldWash.TRAVELERS_CLOAK ->
+                palette.chestnutButton.copy(alpha = if (isDark) 0.88f else 0.90f)
+            AureoleWorldWash.SCARF_BLUE_MOON ->
+                wash.trim.copy(alpha = if (isDark) 0.86f else 0.92f)
+            AureoleWorldWash.TWILIGHT_MAGE ->
+                wash.trim.copy(alpha = if (isDark) 0.84f else 0.90f)
+            AureoleWorldWash.HEARTH_CLAY ->
+                (if (isDark) Color(0xFFDDB668) else wash.trim).copy(alpha = if (isDark) 0.78f else 0.85f)
+            AureoleWorldWash.NORTHERN_MEADOW ->
+                wash.trim.copy(alpha = if (isDark) 0.88f else 0.92f)
+        }
+    }
+    Canvas(modifier = modifier.size(width = 10.dp, height = 7.dp)) {
+        val w = size.width
+        val h = size.height
+        val cy = h / 2f
+        when (wash) {
+            AureoleWorldWash.TRAVELERS_CLOAK -> {
+                // Two tiny chestnut coat-button dots
+                val r = 1.6.dp.toPx()
+                val x1 = w * 0.25f
+                val x2 = w * 0.76f
+                listOf(x1, x2).forEach { cx ->
+                    drawCircle(color = markColor, radius = r, center = Offset(cx, cy))
+                    drawCircle(
+                        color = Color(0xFFFFEFE2).copy(alpha = 0.36f),
+                        radius = r * 0.35f,
+                        center = Offset(cx - r * 0.28f, cy - r * 0.28f)
+                    )
+                }
+            }
+            AureoleWorldWash.SCARF_BLUE_MOON -> {
+                // Single tiny crisp 4-point star
+                val outerR = 3.2.dp.toPx()
+                drawFourPointStar(
+                    center = Offset(w - outerR - 0.3.dp.toPx(), cy),
+                    outerRadius = outerR,
+                    innerRadius = outerR * 0.24f,
+                    color = markColor
+                )
+            }
+            AureoleWorldWash.TWILIGHT_MAGE -> {
+                // Tiny minimalist crescent arc
+                val r = 2.8.dp.toPx()
+                val cx = w - r - 0.6.dp.toPx()
+                drawArc(
+                    color = markColor,
+                    startAngle = 38f,
+                    sweepAngle = 215f,
+                    useCenter = false,
+                    topLeft = Offset(cx - r, cy - r),
+                    size = Size(r * 2f, r * 2f),
+                    style = Stroke(width = 1.15.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+            AureoleWorldWash.HEARTH_CLAY -> {
+                // Two tiny antique-brass horizontal stitch dashes
+                val strokeW = 1.25.dp.toPx()
+                val dashLen = 2.9.dp.toPx()
+                val gap = 1.7.dp.toPx()
+                val rightEnd = w - 0.5.dp.toPx()
+                val d2Start = rightEnd - dashLen
+                val d1End = d2Start - gap
+                val d1Start = d1End - dashLen
+                drawLine(
+                    color = markColor,
+                    start = Offset(d1Start, cy),
+                    end = Offset(d1End, cy),
+                    strokeWidth = strokeW,
+                    cap = StrokeCap.Round
+                )
+                drawLine(
+                    color = markColor,
+                    start = Offset(d2Start, cy),
+                    end = Offset(rightEnd, cy),
+                    strokeWidth = strokeW,
+                    cap = StrokeCap.Round
+                )
+            }
+            AureoleWorldWash.NORTHERN_MEADOW -> {
+                // Three micro-dots arranged in a delicate flower-bud triangle
+                val r = 1.22.dp.toPx()
+                val cx = w - 3.3.dp.toPx()
+                val dx = 2.15.dp.toPx()
+                val topY = cy - 1.65.dp.toPx()
+                val botY = cy + 1.55.dp.toPx()
+                drawCircle(color = markColor, radius = r, center = Offset(cx, topY))
+                drawCircle(color = markColor, radius = r, center = Offset(cx - dx, botY))
+                drawCircle(color = markColor, radius = r, center = Offset(cx + dx, botY))
+            }
+        }
+    }
+}
+
+/**
+ * Draws the `1.2.dp` antique-gold cloak-hem top lip (with an ultra-subtle centered concave
+ * archival thumb-notch) and a soft `4.dp` recessed drop shadow tucked immediately beneath it.
+ */
+fun DrawScope.drawStrahlCloakHemLip(
+    isLight: Boolean,
+    cornerInsetPx: Float,
+    includeThumbNotch: Boolean = true
+) {
+    val hemGold = if (isLight) Color(0xFFD9BC80) else Color(0xFFDDB668).copy(alpha = 0.66f)
+    val shadowTop = if (isLight) Color(0xFF2B2118).copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.40f)
+    val lipStrokePx = 1.2.dp.toPx()
+    val lipY = lipStrokePx * 0.5f
+    val shadowH = 4.dp.toPx()
+
+    // Soft 4.dp recessed shadow along the top lip edge
+    drawRect(
+        brush = Brush.verticalGradient(
+            0f to shadowTop,
+            1f to Color.Transparent,
+            startY = lipY,
+            endY = lipY + shadowH
+        ),
+        topLeft = Offset(0f, lipY),
+        size = Size(size.width, shadowH)
+    )
+
+    val startX = cornerInsetPx.coerceAtMost(size.width * 0.22f)
+    val endX = (size.width - startX).coerceAtLeast(startX)
+    if (!includeThumbNotch || (endX - startX) < 42.dp.toPx()) {
+        drawLine(
+            color = hemGold,
+            start = Offset(startX, lipY),
+            end = Offset(endX, lipY),
+            strokeWidth = lipStrokePx,
+            cap = StrokeCap.Round
+        )
+        return
+    }
+
+    val midX = size.width * 0.5f
+    val notchHalfW = 11.dp.toPx()
+    val notchDepth = 2.4.dp.toPx()
+    val path = Path().apply {
+        moveTo(startX, lipY)
+        lineTo(midX - notchHalfW, lipY)
+        cubicTo(
+            midX - notchHalfW * 0.55f, lipY,
+            midX - notchHalfW * 0.45f, lipY + notchDepth,
+            midX, lipY + notchDepth
+        )
+        cubicTo(
+            midX + notchHalfW * 0.45f, lipY + notchDepth,
+            midX + notchHalfW * 0.55f, lipY,
+            midX + notchHalfW, lipY
+        )
+        lineTo(endX, lipY)
+    }
+    drawPath(
+        path = path,
+        color = hemGold,
+        style = Stroke(width = lipStrokePx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    )
+}
+
+/**
+ * Draws the Bound Traveler's Journal / Grimoire surface craft directly inside a `Folio`
+ * front-flap path: `7.dp` left-edge spine band, `0.75.dp` debossed vertical crease line,
+ * delicate `6.dp` antique-brass corner `L`-brackets inside top-right & bottom-right corners,
+ * and optional tiny notched bookmark ribbon accent (`#B83B48` LAST / `#79B4D2` NEW).
+ */
+fun DrawScope.drawAureoleGrimoireCraft(
+    wash: AureoleWorldWash,
+    isLight: Boolean,
+    cornerInsetPx: Float,
+    topRightYOffsetPx: Float,
+    bottomInsetPx: Float,
+    showNew: Boolean,
+    showLast: Boolean
+) {
+    val w = size.width
+    val h = size.height
+    val spineW = 7.dp.toPx()
+    val creaseX = spineW + 0.35.dp.toPx()
+    val creaseStroke = 0.75.dp.toPx()
+    val brassColor = if (isLight) {
+        Color(0xFFC8A661).copy(alpha = 0.72f)
+    } else {
+        Color(0xFFDDB668).copy(alpha = 0.50f)
+    }
+
+    // 7.dp left-edge bound spine band (clipped to the flap by caller)
+    drawRect(
+        color = wash.spineBandColor(isLight),
+        topLeft = Offset(0f, 0f),
+        size = Size(spineW, h)
+    )
+    // Crisp 0.75.dp debossed vertical crease line along inner spine edge
+    drawLine(
+        color = wash.creaseLineColor(isLight),
+        start = Offset(creaseX, topRightYOffsetPx * 0.2f),
+        end = Offset(creaseX, h),
+        strokeWidth = creaseStroke
+    )
+    if (isLight) {
+        drawLine(
+            color = Color.White.copy(alpha = 0.52f),
+            start = Offset(creaseX + creaseStroke, topRightYOffsetPx * 0.2f),
+            end = Offset(creaseX + creaseStroke, h),
+            strokeWidth = creaseStroke * 0.75f
+        )
+    }
+
+    // Delicate 6.dp antique-brass corner L-brackets (top-right & bottom-right inner corners)
+    val bracketLen = 6.dp.toPx()
+    val bracketStroke = 0.9.dp.toPx()
+    val rightX = w - cornerInsetPx
+    val topY = topRightYOffsetPx
+    val botY = h - bottomInsetPx
+
+    // Top-right L-bracket
+    val trPath = Path().apply {
+        moveTo(rightX - bracketLen, topY)
+        lineTo(rightX, topY)
+        lineTo(rightX, topY + bracketLen)
+    }
+    drawPath(trPath, color = brassColor, style = Stroke(width = bracketStroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+
+    // Bottom-right L-bracket
+    val brPath = Path().apply {
+        moveTo(rightX - bracketLen, botY)
+        lineTo(rightX, botY)
+        lineTo(rightX, botY - bracketLen)
+    }
+    drawPath(brPath, color = brassColor, style = Stroke(width = bracketStroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+
+    // Tiny notched bookmark ribbon accent for LAST (crimson) / NEW (scarf-blue)
+    if (showLast || showNew) {
+        val ribbonW = 5.5.dp.toPx()
+        val ribbonH = 12.dp.toPx()
+        val notchH = 3.2.dp.toPx()
+        val ribbonRight = rightX - bracketLen - 4.dp.toPx()
+        val drawRibbon: (Float, Color) -> Unit = { rightEdge, color ->
+            val leftEdge = rightEdge - ribbonW
+            val midX = (leftEdge + rightEdge) * 0.5f
+            val ribbonTop = (topY - 2.dp.toPx()).coerceAtLeast(0f)
+            val rPath = Path().apply {
+                moveTo(leftEdge, ribbonTop)
+                lineTo(rightEdge, ribbonTop)
+                lineTo(rightEdge, ribbonTop + ribbonH)
+                lineTo(midX, ribbonTop + ribbonH - notchH)
+                lineTo(leftEdge, ribbonTop + ribbonH)
+                close()
+            }
+            drawPath(rPath, color = color.copy(alpha = if (isLight) 0.90f else 0.86f))
+        }
+        if (showLast && showNew) {
+            drawRibbon(ribbonRight, AureoleMaterialTokens.RibbonLastCrimson)
+            drawRibbon(ribbonRight - ribbonW - 2.5.dp.toPx(), AureoleMaterialTokens.RibbonNewScarfBlue)
+        } else if (showLast) {
+            drawRibbon(ribbonRight, AureoleMaterialTokens.RibbonLastCrimson)
+        } else {
+            drawRibbon(ribbonRight, AureoleMaterialTokens.RibbonNewScarfBlue)
+        }
+    }
+}
+
+/**
+ * Reusable Glazed Porcelain surface modifier (97% Light / 96% Dark) with sculpted
+ * antique-gold outer rim (`1.2.dp`) and crisp top-edge sunlit bevel highlight (`0.75.dp`).
+ */
+fun Modifier.aureolePorcelainSurface(
+    shape: Shape,
+    isLight: Boolean,
+    cornerRadiusHint: Dp = 24.dp,
+    elevationDp: Dp = 8.dp
+): Modifier {
+    val fill = if (isLight) AureoleMaterialTokens.PorcelainLightFill else AureoleMaterialTokens.PorcelainDarkFill
+    val outerGold = if (isLight) AureoleMaterialTokens.PorcelainLightOuterGold else AureoleMaterialTokens.PorcelainDarkOuterGold
+    val innerBevel = if (isLight) AureoleMaterialTokens.PorcelainLightInnerBevel else AureoleMaterialTokens.PorcelainDarkInnerBevel
+    val ambient = if (isLight) Color(0xFF3E3122).copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.38f)
+    val spot = if (isLight) Color(0xFF2B2118).copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.48f)
+    return this
+        .graphicsLayer {
+            shadowElevation = elevationDp.toPx()
+            this.shape = shape
+            ambientShadowColor = ambient
+            spotShadowColor = spot
+            clip = false
+        }
+        .clip(shape)
+        .background(fill)
+        .border(width = 1.2.dp, color = outerGold, shape = shape)
+        .drawWithCache {
+            val inset = cornerRadiusHint.toPx().coerceAtMost(size.width * 0.25f)
+            val y = 1.25.dp.toPx()
+            val strokePx = 0.75.dp.toPx()
+            onDrawWithContent {
+                drawContent()
+                drawLine(
+                    color = innerBevel,
+                    start = Offset(inset, y),
+                    end = Offset((size.width - inset).coerceAtLeast(inset), y),
+                    strokeWidth = strokePx,
+                    cap = StrokeCap.Round
+                )
+            }
+        }
+}
+
+/**
+ * Non-touch-intercepting vertical background fade scrim positioned directly behind the
+ * bottom navigation dock zone under Aureole / Strahl Glass so scrolled content never
+ * clashes behind or beside the Glazed Porcelain dock pill.
+ */
+@Composable
+fun AureoleDockFadeScrim(
+    backgroundColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val brush = remember(backgroundColor) {
+        Brush.verticalGradient(
+            0.00f to Color.Transparent,
+            0.42f to backgroundColor.copy(alpha = 0.85f),
+            1.00f to backgroundColor.copy(alpha = 1.00f)
+        )
+    }
+    Box(
+        modifier = modifier.background(brush)
+    )
+}
+
+/**
+ * Replaces plain `" • "` bullet separators with a quiet antique-gold `" ✦ "` star
+ * strictly in UI presentation without altering localized string resources.
+ */
+fun buildAureoleMetadataAnnotatedString(
+    text: String,
+    isAureole: Boolean,
+    isLight: Boolean
+): AnnotatedString {
+    if (!isAureole || !text.contains("•")) return AnnotatedString(text)
+    val starColor = if (isLight) Color(0xFFC4A05A) else Color(0xFFDDB668).copy(alpha = 0.86f)
+    val parts = text.split(" • ")
+    if (parts.size <= 1) {
+        val replaced = text.replace("•", "✦")
+        return buildAnnotatedString {
+            replaced.forEach { ch ->
+                if (ch == '✦') {
+                    pushStyle(SpanStyle(color = starColor))
+                    append(ch)
+                    pop()
+                } else {
+                    append(ch)
+                }
+            }
+        }
+    }
+    return buildAnnotatedString {
+        parts.forEachIndexed { idx, part ->
+            if (idx > 0) {
+                append(" ")
+                pushStyle(SpanStyle(color = starColor))
+                append("✦")
+                pop()
+                append(" ")
+            }
+            append(part)
+        }
+    }
+}
+
 

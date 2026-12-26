@@ -1619,10 +1619,10 @@ fun computeOnyxThemeState(
                 else -> m3Tokens.m3SurfaceContainer
             }
             HudGlassStyle.STRAHL_GLASS ->
-                if (isLight) Color(0xFFF9F6EE).copy(alpha = 0.94f) else Color(0xFF1B202C).copy(alpha = 0.90f)
+                if (isLight) Color(0xFFFAF7F0).copy(alpha = 0.97f) else Color(0xFF1B202C).copy(alpha = 0.96f)
         }
         isStrahlGlass ->
-            if (isLight) Color(0xFFF9F6EE).copy(alpha = 0.94f) else Color(0xFF1B202C).copy(alpha = 0.90f)
+            if (isLight) Color(0xFFFAF7F0).copy(alpha = 0.97f) else Color(0xFF1B202C).copy(alpha = 0.96f)
         isPureGlass ->
             when {
                 isLight -> Color(0xFFFFFFFF).copy(alpha = 0.48f)
@@ -1663,10 +1663,10 @@ fun computeOnyxThemeState(
                 if (isLight) Color(0xFFC6D0DF).copy(alpha = 0.60f) else Color(0xFF090C11).copy(alpha = 0.70f)
             HudGlassStyle.MATERIAL_TONAL -> m3Tokens.m3SurfaceContainerHigh
             HudGlassStyle.STRAHL_GLASS ->
-                if (isLight) Color(0xFFF4EFE4).copy(alpha = 0.96f) else Color(0xFF222836).copy(alpha = 0.92f)
+                if (isLight) Color(0xFFFAF7F0).copy(alpha = 0.97f) else Color(0xFF1B202C).copy(alpha = 0.96f)
         }
         isStrahlGlass ->
-            if (isLight) Color(0xFFF4EFE4).copy(alpha = 0.96f) else Color(0xFF222836).copy(alpha = 0.92f)
+            if (isLight) Color(0xFFFAF7F0).copy(alpha = 0.97f) else Color(0xFF1B202C).copy(alpha = 0.96f)
         isPureGlass ->
             when {
                 isLight -> Color(0xFFFFFFFF).copy(alpha = 0.56f)
@@ -1716,10 +1716,10 @@ fun computeOnyxThemeState(
                 else -> m3Tokens.m3SurfaceContainer
             }
             HudGlassStyle.STRAHL_GLASS ->
-                if (isLight) Color(0xFFF9F6EE).copy(alpha = 0.97f) else Color(0xFF1B202C).copy(alpha = 0.95f)
+                if (isLight) Color(0xFFFAF7F0).copy(alpha = 0.97f) else Color(0xFF1B202C).copy(alpha = 0.96f)
         }
         isStrahlGlass ->
-            if (isLight) Color(0xFFF9F6EE).copy(alpha = 0.97f) else Color(0xFF1B202C).copy(alpha = 0.95f)
+            if (isLight) Color(0xFFFAF7F0).copy(alpha = 0.97f) else Color(0xFF1B202C).copy(alpha = 0.96f)
         isPureGlass ->
             when {
                 isLight -> Color(0xFFFFFFFF).copy(alpha = 0.90f)
@@ -1841,7 +1841,7 @@ fun computeOnyxThemeState(
 
     val resolvedActiveTabPillColor = when {
         isM3Expressive -> m3Tokens.m3SecondaryContainer
-        isStrahlGlass -> if (isLight) Color(0xFFE5EFF5).copy(alpha = 0.92f) else Color(0xFF273144).copy(alpha = 0.92f)
+        isStrahlGlass -> if (isLight) Color(0xFFE5EFF5) else Color(0xFF273144)
         isPureGlassTheme -> when (settings.hudGlassStyle) {
             HudGlassStyle.PURE_GLASS, HudGlassStyle.CRYSTAL_CLEAR_GLASS ->
                 if (isLight) Color.White.copy(alpha = 0.48f) else Color.White.copy(alpha = 0.14f)
@@ -2833,9 +2833,9 @@ private fun buildOnyxBackdropGlassVisuals(
                 blurRadiusDp = 0f
             }
             HudGlassStyle.STRAHL_GLASS -> {
-                baseColor = if (isLight) Color(0xFFF9F6EE) else Color(0xFF1B202C)
-                liveTintAlpha = if (isModal) (if (isLight) 0.97f else 0.95f) else (if (isLight) 0.94f else 0.90f)
-                fallbackAlpha = if (isModal) (if (isLight) 0.97f else 0.95f) else liveTintAlpha
+                baseColor = if (isLight) Color(0xFFFAF7F0) else Color(0xFF1B202C)
+                liveTintAlpha = if (isLight) 0.97f else 0.96f
+                fallbackAlpha = liveTintAlpha
                 blurRadiusDp = 0f
             }
         }
@@ -3102,22 +3102,18 @@ private fun buildOnyxBackdropGlassVisuals(
         }
 
         HudGlassStyle.STRAHL_GLASS -> {
-            // Glazed Porcelain (Light) / Moonlit Stone (Dark) — crisp opacity stops scroll bleed, zero heavy blur
-            val baseColor = if (isLight) Color(0xFFF9F6EE) else Color(0xFF1B202C)
-            val tintAlpha = if (isModal) {
-                if (isLight) 0.97f else 0.95f
-            } else {
-                if (isLight) 0.94f else 0.90f
-            }
+            // Glazed Porcelain (Light) / Moonlit Stone (Dark) — crisp high opacity stops bleed, zero heavy blur
+            val baseColor = if (isLight) Color(0xFFFAF7F0) else Color(0xFF1B202C)
+            val tintAlpha = if (isLight) 0.97f else 0.96f
             val topSheenColor = if (isLight) {
-                Color.White.copy(alpha = 0.65f)
+                Color.White.copy(alpha = 0.75f)
             } else {
-                Color(0xFF8EC5E2).copy(alpha = 0.18f)
+                Color(0xFF8EC5E2).copy(alpha = 0.20f)
             }
             val rimColor = if (isLight) {
-                Color(0xFFDFC793).copy(alpha = 0.75f)
+                Color(0xFFDFC793).copy(alpha = 0.80f)
             } else {
-                Color(0xFFDDB668).copy(alpha = 0.38f)
+                Color(0xFFDDB668).copy(alpha = 0.42f)
             }
             OnyxBackdropGlassVisuals(
                 hazeStyle = HazeStyle(
@@ -3263,7 +3259,8 @@ fun Modifier.onyxGlassSurface(
     blurEnabled: Boolean = true,
     isElevated: Boolean = false,
     isDock: Boolean = false,
-    isModal: Boolean = false
+    isModal: Boolean = false,
+    drawBorder: Boolean = true
 ): Modifier {
     if (theme.isMaterialTonalSurfaceActive) {
         val tonalFill = when {
@@ -3271,7 +3268,7 @@ fun Modifier.onyxGlassSurface(
             theme.baseThemeMode == AppBaseThemeMode.AMOLED -> theme.m3SurfaceContainerLow
             else -> theme.m3SurfaceContainer
         }
-        val needsSubtleHairline = (isDock || isModal) &&
+        val needsSubtleHairline = drawBorder && (isDock || isModal) &&
             (theme.isLightTheme || theme.baseThemeMode == AppBaseThemeMode.AMOLED)
         return this
             .clip(shape)
@@ -3285,29 +3282,21 @@ fun Modifier.onyxGlassSurface(
             )
     }
     if (theme.isStrahlGlassActive) {
-        val fill = if (theme.enableBackdropBlur) {
-            when {
-                isModal -> if (theme.isLightTheme) Color(0xFFFAF7F0).copy(alpha = 0.94f) else Color(0xFF1B202E).copy(alpha = 0.92f)
-                else -> if (theme.isLightTheme) Color(0xFFFAF7F0).copy(alpha = 0.84f) else Color(0xFF1B202E).copy(alpha = 0.78f)
-            }
+        // Glazed Porcelain (Light) / Moonlit Stone (Dark) — eliminate 0.84/0.78 bleed across dock & cards
+        val fill = if (theme.isLightTheme) {
+            Color(0xFFFAF7F0).copy(alpha = 0.97f)
         } else {
-            if (theme.isLightTheme) Color(0xFFFAF7F0) else Color(0xFF1B202E)
+            Color(0xFF1B202C).copy(alpha = 0.96f)
         }
-        val rim = if (theme.isLightTheme) Color(0xFFDFD4BE) else Color(0x42DDB668)
-        val topSheen = if (theme.enableBackdropBlur) {
-            Brush.verticalGradient(
-                0.00f to if (theme.isLightTheme) Color(0xFF79B4D2).copy(alpha = 0.18f) else Color(0xFF8EC5E2).copy(alpha = 0.12f),
-                0.26f to Color.Transparent,
-                1.00f to Color.Transparent
-            )
+        val rim = if (theme.isLightTheme) {
+            Color(0xFFDFC793).copy(alpha = 0.80f)
         } else {
-            null
+            Color(0xFFDDB668).copy(alpha = 0.42f)
         }
         return this
             .clip(shape)
             .background(fill)
-            .then(if (topSheen != null) Modifier.background(topSheen) else Modifier)
-            .border(1.dp, rim, shape)
+            .then(if (drawBorder) Modifier.border(1.2.dp, rim, shape) else Modifier)
     }
     val useFloatingBackdrop = theme.isPureGlassActive ||
         theme.glassStyle.isBackdropGlass ||

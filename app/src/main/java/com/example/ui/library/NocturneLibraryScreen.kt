@@ -295,14 +295,19 @@ import com.example.model.resolveContextResumeTarget
 import com.example.model.withUniqueLazyKeys
 import com.example.ui.NocturneViewModel
 import com.example.ui.components.LocalOnyxAutoHideScrollController
+import com.example.ui.theme.AureoleDockFadeScrim
 import com.example.ui.theme.AureoleKeepsakeNotebookDoodle
 import com.example.ui.theme.AureoleLostSearchDoodle
+import com.example.ui.theme.AureoleMaterialTokens
 import com.example.ui.theme.AureoleParchmentToast
 import com.example.ui.theme.AureoleScarfMark
 import com.example.ui.theme.AureoleScarfedWordmark
 import com.example.ui.theme.AureoleShootingStarOverlay
 import com.example.ui.theme.AureoleSleepyHistoryDoodle
 import com.example.ui.theme.AureoleTrunkFabOverlay
+import com.example.ui.theme.aureolePorcelainSurface
+import com.example.ui.theme.buildAureoleMetadataAnnotatedString
+import com.example.ui.theme.resolveAureoleWorldWash
 import com.example.ui.theme.resolveAureoleExtraColors
 import com.example.ui.components.OnyxAnimatedBadgeCheckbox
 import com.example.ui.components.OnyxAnimatedInlineCheckbox
@@ -470,6 +475,7 @@ private class AureoleScarfController {
     var tapCount by mutableIntStateOf(0)
     var originRootCenter by mutableStateOf<Offset?>(null)
     var homeTabRoofRootOffset by mutableStateOf<Offset?>(null)
+    var landedTwinkleKey by mutableIntStateOf(0)
     var whisperIndex by mutableIntStateOf(0)
     val onLogoRotationAnim = Animatable(0f)
     val onLogoOffsetYDpAnim = Animatable(0f)
@@ -505,6 +511,7 @@ private fun OnyxIsolatedBottomDockPillHost(
     isInteractableState: State<Boolean>,
     blurEnabledState: State<Boolean>,
     onHomeTabRoofRootOffset: ((Offset) -> Unit)? = null,
+    homeScarfLandedTwinkleKey: Int = 0,
     onSelectTab: (BottomTab) -> Unit
 ) {
     OnyxBottomNavigationPill(
@@ -517,6 +524,7 @@ private fun OnyxIsolatedBottomDockPillHost(
         isInteractable = isInteractableState.value,
         blurEnabled = blurEnabledState.value,
         onHomeTabRoofRootOffset = onHomeTabRoofRootOffset,
+        homeScarfLandedTwinkleKey = homeScarfLandedTwinkleKey,
         onSelectTab = onSelectTab
     )
 }
@@ -765,6 +773,7 @@ fun NocturneLibraryScreen(
                 )
             }
             aureoleScarfController.state = AureoleScarfState.ON_HOME_TAB
+            aureoleScarfController.landedTwinkleKey += 1
             if (enableMotion) {
                 launch {
                     aureoleScarfController.settleBounceDpAnim.snapTo(2f)
@@ -2331,6 +2340,26 @@ fun NocturneLibraryScreen(
             val dockDensity = LocalDensity.current
             val navBarInsetPx = with(dockDensity) { navBarBottomInset.toPx() }
             val dockHideProgressState = autoHideController.hideProgress
+            val isAureoleDock = onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive
+            if (isAureoleDock) {
+                AureoleDockFadeScrim(
+                    backgroundColor = onyxTheme.appThemePalette.canvasGradientBottom,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(fixedDockClearanceDp + navBarBottomInset + 24.dp)
+                        .graphicsLayer {
+                            val scrollHideProgress = if (navBarMode == NavigationBarMode.AUTO_HIDE && !navBarSizePreview.isOpen) {
+                                dockHideProgressState.value.coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
+                            val gateHideProgress = (1f - dockGateAnim.value).coerceIn(0f, 1f)
+                            val hideProgress = maxOf(scrollHideProgress, gateHideProgress).coerceIn(0f, 1f)
+                            alpha = (1f - hideProgress).coerceIn(0f, 1f)
+                        }
+                )
+            }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -2361,7 +2390,7 @@ fun NocturneLibraryScreen(
                         }
                     }
                     .then(
-                        if (hasFloatingGlassBottomBar) {
+                        if (hasFloatingGlassBottomBar || isAureoleDock) {
                             Modifier
                         } else {
                             val dockBottomColor = onyxTheme.appThemePalette.canvasGradientBottom
@@ -2393,6 +2422,7 @@ fun NocturneLibraryScreen(
                     onHomeTabRoofRootOffset = { roofOffset ->
                         aureoleScarfController.homeTabRoofRootOffset = roofOffset
                     },
+                    homeScarfLandedTwinkleKey = aureoleScarfController.landedTwinkleKey,
                     onSelectTab = { tab ->
                         viewModel.onBottomTabClicked(tab)
                     }
@@ -4079,7 +4109,14 @@ private fun OnyxCleanHeaderBar(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .then(
-                        if (onyxTheme.isPureGlassActive) {
+                        if (onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive) {
+                            Modifier.aureolePorcelainSurface(
+                                shape = CircleShape,
+                                isLight = onyxTheme.isLightTheme,
+                                cornerRadiusHint = 22.dp,
+                                elevationDp = if (onyxTheme.isLightTheme) 6.dp else 8.dp
+                            )
+                        } else if (onyxTheme.isPureGlassActive) {
                             Modifier.onyxGlassSurface(
                                 shape = CircleShape,
                                 theme = onyxTheme,
@@ -6753,7 +6790,12 @@ private fun OnyxBorderlessFolderRow(
         onyxTheme.baseThemeMode == com.example.model.AppBaseThemeMode.AMOLED -> onyxTheme.m3SurfaceContainerLow
         else -> onyxTheme.m3SurfaceContainer
     }
-    val isPureGlass = !isM3E && onyxTheme.isPureGlassActive
+    val isAureoleRow = !isM3E && (onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive)
+    val aureoleRowWash = remember(folder.bucketId, folder.name) {
+        resolveAureoleWorldWash(folder.bucketId.ifBlank { folder.name })
+    }
+    val aureoleRowShape = remember { RoundedCornerShape(14.dp) }
+    val isPureGlass = !isM3E && !isAureoleRow && onyxTheme.isPureGlassActive
     val pureCardShape = remember { RoundedCornerShape(16.dp) }
     val pureRimBrush = remember(
         isPureGlass,
@@ -6774,6 +6816,29 @@ private fun OnyxBorderlessFolderRow(
                     .graphicsLayer { alpha = dimAlphaState.value }
                     .clip(m3eCardShape)
                     .background(m3eCardBg)
+                isAureoleRow -> {
+                    val ledgerBg = if (isSelected) {
+                        if (isLightTheme) AureoleMaterialTokens.PorcelainLightActiveHalo else AureoleMaterialTokens.PorcelainDarkActiveHalo
+                    } else {
+                        androidx.compose.ui.graphics.lerp(
+                            if (isLightTheme) Color(0xFFFAF7F0) else Color(0xFF1D222E),
+                            aureoleRowWash.fillColor(isLightTheme),
+                            if (isLightTheme) 0.55f else 0.45f
+                        )
+                    }
+                    val ledgerBorder = if (isLightTheme) {
+                        AureoleMaterialTokens.ParchmentLightOutline
+                    } else {
+                        AureoleMaterialTokens.ParchmentDarkOutline
+                    }
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 3.dp)
+                        .graphicsLayer { alpha = dimAlphaState.value }
+                        .clip(aureoleRowShape)
+                        .background(ledgerBg)
+                        .border(0.75.dp, ledgerBorder, aureoleRowShape)
+                }
                 isPureGlass -> {
                     val cardBg = if (onyxTheme.enableBackdropBlur) {
                         onyxTheme.glassSurfaceColor
@@ -6796,7 +6861,18 @@ private fun OnyxBorderlessFolderRow(
                 else -> Modifier.fillMaxWidth()
             }
         ) {
-            if (isPureGlass && onyxTheme.enableFolderEffects) {
+            if (isAureoleRow) {
+                // 3.5.dp rounded vertical accent spine tick on left edge using the wash's trim color
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 5.dp, top = 8.dp, bottom = 8.dp)
+                        .width(3.5.dp)
+                        .height(if (compact) 26.dp else 34.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(aureoleRowWash.trim)
+                )
+            } else if (isPureGlass && onyxTheme.enableFolderEffects) {
                 PureGlassRowAmbientWash(
                     video = latestVideo,
                     isLight = isLightTheme,
@@ -6834,7 +6910,12 @@ private fun OnyxBorderlessFolderRow(
                         }
                     } else null
                 )
-                .padding(horizontal = if (isPureGlass || isM3E) 12.dp else 16.dp, vertical = rowVerticalPadding)
+                .padding(
+                    start = if (isAureoleRow) 15.dp else if (isPureGlass || isM3E) 12.dp else 16.dp,
+                    end = if (isPureGlass || isM3E || isAureoleRow) 12.dp else 16.dp,
+                    top = rowVerticalPadding,
+                    bottom = rowVerticalPadding
+                )
                 .testTag("folder_row_${folder.bucketId}")
         ) {
             OnyxAnimatedInlineCheckbox(
@@ -7042,8 +7123,15 @@ private fun OnyxBorderlessFolderRow(
                 }
                 if (subtitleText.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(2.dp))
+                    val formattedRowSub = remember(subtitleText, isAureoleRow, isLightTheme) {
+                        buildAureoleMetadataAnnotatedString(
+                            text = subtitleText,
+                            isAureole = isAureoleRow,
+                            isLight = isLightTheme
+                        )
+                    }
                     Text(
-                        text = subtitleText,
+                        text = formattedRowSub,
                         fontSize = subtitleFontSize,
                         color = TextSecondary,
                         maxLines = 1
@@ -7063,7 +7151,7 @@ private fun OnyxBorderlessFolderRow(
         }
         }
 
-        if (isTextOnlyCompact && !isPureGlass && !isM3E) {
+        if (isTextOnlyCompact && !isPureGlass && !isM3E && !isAureoleRow) {
             HorizontalDivider(
                 color = onyxTheme.glassBorderColor.copy(alpha = if (onyxTheme.isLightTheme) 0.55f else 0.35f),
                 thickness = 0.6.dp,
@@ -8433,6 +8521,13 @@ internal fun OnyxBorderlessVideoRow(
         } else {
             onyxTheme.rowVideoThumbWidth
         }
+        val isAureoleVideoRow = onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive
+        val rowThumbBorderW = if (isAureoleVideoRow) 0.8.dp else 0.6.dp
+        val rowThumbBorderC = if (isAureoleVideoRow) {
+            if (onyxTheme.isLightTheme) AureoleMaterialTokens.ParchmentLightOutline else AureoleMaterialTokens.ParchmentDarkOutline
+        } else {
+            Color.White.copy(alpha = 0.10f)
+        }
         Box(
             modifier = Modifier
                 .width(thumbW)
@@ -8440,8 +8535,8 @@ internal fun OnyxBorderlessVideoRow(
                 .clip(thumbShape)
                 .background(Color(0xFF141416))
                 .border(
-                    width = 0.6.dp,
-                    color = Color.White.copy(alpha = 0.10f),
+                    width = rowThumbBorderW,
+                    color = rowThumbBorderC,
                     shape = thumbShape
                 )
                 .combinedClickable(
@@ -8486,7 +8581,12 @@ internal fun OnyxBorderlessVideoRow(
                             bottom = if (hasProgressBar) 8.dp else 4.dp
                         )
                         .clip(OnyxListBadgeShape4Dp)
-                        .background(Color(0xCC000000))
+                        .background(if (isAureoleVideoRow) AureoleMaterialTokens.KeepsakeBadgeBg else Color(0xCC000000))
+                        .then(
+                            if (isAureoleVideoRow) {
+                                Modifier.border(0.75.dp, AureoleMaterialTokens.KeepsakeBadgeRim, OnyxListBadgeShape4Dp)
+                            } else Modifier
+                        )
                         .padding(horizontal = 4.dp, vertical = 1.dp)
                         .testTag("video_subtitle_tag_pill")
                 ) {
@@ -8495,7 +8595,7 @@ internal fun OnyxBorderlessVideoRow(
                         fontFamily = JetBrainsMonoFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 9.sp,
-                        color = Color.White
+                        color = if (isAureoleVideoRow) AureoleMaterialTokens.KeepsakeBadgeText else Color.White
                     )
                 }
             }
@@ -8512,7 +8612,12 @@ internal fun OnyxBorderlessVideoRow(
                             bottom = if (hasProgressBar) 8.dp else 4.dp
                         )
                         .clip(OnyxListBadgeShape4Dp)
-                        .background(Color(0xCC000000))
+                        .background(if (isAureoleVideoRow) AureoleMaterialTokens.KeepsakeBadgeBg else Color(0xCC000000))
+                        .then(
+                            if (isAureoleVideoRow) {
+                                Modifier.border(0.75.dp, AureoleMaterialTokens.KeepsakeBadgeRim, OnyxListBadgeShape4Dp)
+                            } else Modifier
+                        )
                         .padding(horizontal = 4.dp, vertical = 1.dp)
                 ) {
                     Text(
@@ -8520,7 +8625,7 @@ internal fun OnyxBorderlessVideoRow(
                         fontFamily = JetBrainsMonoFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 9.sp,
-                        color = Color.White
+                        color = if (isAureoleVideoRow) AureoleMaterialTokens.KeepsakeBadgeText else Color.White
                     )
                 }
             }
@@ -8821,6 +8926,13 @@ private fun OnyxCinemaGridCard(
                 }.joinToString(" • ")
             }
         }
+        val isAureoleVideoGrid = onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive
+        val gridThumbBorderW = if (isAureoleVideoGrid) 0.8.dp else 0.6.dp
+        val gridThumbBorderC = if (isAureoleVideoGrid) {
+            if (onyxTheme.isLightTheme) AureoleMaterialTokens.ParchmentLightOutline else AureoleMaterialTokens.ParchmentDarkOutline
+        } else {
+            Color.White.copy(alpha = 0.10f)
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -8828,8 +8940,8 @@ private fun OnyxCinemaGridCard(
                 .clip(gridShape)
                 .background(Color(0xFF141416))
                 .border(
-                    width = 0.6.dp,
-                    color = Color.White.copy(alpha = 0.10f),
+                    width = gridThumbBorderW,
+                    color = gridThumbBorderC,
                     shape = gridShape
                 )
                 .combinedClickable(
@@ -8882,7 +8994,12 @@ private fun OnyxCinemaGridCard(
                             bottom = if (hasGridProgressBar) 10.dp else 6.dp
                         )
                         .clip(OnyxListBadgeShape4Dp)
-                        .background(Color(0xCC000000))
+                        .background(if (isAureoleVideoGrid) AureoleMaterialTokens.KeepsakeBadgeBg else Color(0xCC000000))
+                        .then(
+                            if (isAureoleVideoGrid) {
+                                Modifier.border(0.75.dp, AureoleMaterialTokens.KeepsakeBadgeRim, OnyxListBadgeShape4Dp)
+                            } else Modifier
+                        )
                         .padding(horizontal = 5.dp, vertical = 2.dp)
                         .testTag("video_subtitle_tag_pill")
                 ) {
@@ -8890,7 +9007,7 @@ private fun OnyxCinemaGridCard(
                         text = gridSubtitleTag,
                         fontFamily = JetBrainsMonoFontFamily,
                         fontSize = 10.sp,
-                        color = Color.White
+                        color = if (isAureoleVideoGrid) AureoleMaterialTokens.KeepsakeBadgeText else Color.White
                     )
                 }
             }
@@ -8905,14 +9022,19 @@ private fun OnyxCinemaGridCard(
                             bottom = if (hasGridProgressBar) 10.dp else 6.dp
                         )
                         .clip(OnyxListBadgeShape4Dp)
-                        .background(Color(0xCC000000))
+                        .background(if (isAureoleVideoGrid) AureoleMaterialTokens.KeepsakeBadgeBg else Color(0xCC000000))
+                        .then(
+                            if (isAureoleVideoGrid) {
+                                Modifier.border(0.75.dp, AureoleMaterialTokens.KeepsakeBadgeRim, OnyxListBadgeShape4Dp)
+                            } else Modifier
+                        )
                         .padding(horizontal = 5.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = durationLabel,
                         fontFamily = JetBrainsMonoFontFamily,
                         fontSize = 10.sp,
-                        color = Color.White
+                        color = if (isAureoleVideoGrid) AureoleMaterialTokens.KeepsakeBadgeText else Color.White
                     )
                 }
             }
@@ -9777,6 +9899,13 @@ private fun OnyxHistoryVideoRow(
             .clickable(onClick = onClick)
             .padding(horizontal = if (isPureGlass || isM3E) 12.dp else 16.dp, vertical = onyxTheme.rowVerticalPadding)
     ) {
+        val isAureoleHistory = onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive
+        val histThumbBorderW = if (isAureoleHistory) 0.8.dp else 0.6.dp
+        val histThumbBorderC = if (isAureoleHistory) {
+            if (onyxTheme.isLightTheme) AureoleMaterialTokens.ParchmentLightOutline else AureoleMaterialTokens.ParchmentDarkOutline
+        } else {
+            Color.White.copy(alpha = 0.10f)
+        }
         Box(
             modifier = Modifier
                 .width(thumbW)
@@ -9784,7 +9913,7 @@ private fun OnyxHistoryVideoRow(
                 .clip(thumbShape)
                 .background(if (isM3E) onyxTheme.m3SurfaceContainerHigh else Color(0xFF141416))
                 .then(
-                    if (isM3E) Modifier else Modifier.border(0.6.dp, Color.White.copy(alpha = 0.10f), thumbShape)
+                    if (isM3E) Modifier else Modifier.border(histThumbBorderW, histThumbBorderC, thumbShape)
                 )
         ) {
             VideoAsyncThumbnail(
@@ -9804,7 +9933,12 @@ private fun OnyxHistoryVideoRow(
                             bottom = if (hasHistoryProgressBar) 8.dp else 4.dp
                         )
                         .clip(OnyxListBadgeShape4Dp)
-                        .background(Color(0xCC000000))
+                        .background(if (isAureoleHistory) AureoleMaterialTokens.KeepsakeBadgeBg else Color(0xCC000000))
+                        .then(
+                            if (isAureoleHistory) {
+                                Modifier.border(0.75.dp, AureoleMaterialTokens.KeepsakeBadgeRim, OnyxListBadgeShape4Dp)
+                            } else Modifier
+                        )
                         .padding(horizontal = 4.dp, vertical = 1.dp)
                         .testTag("video_subtitle_tag_pill")
                 ) {
@@ -9812,7 +9946,7 @@ private fun OnyxHistoryVideoRow(
                         text = historySubtitleTag,
                         fontFamily = JetBrainsMonoFontFamily,
                         fontSize = 9.sp,
-                        color = Color.White
+                        color = if (isAureoleHistory) AureoleMaterialTokens.KeepsakeBadgeText else Color.White
                     )
                 }
             }
@@ -9827,14 +9961,19 @@ private fun OnyxHistoryVideoRow(
                             bottom = if (hasHistoryProgressBar) 8.dp else 4.dp
                         )
                         .clip(OnyxListBadgeShape4Dp)
-                        .background(Color(0xCC000000))
+                        .background(if (isAureoleHistory) AureoleMaterialTokens.KeepsakeBadgeBg else Color(0xCC000000))
+                        .then(
+                            if (isAureoleHistory) {
+                                Modifier.border(0.75.dp, AureoleMaterialTokens.KeepsakeBadgeRim, OnyxListBadgeShape4Dp)
+                            } else Modifier
+                        )
                         .padding(horizontal = 4.dp, vertical = 1.dp)
                 ) {
                     Text(
                         text = durationLabel,
                         fontFamily = JetBrainsMonoFontFamily,
                         fontSize = 9.sp,
-                        color = Color.White
+                        color = if (isAureoleHistory) AureoleMaterialTokens.KeepsakeBadgeText else Color.White
                     )
                 }
             }

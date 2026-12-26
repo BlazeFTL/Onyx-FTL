@@ -102,7 +102,13 @@ import com.example.model.NocturneGlobalSettings
 import com.example.model.VideoFolder
 import com.example.model.VideoItem
 import com.example.ui.theme.AureoleCoatButtonDots
+import com.example.ui.theme.AureoleCornerHallmark
+import com.example.ui.theme.AureoleMaterialTokens
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.buildAureoleMetadataAnnotatedString
+import com.example.ui.theme.buildAureoleVellumBrush
+import com.example.ui.theme.drawStrahlCloakHemLip
+import com.example.ui.theme.resolveAureoleWorldWash
 import com.example.ui.theme.LocalOnyxThemeState
 import com.example.ui.theme.buildPureGlassDiagonalRimBrush
 import com.example.ui.theme.buildPureGlassTopEdgeSheenBrush
@@ -490,25 +496,24 @@ internal fun pureGlassBleedAlpha(onyxTheme: OnyxThemeState): Float {
         HudGlassStyle.OBSIDIAN_ACRYLIC -> if (isLight) 0.62f else 0.58f
         HudGlassStyle.DEEP_OBSIDIAN -> if (isLight) 0.54f else 0.60f
         HudGlassStyle.MATERIAL_TONAL -> 1.0f
-        HudGlassStyle.STRAHL_GLASS -> if (isLight) 0.96f else 0.94f
+        HudGlassStyle.STRAHL_GLASS -> if (isLight) 0.985f else 0.96f
     }
+}
+
+internal fun strahlVellumFrontBrush(
+    onyxTheme: OnyxThemeState,
+    folderKey: String
+): Brush {
+    val wash = resolveAureoleWorldWash(folderKey)
+    return buildAureoleVellumBrush(wash = wash, isLight = onyxTheme.isLightTheme)
 }
 
 internal fun strahlVellumFrontBrush(
     onyxTheme: OnyxThemeState,
     bucketSeed: Int
 ): Brush {
-    val isLight = onyxTheme.isLightTheme
-    val tint = resolveAureoleExtraColors(isLight).folderTintFor(bucketSeed)
-    return if (isLight) {
-        val topLeft = Color(0xFFFCF9F2).copy(alpha = 0.96f)
-        val bottomRight = lerp(Color(0xFFF2ECE0), tint, 0.16f).copy(alpha = 0.97f)
-        Brush.linearGradient(0f to topLeft, 1f to bottomRight)
-    } else {
-        val topLeft = Color(0xFF242938).copy(alpha = 0.94f)
-        val bottomRight = lerp(Color(0xFF1A1F2C), tint, 0.12f).copy(alpha = 0.95f)
-        Brush.linearGradient(0f to topLeft, 1f to bottomRight)
-    }
+    val wash = resolveAureoleWorldWash(bucketSeed)
+    return buildAureoleVellumBrush(wash = wash, isLight = onyxTheme.isLightTheme)
 }
 
 internal fun pureGlassFrostedVeilBrush(onyxTheme: OnyxThemeState): Brush {
@@ -594,8 +599,8 @@ internal fun pureGlassFrostedVeilBrush(onyxTheme: OnyxThemeState): Brush {
             bottomAlpha = 1f
         }
         HudGlassStyle.STRAHL_GLASS -> {
-            val topLeft = if (isLight) Color(0xFFFCF9F2).copy(alpha = 0.96f) else Color(0xFF242938).copy(alpha = 0.94f)
-            val bottomRight = if (isLight) Color(0xFFF2ECE0).copy(alpha = 0.97f) else Color(0xFF1A1F2C).copy(alpha = 0.95f)
+            val topLeft = if (isLight) Color(0xFFFCF9F2).copy(alpha = 0.985f) else Color(0xFF272C3D).copy(alpha = 0.96f)
+            val bottomRight = if (isLight) Color(0xFFF2ECE0).copy(alpha = 0.985f) else Color(0xFF1E222E).copy(alpha = 0.96f)
             return Brush.linearGradient(
                 0.00f to topLeft,
                 1.00f to bottomRight
@@ -1334,10 +1339,19 @@ internal fun FrostedPocketFolderCard(
     }
     val interactionSource = remember { MutableInteractionSource() }
     val isFrostedPressed by interactionSource.collectIsPressedAsState()
-    val isStrahlSheenEnabled = onyxTheme.glassStyle == HudGlassStyle.STRAHL_GLASS && onyxTheme.enableFolderEffects
+    val isAureolePocket = onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive
+    val aureoleWash = remember(folder.bucketId, folder.name) {
+        resolveAureoleWorldWash(folder.bucketId.ifBlank { folder.name })
+    }
+    val isStrahlSheenEnabled = isAureolePocket && onyxTheme.enableFolderEffects
     val strahlSheenProgress = rememberStrahlPressSheenProgress(
         isPressed = isFrostedPressed,
         enabled = isStrahlSheenEnabled
+    )
+    val aureolePressScale by animateFloatAsState(
+        targetValue = if (isStrahlSheenEnabled && isFrostedPressed) 0.985f else 1f,
+        animationSpec = if (isStrahlSheenEnabled) spring(dampingRatio = 0.72f, stiffness = 560f) else snap(),
+        label = "frosted_aureole_press_scale"
     )
     val accentColor = if (onyxTheme.isMaterialExpressive) onyxTheme.m3Primary else onyxTheme.accentColor
     val m3eEnabled = onyxTheme.isMaterialExpressive && onyxTheme.enableFolderEffects
@@ -1379,7 +1393,7 @@ internal fun FrostedPocketFolderCard(
                 compositingStrategy = CompositingStrategy.ModulateAlpha
                 clip = false
                 val p = selectionProgressState.value
-                val s = 1f + (OnyxMotion.SelectedFolderLiftScale - 1f) * p
+                val s = (1f + (OnyxMotion.SelectedFolderLiftScale - 1f) * p) * aureolePressScale
                 scaleX = s
                 scaleY = s
                 alpha = dimAlphaState.value
@@ -1518,12 +1532,12 @@ internal fun FrostedPocketFolderCard(
                         .fillMaxSize()
                         .background(animatedM3eFront)
                 )
-            } else if (onyxTheme.isStrahlGlassActive) {
-                // Thick Sunlit Vellum pocket eliminates peeking thumbnail bleed
+            } else if (isAureolePocket) {
+                // Thick Sunlit Vellum pocket (98.5% Light / 96% Dark) eliminates peeking thumbnail bleed
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(strahlVellumFrontBrush(onyxTheme, folder.bucketId.hashCode()))
+                        .background(buildAureoleVellumBrush(aureoleWash, onyxTheme.isLightTheme))
                 )
             } else if (onyxTheme.isPureGlassActive) {
                 val isPureGlassTheme = onyxTheme.appUiTheme == AppUiTheme.PURE_GLASS
@@ -1555,24 +1569,23 @@ internal fun FrostedPocketFolderCard(
                 )
             }
 
-            // Crisp top-edge lip highlight (antique-gold cloak-hem on Strahl Glass)
-            if (onyxTheme.isStrahlGlassActive) {
-                val hemGold = if (onyxTheme.isLightTheme) Color(0xFFDFC793) else Color(0xFFDDB668).copy(alpha = 0.62f)
-                val lipShadow = if (onyxTheme.isLightTheme) Color(0xFF2B2118).copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.36f)
-                Box(
+            // Crisp top-edge lip highlight (antique-gold cloak-hem + thumb-notch + 4.dp shadow on Strahl Glass)
+            if (isAureolePocket) {
+                Spacer(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .height(1.2.dp)
-                        .background(hemGold)
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = 1.2.dp)
-                        .fillMaxWidth()
-                        .height(2.5.dp)
-                        .background(Brush.verticalGradient(0f to lipShadow, 1f to Color.Transparent))
+                        .height(8.dp)
+                        .drawWithCache {
+                            val cornerInsetPx = 12.dp.toPx()
+                            onDrawBehind {
+                                drawStrahlCloakHemLip(
+                                    isLight = onyxTheme.isLightTheme,
+                                    cornerInsetPx = cornerInsetPx,
+                                    includeThumbNotch = true
+                                )
+                            }
+                        }
                 )
             } else if (!onyxTheme.isMaterialExpressive && onyxTheme.enableFolderEffects && onyxTheme.enableBackdropBlur) {
                 Box(
@@ -1591,7 +1604,7 @@ internal fun FrostedPocketFolderCard(
                     .fillMaxWidth()
                     .padding(
                         start = 13.dp,
-                        end = if (onyxTheme.isStrahlGlassActive) 29.dp else 13.dp,
+                        end = if (isAureolePocket) 29.dp else 13.dp,
                         top = 12.dp,
                         bottom = 12.dp
                     )
@@ -1621,8 +1634,15 @@ internal fun FrostedPocketFolderCard(
                     }
                 }
                 Spacer(modifier = Modifier.height(3.dp))
+                val formattedSub = remember(subtitleText, isAureolePocket, onyxTheme.isLightTheme) {
+                    buildAureoleMetadataAnnotatedString(
+                        text = subtitleText.ifEmpty { "Folder" },
+                        isAureole = isAureolePocket,
+                        isLight = onyxTheme.isLightTheme
+                    )
+                }
                 Text(
-                    text = subtitleText.ifEmpty { "Folder" },
+                    text = formattedSub,
                     fontFamily = JetBrainsMonoFontFamily,
                     fontSize = 11.sp,
                     color = frostedSubtitleColor,
@@ -1631,14 +1651,13 @@ internal fun FrostedPocketFolderCard(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            if (onyxTheme.isStrahlGlassActive) {
-                AureoleCoatButtonDots(
-                    isLight = onyxTheme.isLightTheme,
-                    dotSize = 3.2.dp,
-                    spacing = 3.5.dp,
+            if (isAureolePocket) {
+                AureoleCornerHallmark(
+                    wash = aureoleWash,
+                    isDark = !onyxTheme.isLightTheme,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(end = 12.dp, bottom = 14.dp)
+                        .padding(end = 11.dp, bottom = 13.dp)
                 )
             }
         }
@@ -2420,13 +2439,17 @@ internal fun TabbedPocketFolderCard(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val folderEffectsEnabled = onyxTheme.enableFolderEffects
-    val isStrahlSheenEnabled = onyxTheme.glassStyle == HudGlassStyle.STRAHL_GLASS && folderEffectsEnabled
+    val isAureoleTabbed = onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive
+    val aureoleTabbedWash = remember(folder.bucketId, folder.name) {
+        resolveAureoleWorldWash(folder.bucketId.ifBlank { folder.name })
+    }
+    val isStrahlSheenEnabled = isAureoleTabbed && folderEffectsEnabled
     val strahlSheenProgress = rememberStrahlPressSheenProgress(
         isPressed = isPressed,
         enabled = isStrahlSheenEnabled
     )
     val pressScale by animateFloatAsState(
-        targetValue = if (folderEffectsEnabled && isPressed) 0.975f else 1f,
+        targetValue = if (folderEffectsEnabled && isPressed) (if (isAureoleTabbed) 0.985f else 0.975f) else 1f,
         animationSpec = if (folderEffectsEnabled) spring(stiffness = 620f, dampingRatio = 0.72f) else snap(),
         label = "tabbed_pocket_scale"
     )
@@ -2462,23 +2485,31 @@ internal fun TabbedPocketFolderCard(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(backTabShape)
-                .background(tabSpec.backBaseColor)
+                .background(
+                    if (isAureoleTabbed) {
+                        if (onyxTheme.isLightTheme) AureoleMaterialTokens.ParchmentLightFill else AureoleMaterialTokens.ParchmentDarkFill
+                    } else {
+                        tabSpec.backBaseColor
+                    }
+                )
         ) {
-            // Rich diffused frosted-ambient back wall reusing cached pre-blurred 48x48 bitmap
-            if (glowBitmap != null) {
-                Image(
-                    bitmap = glowBitmap,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    filterQuality = FilterQuality.Medium,
-                    modifier = Modifier.fillMaxSize()
+            if (!isAureoleTabbed) {
+                // Rich diffused frosted-ambient back wall reusing cached pre-blurred 48x48 bitmap
+                if (glowBitmap != null) {
+                    Image(
+                        bitmap = glowBitmap,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        filterQuality = FilterQuality.Medium,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(tabSpec.backWashOverlay)
                 )
             }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(tabSpec.backWashOverlay)
-            )
 
             // Tight, nearly full-width 3-card stack clipped cleanly RIGHT AT the S-curve lip
             // so zero sharp un-blurred bottom edge ever bleeds behind the translucent front glass.
@@ -2579,12 +2610,12 @@ internal fun TabbedPocketFolderCard(
                         }
                     }
             ) {
-                if (onyxTheme.isStrahlGlassActive) {
-                    // Thick Sunlit Vellum pocket eliminates peeking thumbnail bleed
+                if (isAureoleTabbed) {
+                    // Thick Sunlit Vellum pocket (98.5% Light / 96% Dark) eliminates peeking thumbnail bleed
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(strahlVellumFrontBrush(onyxTheme, folder.bucketId.hashCode()))
+                            .background(buildAureoleVellumBrush(aureoleTabbedWash, onyxTheme.isLightTheme))
                     )
                 } else if (onyxTheme.isPureGlassActive) {
                     val isPureGlassTheme = onyxTheme.appUiTheme == AppUiTheme.PURE_GLASS
@@ -2661,7 +2692,7 @@ internal fun TabbedPocketFolderCard(
                         .padding(
                             start = 12.dp,
                             bottom = 11.dp,
-                            end = if (onyxTheme.isStrahlGlassActive) 28.dp else 12.dp
+                            end = if (isAureoleTabbed) 28.dp else 12.dp
                         )
                 ) {
                     Row(
@@ -2689,8 +2720,15 @@ internal fun TabbedPocketFolderCard(
                         }
                     }
                     Spacer(modifier = Modifier.height(2.dp))
+                    val formattedTabSub = remember(subtitleText, isAureoleTabbed, onyxTheme.isLightTheme) {
+                        buildAureoleMetadataAnnotatedString(
+                            text = subtitleText.ifEmpty { "Folder" },
+                            isAureole = isAureoleTabbed,
+                            isLight = onyxTheme.isLightTheme
+                        )
+                    }
                     Text(
-                        text = subtitleText.ifEmpty { "Folder" },
+                        text = formattedTabSub,
                         fontFamily = JetBrainsMonoFontFamily,
                         fontSize = 11.sp,
                         color = tabSpec.subtitleColor,
@@ -2699,11 +2737,10 @@ internal fun TabbedPocketFolderCard(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-                if (onyxTheme.isStrahlGlassActive) {
-                    AureoleCoatButtonDots(
-                        isLight = onyxTheme.isLightTheme,
-                        dotSize = 3.2.dp,
-                        spacing = 3.5.dp,
+                if (isAureoleTabbed) {
+                    AureoleCornerHallmark(
+                        wash = aureoleTabbedWash,
+                        isDark = !onyxTheme.isLightTheme,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(end = 11.dp, bottom = 13.dp)
@@ -3345,11 +3382,37 @@ private fun SleevePocketFolderCardContent(
                     .clip(sleeveShape)
             ) {
                 val isPureGlassTheme = onyxTheme.appUiTheme == AppUiTheme.PURE_GLASS
+                val isAureoleSleeve = onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive
+                val aureoleSleeveWash = remember(bucketId, name) {
+                    resolveAureoleWorldWash(bucketId.ifBlank { name })
+                }
                 if (onyxTheme.isMaterialExpressive) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(animatedM3eSleeveFill)
+                    )
+                } else if (isAureoleSleeve) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(buildAureoleVellumBrush(aureoleSleeveWash, onyxTheme.isLightTheme))
+                    )
+                    Spacer(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .drawWithCache {
+                                val cornerInsetPx = 12.dp.toPx()
+                                onDrawBehind {
+                                    drawStrahlCloakHemLip(
+                                        isLight = onyxTheme.isLightTheme,
+                                        cornerInsetPx = cornerInsetPx,
+                                        includeThumbNotch = true
+                                    )
+                                }
+                            }
                     )
                 } else if (!onyxTheme.enableBackdropBlur) {
                     Box(
@@ -3476,14 +3539,30 @@ private fun SleevePocketFolderCardContent(
                         }
                     }
                     Spacer(modifier = Modifier.height(2.5.dp))
+                    val formattedSleeveSub = remember(subtitleText, isAureoleSleeve, onyxTheme.isLightTheme) {
+                        buildAureoleMetadataAnnotatedString(
+                            text = subtitleText,
+                            isAureole = isAureoleSleeve,
+                            isLight = onyxTheme.isLightTheme
+                        )
+                    }
                     Text(
-                        text = subtitleText,
+                        text = formattedSleeveSub,
                         fontFamily = JetBrainsMonoFontFamily,
                         fontSize = 10.5.sp,
                         color = sleeveSpec.subtitleColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (isAureoleSleeve) {
+                    AureoleCornerHallmark(
+                        wash = aureoleSleeveWash,
+                        isDark = !onyxTheme.isLightTheme,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 10.dp, bottom = 12.dp)
                     )
                 }
             }
@@ -3532,6 +3611,22 @@ private fun SleevePocketFolderCardContent(
                             if (p > 0.001f) {
                                 drawPath(sleevePath, color = accentColor.copy(alpha = p), style = selectedStroke)
                             }
+                        } else if (onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive) {
+                            val aureoleSleeveWash = resolveAureoleWorldWash(bucketId.ifBlank { name })
+                            val rimColor = if (onyxTheme.isLightTheme) {
+                                AureoleMaterialTokens.PorcelainLightOuterGold
+                            } else {
+                                AureoleMaterialTokens.PorcelainDarkOuterGold
+                            }
+                            drawPath(
+                                path = sleevePath,
+                                brush = buildAureoleVellumBrush(aureoleSleeveWash, onyxTheme.isLightTheme)
+                            )
+                            drawPath(sleevePath, color = rimColor, style = Stroke(width = 1.dp.toPx()))
+                            val p = selectionProgressState.value
+                            if (p > 0.001f) {
+                                drawPath(sleevePath, color = accentColor.copy(alpha = p), style = selectedStroke)
+                            }
                         } else {
                             val blurBrush = sleeveShaderBrushHolder.getOrCreate(glowBitmapState.value, size)
                             drawPath(sleevePath, color = sleeveSpec.frostBaseColor)
@@ -3561,6 +3656,28 @@ private fun SleevePocketFolderCardContent(
                     }
                 }
         ) {
+            val isAureoleSleeveAlt = onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive
+            val aureoleSleeveAltWash = remember(bucketId, name) {
+                resolveAureoleWorldWash(bucketId.ifBlank { name })
+            }
+            if (isAureoleSleeveAlt) {
+                Spacer(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .drawWithCache {
+                            val cornerInsetPx = 12.dp.toPx()
+                            onDrawBehind {
+                                drawStrahlCloakHemLip(
+                                    isLight = onyxTheme.isLightTheme,
+                                    cornerInsetPx = cornerInsetPx,
+                                    includeThumbNotch = true
+                                )
+                            }
+                        }
+                )
+            }
             OnyxFolderOverlayCheckbox(
                 visible = isMultiSelectMode,
                 isSelected = isSelected,
@@ -3614,8 +3731,15 @@ private fun SleevePocketFolderCardContent(
                     }
                 }
                 Spacer(modifier = Modifier.height(2.5.dp))
+                val formattedAltSub = remember(subtitleText, isAureoleSleeveAlt, onyxTheme.isLightTheme) {
+                    buildAureoleMetadataAnnotatedString(
+                        text = subtitleText,
+                        isAureole = isAureoleSleeveAlt,
+                        isLight = onyxTheme.isLightTheme
+                    )
+                }
                 Text(
-                    text = subtitleText,
+                    text = formattedAltSub,
                     fontFamily = JetBrainsMonoFontFamily,
                     fontSize = 10.5.sp,
                     color = sleeveSubtitleColor,
@@ -3624,13 +3748,22 @@ private fun SleevePocketFolderCardContent(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+            if (isAureoleSleeveAlt) {
+                AureoleCornerHallmark(
+                    wash = aureoleSleeveAltWash,
+                    isDark = !onyxTheme.isLightTheme,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 10.dp, bottom = 12.dp)
+                )
+            }
         }
         }
     }
 }
 
 @Composable
-private fun rememberStrahlPressSheenProgress(
+internal fun rememberStrahlPressSheenProgress(
     isPressed: Boolean,
     enabled: Boolean
 ): Animatable<Float, *> {
@@ -3641,7 +3774,7 @@ private fun rememberStrahlPressSheenProgress(
             progress.animateTo(
                 targetValue = 1f,
                 animationSpec = tween(
-                    durationMillis = 280,
+                    durationMillis = 260,
                     easing = androidx.compose.animation.core.FastOutSlowInEasing
                 )
             )
@@ -3653,7 +3786,7 @@ private fun rememberStrahlPressSheenProgress(
     return progress
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStrahlDiagonalSheen(
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStrahlDiagonalSheen(
     progress: Float,
     isLight: Boolean
 ) {

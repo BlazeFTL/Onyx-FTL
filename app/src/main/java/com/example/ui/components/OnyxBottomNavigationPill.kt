@@ -146,6 +146,7 @@ fun OnyxBottomNavigationPill(
     isInteractable: Boolean = true,
     blurEnabled: Boolean = true,
     onHomeTabRoofRootOffset: ((Offset) -> Unit)? = null,
+    homeScarfLandedTwinkleKey: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val onyxTheme = LocalOnyxThemeState.current
@@ -283,7 +284,8 @@ fun OnyxBottomNavigationPill(
                 theme = onyxTheme,
                 useLiveBackdropBlur = !isPreview,
                 blurEnabled = blurEnabled && onyxTheme.enableBackdropBlur,
-                isDock = true
+                isDock = true,
+                drawBorder = !(onyxTheme.isStrahlGlassActive || onyxTheme.isAureoleTheme)
             )
             .then(
                 if (onyxTheme.appUiTheme == AppUiTheme.PURE_GLASS && onyxTheme.enableBackdropBlur) {
@@ -310,24 +312,24 @@ fun OnyxBottomNavigationPill(
                 } else if (onyxTheme.isStrahlGlassActive || onyxTheme.isAureoleTheme) {
                     val isLightDock = onyxTheme.isLightTheme
                     val outerGold = if (isLightDock) {
-                        Color(0xFFDFC793).copy(alpha = 0.75f)
+                        Color(0xFFDFC793).copy(alpha = 0.80f)
                     } else {
-                        Color(0xFFDDB668).copy(alpha = 0.38f)
+                        Color(0xFFDDB668).copy(alpha = 0.42f)
                     }
                     val innerHighlight = if (isLightDock) {
-                        Color.White.copy(alpha = 0.65f)
+                        Color.White.copy(alpha = 0.75f)
                     } else {
-                        Color(0xFF8EC5E2).copy(alpha = 0.18f)
+                        Color(0xFF8EC5E2).copy(alpha = 0.20f)
                     }
                     Modifier
                         .border(
-                            width = 1.dp,
+                            width = 1.2.dp,
                             color = outerGold,
                             shape = navBarShape
                         )
                         .drawWithCache {
                             val inset = outerCornerRadius.toPx().coerceAtMost(size.width * 0.25f)
-                            val y = 1.15.dp.toPx()
+                            val y = 1.35.dp.toPx()
                             val strokePx = 0.75.dp.toPx()
                             onDrawWithContent {
                                 drawContent()
@@ -666,6 +668,8 @@ fun OnyxBottomNavigationPill(
                             AureoleStarDot(
                                 isLight = onyxTheme.isLightTheme,
                                 starSize = 4.5.dp,
+                                twinkleKey = if (tab == BottomTab.HOME) homeScarfLandedTwinkleKey else 0,
+                                animationsEnabled = animationsEnabled,
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .padding(bottom = 2.dp)
