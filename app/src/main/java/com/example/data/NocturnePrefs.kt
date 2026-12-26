@@ -1840,6 +1840,7 @@ class NocturnePrefs(context: Context) {
     var globalSettings: NocturneGlobalSettings
         get() {
             val appUiThemeRaw = prefs.getString("app_ui_theme", com.example.model.AppUiTheme.PURE_ONYX.name)
+            val selectedAppIconRaw = prefs.getString("selected_app_icon", com.example.model.AppIconStyle.PURE_ONYX.name)
             val baseModeRaw = prefs.getString("onyx_base_theme_mode", com.example.model.AppBaseThemeMode.AMOLED.name)
             val accentRaw = prefs.getString("stage3_set_accent", AccentThemeOption.OBSIDIAN_MONOCHROME.name)
             val controlsThemeRaw = prefs.getString("onyx_player_controls_theme", com.example.model.PlayerControlsTheme.DEFAULT_ONYX_CLASSIC.name)
@@ -1895,6 +1896,8 @@ class NocturnePrefs(context: Context) {
             return NocturneGlobalSettings(
                 appUiTheme = com.example.model.AppUiTheme.entries.find { it.name == appUiThemeRaw }
                     ?: com.example.model.AppUiTheme.PURE_ONYX,
+                selectedAppIcon = com.example.model.AppIconStyle.entries.find { it.name == selectedAppIconRaw }
+                    ?: com.example.model.AppIconStyle.PURE_ONYX,
                 baseThemeMode = com.example.model.AppBaseThemeMode.entries.find { it.name == baseModeRaw }
                     ?: com.example.model.AppBaseThemeMode.AMOLED,
                 accentTheme = AccentThemeOption.entries.find { it.name == accentRaw }
@@ -2075,6 +2078,7 @@ class NocturnePrefs(context: Context) {
                 rem.playbackSpeedPerVideo && !normalizedSpeedAll && !normalizedSpeedPerFolder
             prefs.edit()
                 .putString("app_ui_theme", value.appUiTheme.name)
+                .putString("selected_app_icon", value.selectedAppIcon.name)
                 .putString("onyx_base_theme_mode", value.baseThemeMode.name)
                 .putString("stage3_set_accent", value.accentTheme.name)
                 .putString("onyx_player_controls_theme", value.playerControlsTheme.name)

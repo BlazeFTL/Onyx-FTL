@@ -226,6 +226,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -567,7 +568,8 @@ fun NocturneLibraryScreen(
     viewModel: NocturneViewModel
 ) {
     val context = LocalContext.current
-    val localizedContext = remember(context) { OnyxLocaleManager.getLocalizedContext(context) }
+    val activeConfig = androidx.compose.ui.platform.LocalConfiguration.current
+    val localizedContext = remember(context, activeConfig) { OnyxLocaleManager.getLocalizedContext(context) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val rootTabSaveableStateHolder = rememberSaveableStateHolder()
     val overlayTabSaveableStateHolder = rememberSaveableStateHolder()

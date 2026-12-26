@@ -86,7 +86,8 @@ fun OnlineSubtitlesSettingsContent(
     accentColor: Color
 ) {
     val context = LocalContext.current
-    val localizedContext = remember(context) { OnyxLocaleManager.getLocalizedContext(context) }
+    val activeConfig = androidx.compose.ui.platform.LocalConfiguration.current
+    val localizedContext = remember(context, activeConfig) { OnyxLocaleManager.getLocalizedContext(context) }
     val onyxTheme = LocalOnyxThemeState.current
     val scope = rememberCoroutineScope()
 

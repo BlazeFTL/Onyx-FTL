@@ -436,7 +436,8 @@ fun AudioTrackRightDrawer(
     var stereoExpanded by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
-    val localizedContext = remember(context) { OnyxLocaleManager.getLocalizedContext(context) }
+    val activeConfig = LocalConfiguration.current
+    val localizedContext = remember(context, activeConfig) { OnyxLocaleManager.getLocalizedContext(context) }
 
     // Point 3.2: Pre-compute & remember Audio Track labels & language names outside composition scroll frames
     val audioTracks = remember(tracks, localizedContext) {
@@ -796,7 +797,8 @@ fun SubtitleRightDrawer(
         }
     }
 
-    val localizedContext = remember(context) { OnyxLocaleManager.getLocalizedContext(context) }
+    val activeSubConfig = LocalConfiguration.current
+    val localizedContext = remember(context, activeSubConfig) { OnyxLocaleManager.getLocalizedContext(context) }
 
     // Point 3.2: Pre-compute & remember Subtitle Track labels & language names outside composition scroll frames
     val subtitleTracks = remember(tracks, localizedContext) {

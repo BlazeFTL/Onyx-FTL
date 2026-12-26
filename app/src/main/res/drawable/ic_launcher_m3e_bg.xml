@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Fresh tonal Material 3 gradient (#E4ECFF -> #D5E4FA) -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="108"
+                android:endY="108"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#E4ECFF" />
+                <item android:offset="1.0" android:color="#D5E4FA" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Soft tonal organic rounded container behind mark (#F4F7FF @ ~72% alpha) -->
+    <path
+        android:fillColor="#B8F4F7FF"
+        android:pathData="M42,20 L66,20 C79.2,20 88,28.8 88,42 L88,66 C88,79.2 79.2,88 66,88 L42,88 C28.8,88 20,79.2 20,66 L20,42 C20,28.8 28.8,20 42,20 Z" />
+
+    <!-- Subtle inner tonal ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#281B2B52"
+        android:strokeWidth="0.9"
+        android:pathData="M42,20.8 L66,20.8 C78.6,20.8 87.2,29.4 87.2,42 L87.2,66 C87.2,78.6 78.6,87.2 66,87.2 L42,87.2 C29.4,87.2 20.8,78.6 20.8,66 L20.8,42 C20.8,29.4 29.4,20.8 42,20.8 Z" />
+
+</vector>

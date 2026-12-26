@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Deep Material indigo-navy (#1B2B52) Onyx 'O' segments -->
+    <path
+        android:fillColor="#1B2B52"
+        android:pathData="M45.0,30.2 C35.2,33.4 29.2,42.6 29.2,54.0 C29.2,65.6 35.5,75.0 46.2,78.0 L53.6,68.4 C45.2,67.8 40.4,62.0 40.4,54.0 C40.4,45.8 45.2,40.2 50.2,39.8 Z" />
+    <path
+        android:fillColor="#1B2B52"
+        android:pathData="M47.2,29.4 C50.0,28.8 52.8,28.6 55.6,29.0 C66.2,30.4 73.6,38.2 74.6,49.4 L47.2,29.4 Z" />
+    <path
+        android:fillColor="#1B2B52"
+        android:pathData="M73.8,61.6 C71.6,71.4 63.6,78.2 52.8,78.8 C50.6,78.9 48.8,78.7 47.6,78.4 L73.8,61.6 Z" />
+
+    <!-- Subtle inner highlight on left 'O' curve -->
+    <path
+        android:fillColor="#38FFFFFF"
+        android:pathData="M45.0,30.2 L50.2,39.8 C45.2,40.2 40.4,45.8 40.4,54.0 C40.4,56.5 40.9,58.8 41.8,60.8 C40.2,58.6 39.4,56.0 39.4,53.2 C39.4,44.8 44.2,39.2 49.2,38.8 L44.4,30.5 Z" />
+
+    <!-- Playful expressive teal-mint (#2A8C7D) Play triangle -->
+    <path
+        android:fillColor="#2A8C7D"
+        android:pathData="M54.0,39.6 L78.8,54.0 L54.0,68.4 Z" />
+    <path
+        android:fillColor="#26FFFFFF"
+        android:pathData="M54.0,39.6 L78.8,54.0 L75.6,54.4 L54.0,42.0 Z" />
+
+</vector>

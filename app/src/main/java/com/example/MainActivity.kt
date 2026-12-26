@@ -4,6 +4,8 @@ import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
 import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
@@ -36,10 +38,12 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -49,6 +53,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -440,12 +448,44 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private var activeConfigurationState by mutableStateOf<Configuration?>(null)
+    private var localeRevisionState by mutableIntStateOf(0)
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(com.example.locale.OnyxLocaleManager.wrapContext(newBase))
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        activeConfigurationState = Configuration(newConfig)
+        localeRevisionState++
+    }
+
+    private fun handleLocaleAppliedInPlace(language: com.example.locale.OnyxAppLanguage) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            val updated = com.example.locale.OnyxLocaleManager.applyLocaleToResources(this, language)
+            activeConfigurationState = updated
+        } else {
+            val targetLocale = com.example.locale.OnyxLocaleManager.resolveTargetLocale(language)
+            java.util.Locale.setDefault(targetLocale)
+            val nextConfig = Configuration(resources.configuration)
+            nextConfig.setLocale(targetLocale)
+            nextConfig.setLayoutDirection(targetLocale)
+            activeConfigurationState = nextConfig
+        }
+        localeRevisionState++
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         OnyxCrashLogger.install(applicationContext)
+        activeConfigurationState = Configuration(resources.configuration)
+        com.example.locale.OnyxLocaleManager.onLocaleAppliedListener = { lang ->
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    handleLocaleAppliedInPlace(lang)
+                }
+            }
+        }
         window.setBackgroundDrawableResource(android.R.color.black)
 
         // Guard against Android spawning a duplicate launcher MainActivity on top of an existing task
@@ -828,20 +868,44 @@ class MainActivity : ComponentActivity() {
                 label = "homeEntranceScale"
             )
 
-            MyApplicationTheme(
-                accentOption = globalSettings.accentTheme,
-                globalSettings = globalSettings,
-                dynamicCinemaColorArgb = dynamicCinemaColorArgb,
-                isPlayerOpen = isPlayerOpen
+            val resolvedConfig = activeConfigurationState ?: LocalConfiguration.current
+            val resolvedLayoutDirection = if (resolvedConfig.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL) {
+                LayoutDirection.Rtl
+            } else {
+                LayoutDirection.Ltr
+            }
+            // Observe localeRevisionState so configuration-driven reads recompose immediately in-place
+            val _localeRev = localeRevisionState
+            CompositionLocalProvider(
+                LocalConfiguration provides resolvedConfig,
+                LocalLayoutDirection provides resolvedLayoutDirection
             ) {
-                val rootOnyxTheme = LocalOnyxThemeState.current
-                val rootBackingColor = if (isPlayerOpen) Color(0xFF000000) else rootOnyxTheme.backgroundCanvasColor
-                // Root container background matches active theme polarity outside the player (pure #000000 inside player)
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(if (isPlayerOpen || !isSplashFinished) Color(0xFF000000) else rootBackingColor)
+                MyApplicationTheme(
+                    accentOption = globalSettings.accentTheme,
+                    globalSettings = globalSettings,
+                    dynamicCinemaColorArgb = dynamicCinemaColorArgb,
+                    isPlayerOpen = isPlayerOpen
                 ) {
+                    val rootOnyxTheme = LocalOnyxThemeState.current
+                    val rootBackingColor = if (isPlayerOpen) Color(0xFF000000) else rootOnyxTheme.backgroundCanvasColor
+                    // Keep native Android window surface matched to active theme polarity to prevent black flash
+                    LaunchedEffect(isPlayerOpen, isSplashFinished, rootBackingColor, _localeRev) {
+                        if (isPlayerOpen || isSplashFinished) {
+                            val targetArgb = if (isPlayerOpen) {
+                                android.graphics.Color.BLACK
+                            } else {
+                                rootBackingColor.toArgb()
+                            }
+                            window.setBackgroundDrawable(ColorDrawable(targetArgb))
+                            window.decorView.setBackgroundColor(targetArgb)
+                        }
+                    }
+                    // Root container background matches active theme polarity outside the player (pure #000000 inside player)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(if (isPlayerOpen || !isSplashFinished) Color(0xFF000000) else rootBackingColor)
+                    ) {
                     // Plain Compose Box (never a Material Surface wrapper) so SurfaceView punch-through is never blocked
                     Box(
                         modifier = Modifier
@@ -928,6 +992,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+            }
             }
         }
 
@@ -1057,9 +1122,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        val desiredIcon = viewModel.globalSettings.value.selectedAppIcon
+        AppIconManager.applyIconIfNeeded(applicationContext, desiredIcon)
+    }
+
     override fun onDestroy() {
         cancelSystemSplashFailSafe()
         cancelOverlayWatchdog()
+        com.example.locale.OnyxLocaleManager.onLocaleAppliedListener = null
         viewModel.onRequestPreOrientation = null
         OnyxPlayerCoordinator.unregisterMainActivity(this)
         displayListener?.let { listener ->

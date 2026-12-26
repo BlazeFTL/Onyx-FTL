@@ -208,7 +208,8 @@ fun PrivateVaultScreen(
     isVaultDestinationActive: Boolean = true
 ) {
     val context = LocalContext.current
-    val localizedContext = remember(context) { OnyxLocaleManager.getLocalizedContext(context) }
+    val activeConfig = androidx.compose.ui.platform.LocalConfiguration.current
+    val localizedContext = remember(context, activeConfig) { OnyxLocaleManager.getLocalizedContext(context) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val onyxTheme = LocalOnyxThemeState.current
     val accent = onyxTheme.accentColor
@@ -2091,7 +2092,8 @@ fun VaultPinPadLockView(
         onBackClick()
     }
     val context = LocalContext.current
-    val localizedContext = remember(context) { OnyxLocaleManager.getLocalizedContext(context) }
+    val activePinConfig = androidx.compose.ui.platform.LocalConfiguration.current
+    val localizedContext = remember(context, activePinConfig) { OnyxLocaleManager.getLocalizedContext(context) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val onyxTheme = LocalOnyxThemeState.current
     val haptic = LocalHapticFeedback.current

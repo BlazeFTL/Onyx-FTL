@@ -174,15 +174,21 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.example.R
 import com.example.locale.OnyxAppLanguage
 import com.example.locale.OnyxLocaleManager
+import com.example.model.AppIconStyle
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.text.TextStyle
@@ -338,10 +344,11 @@ fun NocturneSettingsScreen(
     var verifyVaultPinInput by remember { mutableStateOf("") }
     var verifyVaultPinError by remember { mutableStateOf<String?>(null) }
     var showAppLanguagePicker by remember { mutableStateOf(false) }
-    val currentAppLanguage = remember(settingsContext) {
+    val activeSettingsConfig = LocalConfiguration.current
+    val currentAppLanguage = remember(settingsContext, activeSettingsConfig) {
         OnyxLocaleManager.getSelectedLanguage(settingsContext)
     }
-    val localizedSettingsCtx = remember(settingsContext) {
+    val localizedSettingsCtx = remember(settingsContext, activeSettingsConfig) {
         OnyxLocaleManager.getLocalizedContext(settingsContext)
     }
 
@@ -493,7 +500,8 @@ fun NocturneSettingsScreen(
     }
 
     val context = LocalContext.current
-    val localizedContext = remember(context) {
+    val activeBackupConfig = LocalConfiguration.current
+    val localizedContext = remember(context, activeBackupConfig) {
         OnyxLocaleManager.getLocalizedContext(context)
     }
     val coroutineScope = rememberCoroutineScope()
@@ -2062,7 +2070,8 @@ internal fun UiAndThemesSettingsSubScreen(
         item {
             Box(modifier = Modifier.padding(bottom = 16.dp)) {
             val navBaseCtx = LocalContext.current
-            val navCtx = remember(navBaseCtx) { OnyxLocaleManager.getLocalizedContext(navBaseCtx) }
+            val activeNavConfig = LocalConfiguration.current
+            val navCtx = remember(navBaseCtx, activeNavConfig) { OnyxLocaleManager.getLocalizedContext(navBaseCtx) }
             val activeTabLabels = if (settings.navBarMode == NavigationBarMode.HIDDEN) {
                 val menuItems = settings.bottomNavTabs.filter { it != com.example.model.BottomTab.HOME }
                 stringResource(
@@ -2147,6 +2156,22 @@ internal fun UiAndThemesSettingsSubScreen(
                 testTag = "setting_performance_effects_button",
                 onClick = onOpenPerformanceEffects
             )
+            }
+        }
+
+        // 4d. APP ICON PICKER (3x2 grid of live adaptive XML icon previews)
+        item(key = "app_icon_picker_card") {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_app_icon_title),
+                isHighlighted = false
+            ) {
+                AppIconPickerSection(
+                    selectedIcon = settings.selectedAppIcon,
+                    accentColor = accentColor,
+                    onSelectIcon = { iconStyle ->
+                        onUpdate { it.copy(selectedAppIcon = iconStyle) }
+                    }
+                )
             }
         }
 
@@ -2636,6 +2661,179 @@ internal fun PerformanceEffectsSettingsSubScreen(
                 )
             )
         }
+    }
+}
+
+@Composable
+private fun AppIconPickerSection(
+    selectedIcon: AppIconStyle,
+    accentColor: Color,
+    onSelectIcon: (AppIconStyle) -> Unit
+) {
+    val onyxTheme = LocalOnyxThemeState.current
+    val rows = remember { AppIconStyle.entries.chunked(3) }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        rows.forEach { rowItems ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                rowItems.forEach { iconStyle ->
+                    AppIconPreviewTile(
+                        iconStyle = iconStyle,
+                        selected = selectedIcon == iconStyle,
+                        accentColor = accentColor,
+                        isLightTheme = onyxTheme.isLightTheme,
+                        isMaterialExpressive = onyxTheme.isMaterialExpressive,
+                        onClick = { onSelectIcon(iconStyle) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("app_icon_option_${iconStyle.name.lowercase(java.util.Locale.ROOT)}")
+                    )
+                }
+                repeat(3 - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+        Text(
+            text = stringResource(R.string.settings_app_icon_hint),
+            fontSize = 11.5.sp,
+            lineHeight = 15.sp,
+            color = TextSecondary.copy(alpha = 0.85f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun AppIconPreviewTile(
+    iconStyle: AppIconStyle,
+    selected: Boolean,
+    accentColor: Color,
+    isLightTheme: Boolean,
+    isMaterialExpressive: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val onyxTheme = LocalOnyxThemeState.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.93f else 1f,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 750f),
+        label = "appIconTilePressScale"
+    )
+    val squircleShape = RoundedCornerShape(18.dp)
+    val activeBorderColor = when {
+        isMaterialExpressive -> onyxTheme.m3Primary
+        isLightTheme -> accentColor
+        else -> Color.White
+    }
+    val inactiveBorderColor = if (isLightTheme) {
+        Color.Black.copy(alpha = 0.12f)
+    } else {
+        Color.White.copy(alpha = 0.14f)
+    }
+    val layerScale = if (iconStyle == AppIconStyle.PURE_ONYX) 1.54f else 1.48f
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .padding(vertical = 4.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(squircleShape)
+                    .border(
+                        width = if (selected) 2.2.dp else 0.9.dp,
+                        color = if (selected) activeBorderColor else inactiveBorderColor,
+                        shape = squircleShape
+                    )
+            ) {
+                Image(
+                    painter = painterResource(iconStyle.backgroundDrawableRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = layerScale
+                            scaleY = layerScale
+                        }
+                )
+                Image(
+                    painter = painterResource(iconStyle.foregroundDrawableRes),
+                    contentDescription = iconStyle.localizedLabel(),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = layerScale
+                            scaleY = layerScale
+                        }
+                )
+            }
+            if (selected) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 3.dp, y = (-3).dp)
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(activeBorderColor)
+                        .border(
+                            width = 1.5.dp,
+                            color = if (isLightTheme) Color.White else Color(0xFF14161B),
+                            shape = CircleShape
+                        )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        tint = if (isMaterialExpressive) {
+                            onyxTheme.m3OnPrimary
+                        } else if (isLightTheme) {
+                            Color.White
+                        } else {
+                            Color.Black
+                        },
+                        modifier = Modifier.size(12.dp)
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = iconStyle.localizedLabel(),
+            fontFamily = SpaceGroteskFontFamily,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            fontSize = 11.sp,
+            lineHeight = 13.5.sp,
+            color = if (selected) TextPrimary else TextSecondary,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -9468,7 +9666,8 @@ private fun OnyxLanguagePickerDialog(
 ) {
     val onyxTheme = LocalOnyxThemeState.current
     val pickerContext = LocalContext.current
-    val localizedPickerCtx = remember(pickerContext) { OnyxLocaleManager.getLocalizedContext(pickerContext) }
+    val activePickerConfig = LocalConfiguration.current
+    val localizedPickerCtx = remember(pickerContext, activePickerConfig) { OnyxLocaleManager.getLocalizedContext(pickerContext) }
     var query by remember { mutableStateOf("") }
     val normalizedSelected = selectedCode.trim().lowercase(Locale.US)
     val deviceLangLabel = remember { OnyxMediaLanguages.deviceLanguageDisplayName() }

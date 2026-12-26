@@ -3119,4 +3119,15 @@ We need to move now.</string>
 
     <!-- Subtle, quiet footnote for the About screen -->
     <string name="theme_aureole_about_footnote">✦ A quiet journey to the north.</string>
+
+    <!-- Settings: App Icon Picker -->
+    <string name="settings_app_icon_title">App Icon</string>
+    <string name="settings_app_icon_subtitle">Choose your home screen launcher icon</string>
+    <string name="settings_app_icon_hint">Home screen icon updates automatically when you return to the launcher.</string>
+    <string name="app_icon_pure_onyx_name" translatable="false">Pure Onyx</string>
+    <string name="app_icon_material_expressive_name" translatable="false">Material Expressive</string>
+    <string name="app_icon_pure_glass_name" translatable="false">Pure Glass</string>
+    <string name="app_icon_obsidian_wireframe_name" translatable="false">Obsidian Wireframe</string>
+    <string name="app_icon_tungsten_noir_name" translatable="false">Tungsten Noir</string>
+    <string name="app_icon_aureole_name" translatable="false">Aureole</string>
 </resources>

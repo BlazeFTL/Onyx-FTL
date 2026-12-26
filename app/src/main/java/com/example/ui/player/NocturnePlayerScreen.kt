@@ -680,7 +680,8 @@ fun NocturnePlayerScreen(
     val statsForNerdsEnabled by playerEngine.statsForNerdsEnabled.collectAsState()
     val chapters by playerEngine.chapters.collectAsState()
 
-    val localizedContext = remember(context) { OnyxLocaleManager.getLocalizedContext(context) }
+    val activeConfig = LocalConfiguration.current
+    val localizedContext = remember(context, activeConfig) { OnyxLocaleManager.getLocalizedContext(context) }
 
     // Point 3.2: Pre-compute & remember Audio Track and Subtitle Track lists outside composition scroll frames
     val audioTracks = remember(rawAudioTracks, localizedContext) {

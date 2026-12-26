@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Deep smoked espresso-gunmetal radial gradient (#221D1A -> #100E0D) -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="50"
+                android:gradientRadius="66"
+                android:type="radial">
+                <item android:offset="0.0" android:color="#221D1A" />
+                <item android:offset="0.65" android:color="#161311" />
+                <item android:offset="1.0" android:color="#100E0D" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Faint hairline warm-bronze ring (#C89F68 @ 20% alpha) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#33C89F68"
+        android:strokeWidth="1.0"
+        android:pathData="M54,21 A33,33 0 1,0 54,87 A33,33 0 1,0 54,21 Z" />
+
+</vector>

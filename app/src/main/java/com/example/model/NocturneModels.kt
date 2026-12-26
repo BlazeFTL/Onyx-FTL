@@ -1347,6 +1347,59 @@ enum class AppUiTheme(
     fun localizedSubtitle(context: Context): String = if (subtitleRes != 0) context.getString(subtitleRes) else subtitle
 }
 
+enum class AppIconStyle(
+    val defaultLabel: String,
+    @StringRes val labelRes: Int,
+    val aliasClassName: String,
+    val backgroundDrawableRes: Int,
+    val foregroundDrawableRes: Int
+) {
+    PURE_ONYX(
+        defaultLabel = "Pure Onyx",
+        labelRes = R.string.app_icon_pure_onyx_name,
+        aliasClassName = "com.example.MainActivityAliasPureOnyx",
+        backgroundDrawableRes = R.drawable.ic_launcher_pure_onyx_bg,
+        foregroundDrawableRes = R.drawable.ic_launcher_foreground
+    ),
+    MATERIAL_EXPRESSIVE(
+        defaultLabel = "Material Expressive",
+        labelRes = R.string.app_icon_material_expressive_name,
+        aliasClassName = "com.example.MainActivityAliasMaterialExpressive",
+        backgroundDrawableRes = R.drawable.ic_launcher_m3e_bg,
+        foregroundDrawableRes = R.drawable.ic_launcher_m3e_fg
+    ),
+    PURE_GLASS(
+        defaultLabel = "Pure Glass",
+        labelRes = R.string.app_icon_pure_glass_name,
+        aliasClassName = "com.example.MainActivityAliasPureGlass",
+        backgroundDrawableRes = R.drawable.ic_launcher_pure_glass_bg,
+        foregroundDrawableRes = R.drawable.ic_launcher_pure_glass_fg
+    ),
+    OBSIDIAN_WIREFRAME(
+        defaultLabel = "Obsidian Wireframe",
+        labelRes = R.string.app_icon_obsidian_wireframe_name,
+        aliasClassName = "com.example.MainActivityAliasObsidianWireframe",
+        backgroundDrawableRes = R.drawable.ic_launcher_wireframe_bg,
+        foregroundDrawableRes = R.drawable.ic_launcher_wireframe_fg
+    ),
+    TUNGSTEN_NOIR(
+        defaultLabel = "Tungsten Noir",
+        labelRes = R.string.app_icon_tungsten_noir_name,
+        aliasClassName = "com.example.MainActivityAliasTungstenNoir",
+        backgroundDrawableRes = R.drawable.ic_launcher_tungsten_noir_bg,
+        foregroundDrawableRes = R.drawable.ic_launcher_tungsten_noir_fg
+    ),
+    AUREOLE(
+        defaultLabel = "Aureole",
+        labelRes = R.string.app_icon_aureole_name,
+        aliasClassName = "com.example.MainActivityAliasAureole",
+        backgroundDrawableRes = R.drawable.ic_launcher_aureole_bg,
+        foregroundDrawableRes = R.drawable.ic_launcher_aureole_fg
+    );
+
+    @Composable fun localizedLabel(): String = stringResource(labelRes)
+}
+
 @Immutable
 data class RememberStateConfig(
     // 4 ON BY DEFAULT:
@@ -1580,6 +1633,7 @@ enum class PlayerToolTile(val id: String) {
 data class NocturneGlobalSettings(
     // UI & Themes settings
     val appUiTheme: AppUiTheme = AppUiTheme.PURE_ONYX,
+    val selectedAppIcon: AppIconStyle = AppIconStyle.PURE_ONYX,
     val baseThemeMode: AppBaseThemeMode = AppBaseThemeMode.AMOLED,
     val accentTheme: AccentThemeOption = AccentThemeOption.OBSIDIAN_MONOCHROME,
     val playerControlsTheme: PlayerControlsTheme = PlayerControlsTheme.DEFAULT_ONYX_CLASSIC,

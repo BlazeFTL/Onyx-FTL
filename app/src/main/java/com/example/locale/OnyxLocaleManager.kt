@@ -83,6 +83,9 @@ fun resolveActiveScriptProfile(locale: Locale?): ScriptProfile {
 }
 
 object OnyxLocaleManager {
+    @Volatile
+    var onLocaleAppliedListener: ((OnyxAppLanguage) -> Unit)? = null
+
     private fun prefs(context: Context) =
         context.getSharedPreferences(NocturnePrefs.PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -110,6 +113,32 @@ object OnyxLocaleManager {
         return OnyxAppLanguage.fromTag(getSelectedLanguageTag(context))
     }
 
+    fun resolveTargetLocale(language: OnyxAppLanguage): Locale {
+        if (language == OnyxAppLanguage.SYSTEM) {
+            val systemLocales = android.content.res.Resources.getSystem().configuration.locales
+            return if (!systemLocales.isEmpty) systemLocales[0] else Locale.getDefault()
+        }
+        return Locale.forLanguageTag(language.bcp47Tag)
+    }
+
+    @Suppress("DEPRECATION")
+    fun applyLocaleToResources(context: Context, language: OnyxAppLanguage): Configuration {
+        val targetLocale = resolveTargetLocale(language)
+        Locale.setDefault(targetLocale)
+        val config = Configuration(context.resources.configuration)
+        config.setLocale(targetLocale)
+        config.setLayoutDirection(targetLocale)
+        context.resources.updateConfiguration(config, context.resources.displayMetrics)
+        val appCtx = context.applicationContext
+        if (appCtx != null && appCtx !== context) {
+            val appConfig = Configuration(appCtx.resources.configuration)
+            appConfig.setLocale(targetLocale)
+            appConfig.setLayoutDirection(targetLocale)
+            appCtx.resources.updateConfiguration(appConfig, appCtx.resources.displayMetrics)
+        }
+        return config
+    }
+
     fun applyLanguage(
         context: Context,
         language: OnyxAppLanguage,
@@ -120,6 +149,7 @@ object OnyxLocaleManager {
             .putString(NocturnePrefs.KEY_APP_LANGUAGE_TAG, language.bcp47Tag)
             .apply()
 
+        val listener = onLocaleAppliedListener
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val localeManager = context.getSystemService(LocaleManager::class.java)
             if (localeManager != null) {
@@ -131,12 +161,23 @@ object OnyxLocaleManager {
                 if (localeManager.applicationLocales != nextLocales) {
                     localeManager.applicationLocales = nextLocales
                 }
+                listener?.invoke(language)
                 return
             }
         }
 
         if (currentTag != language.bcp47Tag) {
-            (activity ?: context.findActivity())?.recreate()
+            if (listener != null) {
+                listener.invoke(language)
+            } else {
+                val targetActivity = activity ?: context.findActivity()
+                if (targetActivity != null) {
+                    applyLocaleToResources(targetActivity, language)
+                    @Suppress("DEPRECATION")
+                    targetActivity.overridePendingTransition(0, 0)
+                    targetActivity.recreate()
+                }
+            }
         }
     }
 
