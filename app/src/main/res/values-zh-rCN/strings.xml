@@ -1755,4 +1755,7 @@
     <string name="theme_aureole_toast_favorite">已收入百宝箱 ✦</string>
     <string name="theme_aureole_toast_scan">正在收拾整理……慢慢来</string>
     <string name="theme_aureole_about_footnote">✦ 通往北方的一段宁静旅程。</string>
+    <string name="settings_app_icon_title">应用图标</string>
+    <string name="settings_app_icon_subtitle">选择您的主屏幕启动器图标</string>
+    <string name="settings_app_icon_hint">返回主屏幕时，图标将自动更新。</string>
 </resources>

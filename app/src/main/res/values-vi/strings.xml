@@ -1755,4 +1755,7 @@
     <string name="theme_aureole_toast_favorite">đã cất kỹ vào rương ✦</string>
     <string name="theme_aureole_toast_scan">đang dọn dẹp lại mọi thứ… từ từ thôi</string>
     <string name="theme_aureole_about_footnote">✦ Một hành trình tĩnh lặng về phương bắc.</string>
+    <string name="settings_app_icon_title">Biểu tượng ứng dụng</string>
+    <string name="settings_app_icon_subtitle">Chọn biểu tượng màn hình chính của bạn</string>
+    <string name="settings_app_icon_hint">Biểu tượng trên màn hình chính sẽ tự động cập nhật khi bạn quay lại trình khởi chạy.</string>
 </resources>

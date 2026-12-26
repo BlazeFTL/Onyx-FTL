@@ -1821,4 +1821,7 @@
     <string name="theme_aureole_toast_favorite">schowane bezpiecznie w kufrze ✦</string>
     <string name="theme_aureole_toast_scan">robimy porządki... powoli</string>
     <string name="theme_aureole_about_footnote">✦ Cicha podróż na północ.</string>
+    <string name="settings_app_icon_title">Ikona aplikacji</string>
+    <string name="settings_app_icon_subtitle">Wybierz ikonę ekranu głównego</string>
+    <string name="settings_app_icon_hint">Ikona na ekranie głównym zaktualizuje się automatycznie po powrocie do programu uruchamiającego.</string>
 </resources>

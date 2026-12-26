@@ -1755,4 +1755,7 @@
     <string name="theme_aureole_toast_favorite">상자 속에 꼭꼭 숨겨뒀어요 ✦</string>
     <string name="theme_aureole_toast_scan">차근차근 정리하는 중이에요…</string>
     <string name="theme_aureole_about_footnote">✦ 북쪽으로 향하는 조용한 여정.</string>
+    <string name="settings_app_icon_title">앱 아이콘</string>
+    <string name="settings_app_icon_subtitle">홈 화면 런처 아이콘 선택</string>
+    <string name="settings_app_icon_hint">런처로 돌아가면 홈 화면 아이콘이 자동으로 업데이트됩니다.</string>
 </resources>

@@ -1777,4 +1777,7 @@
     <string name="theme_aureole_toast_favorite">ट्रंक में सुरक्षित रखा गया ✦</string>
     <string name="theme_aureole_toast_scan">चीजों को व्यवस्थित कर रहे हैं… धीरे-धीरे</string>
     <string name="theme_aureole_about_footnote">✦ उत्तर की एक शांत यात्रा।</string>
+    <string name="settings_app_icon_title">ऐप्लिकेशन आइकन</string>
+    <string name="settings_app_icon_subtitle">अपनी होम स्क्रीन के लिए लॉन्चर आइकन चुनें</string>
+    <string name="settings_app_icon_hint">लॉन्चर पर वापस लौटने पर होम स्क्रीन आइकन अपने आप अपडेट हो जाता है।</string>
 </resources>

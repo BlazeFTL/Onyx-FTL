@@ -1777,4 +1777,7 @@
     <string name="theme_aureole_toast_favorite">guardado en el baúl ✦</string>
     <string name="theme_aureole_toast_scan">ordenando las cosas... despacio</string>
     <string name="theme_aureole_about_footnote">✦ Un viaje silencioso hacia el norte.</string>
+    <string name="settings_app_icon_title">Icono de la aplicación</string>
+    <string name="settings_app_icon_subtitle">Elige el icono para la pantalla de inicio</string>
+    <string name="settings_app_icon_hint">El icono de la pantalla de inicio se actualizará automáticamente al volver al lanzador.</string>
 </resources>

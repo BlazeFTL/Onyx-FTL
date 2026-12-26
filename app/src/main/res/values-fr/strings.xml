@@ -1777,4 +1777,7 @@
     <string name="theme_aureole_toast_favorite">bien au chaud dans le coffre ✦</string>
     <string name="theme_aureole_toast_scan">rangement en cours… tout doucement</string>
     <string name="theme_aureole_about_footnote">✦ Un voyage tranquille vers le nord.</string>
+    <string name="settings_app_icon_title">Icône de l\'application</string>
+    <string name="settings_app_icon_subtitle">Choisir l\'icône de l\'écran d\'accueil</string>
+    <string name="settings_app_icon_hint">L\'icône de l\'écran d\'accueil se met à jour automatiquement lorsque vous revenez au lanceur.</string>
 </resources>

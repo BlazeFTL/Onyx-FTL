@@ -1821,4 +1821,7 @@
     <string name="theme_aureole_toast_favorite">спрятано в сундук ✦</string>
     <string name="theme_aureole_toast_scan">наводим порядок… не торопясь</string>
     <string name="theme_aureole_about_footnote">✦ Тихий путь на север.</string>
+    <string name="settings_app_icon_title">Значок приложения</string>
+    <string name="settings_app_icon_subtitle">Выберите значок для главного экрана</string>
+    <string name="settings_app_icon_hint">Значок на главном экране обновится автоматически при возврате в лаунчер.</string>
 </resources>

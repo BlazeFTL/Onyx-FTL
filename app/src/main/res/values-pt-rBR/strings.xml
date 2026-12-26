@@ -1777,4 +1777,7 @@
     <string name="theme_aureole_toast_favorite">guardado no baú ✦</string>
     <string name="theme_aureole_toast_scan">dando uma geral… devagar</string>
     <string name="theme_aureole_about_footnote">✦ Uma jornada silenciosa para o norte.</string>
+    <string name="settings_app_icon_title">Ícone do aplicativo</string>
+    <string name="settings_app_icon_subtitle">Escolha o ícone do inicializador na tela inicial</string>
+    <string name="settings_app_icon_hint">O ícone da tela inicial é atualizado automaticamente ao retornar ao inicializador.</string>
 </resources>

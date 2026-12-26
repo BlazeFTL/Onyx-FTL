@@ -1777,4 +1777,7 @@
     <string name="theme_aureole_toast_favorite">sicher im koffer verstaut ✦</string>
     <string name="theme_aureole_toast_scan">wird aufgeräumt… ganz in ruhe</string>
     <string name="theme_aureole_about_footnote">✦ Eine stille reise in den norden.</string>
+    <string name="settings_app_icon_title">App-Symbol</string>
+    <string name="settings_app_icon_subtitle">Wähle das Startbildschirm-Symbol aus</string>
+    <string name="settings_app_icon_hint">Das Startbildschirm-Symbol wird automatisch aktualisiert, wenn du zum Launcher zurückkehrst.</string>
 </resources>
