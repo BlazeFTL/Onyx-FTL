@@ -1757,5 +1757,5 @@
     <string name="theme_aureole_about_footnote">✦ Perjalanan tenang ke utara.</string>
     <string name="settings_app_icon_title">Ikon Aplikasi</string>
     <string name="settings_app_icon_subtitle">Pilih ikon peluncur layar utama Anda</string>
-    <string name="settings_app_icon_hint">Ikon layar utama akan diperbarui secara otomatis saat Anda kembali ke peluncur.</string>
+    <string name="settings_app_icon_hint">Penggantian ikon langsung diterapkan. Onyx mungkin akan dimulai ulang sebentar untuk memperbarui peluncur Anda.</string>
 </resources>

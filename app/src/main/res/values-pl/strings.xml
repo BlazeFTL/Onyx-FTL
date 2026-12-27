@@ -1823,5 +1823,5 @@
     <string name="theme_aureole_about_footnote">✦ Cicha podróż na północ.</string>
     <string name="settings_app_icon_title">Ikona aplikacji</string>
     <string name="settings_app_icon_subtitle">Wybierz ikonę ekranu głównego</string>
-    <string name="settings_app_icon_hint">Ikona na ekranie głównym zaktualizuje się automatycznie po powrocie do programu uruchamiającego.</string>
+    <string name="settings_app_icon_hint">Zmiana ikony jest stosowana natychmiast. Onyx może na chwilę uruchomić się ponownie, aby odświeżyć ekran startowy.</string>
 </resources>

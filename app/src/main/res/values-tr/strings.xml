@@ -1779,5 +1779,5 @@
     <string name="theme_aureole_about_footnote">✦ Kuzeye doğru sakin bir yolculuk.</string>
     <string name="settings_app_icon_title">Uygulama Simgesi</string>
     <string name="settings_app_icon_subtitle">Ana ekran başlatıcı simgenizi seçin</string>
-    <string name="settings_app_icon_hint">Ana ekrana döndüğünüzde simge otomatik olarak güncellenir.</string>
+    <string name="settings_app_icon_hint">Simge değiştirme işlemi hemen uygulanır. Başlatıcınızı yenilemek için Onyx kısa süreliğine yeniden başlayabilir.</string>
 </resources>

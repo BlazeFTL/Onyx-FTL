@@ -1779,5 +1779,5 @@
     <string name="theme_aureole_about_footnote">✦ Un viaggio silenzioso verso nord.</string>
     <string name="settings_app_icon_title">Icona dell\'app</string>
     <string name="settings_app_icon_subtitle">Scegli l\'icona del launcher per la schermata home</string>
-    <string name="settings_app_icon_hint">L\'icona della schermata home si aggiorna automaticamente quando torni al launcher.</string>
+    <string name="settings_app_icon_hint">Il cambio dell\'icona viene applicato immediatamente. Onyx potrebbe riavviarsi brevemente per aggiornare il launcher.</string>
 </resources>

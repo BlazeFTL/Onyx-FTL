@@ -1757,5 +1757,5 @@
     <string name="theme_aureole_about_footnote">✦ 通往北方的一段宁静旅程。</string>
     <string name="settings_app_icon_title">应用图标</string>
     <string name="settings_app_icon_subtitle">选择您的主屏幕启动器图标</string>
-    <string name="settings_app_icon_hint">返回主屏幕时，图标将自动更新。</string>
+    <string name="settings_app_icon_hint">切换图标立即生效。Onyx 可能会短暂重启以刷新启动器。</string>
 </resources>

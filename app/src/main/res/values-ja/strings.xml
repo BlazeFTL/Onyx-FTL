@@ -1757,5 +1757,5 @@
     <string name="theme_aureole_about_footnote">✦ 北へ向かう静かな旅。</string>
     <string name="settings_app_icon_title">アプリコーン</string>
     <string name="settings_app_icon_subtitle">ホーム画面のランチャーアイコンを選択</string>
-    <string name="settings_app_icon_hint">ホーム画面に戻ると、アイコンが自動的に更新されます。</string>
+    <string name="settings_app_icon_hint">アイコンの切り替えはすぐに適用されます。ランチャーを更新するため、Onyxが一時的に再起動する場合があります。</string>
 </resources>

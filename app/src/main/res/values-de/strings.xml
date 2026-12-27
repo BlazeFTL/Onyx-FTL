@@ -1779,5 +1779,5 @@
     <string name="theme_aureole_about_footnote">✦ Eine stille reise in den norden.</string>
     <string name="settings_app_icon_title">App-Symbol</string>
     <string name="settings_app_icon_subtitle">Wähle das Startbildschirm-Symbol aus</string>
-    <string name="settings_app_icon_hint">Das Startbildschirm-Symbol wird automatisch aktualisiert, wenn du zum Launcher zurückkehrst.</string>
+    <string name="settings_app_icon_hint">Das Ändern des Symbols wird sofort angewendet. Onyx wird möglicherweise kurz neu gestartet, um den Launcher zu aktualisieren.</string>
 </resources>

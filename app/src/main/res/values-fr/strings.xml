@@ -1779,5 +1779,5 @@
     <string name="theme_aureole_about_footnote">✦ Un voyage tranquille vers le nord.</string>
     <string name="settings_app_icon_title">Icône de l\'application</string>
     <string name="settings_app_icon_subtitle">Choisir l\'icône de l\'écran d\'accueil</string>
-    <string name="settings_app_icon_hint">L\'icône de l\'écran d\'accueil se met à jour automatiquement lorsque vous revenez au lanceur.</string>
+    <string name="settings_app_icon_hint">Le changement d\'icône s\'applique immédiatement. Onyx peut redémarrer brièvement pour actualiser votre lanceur.</string>
 </resources>

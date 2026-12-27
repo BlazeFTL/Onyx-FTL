@@ -1757,5 +1757,5 @@
     <string name="theme_aureole_about_footnote">✦ Một hành trình tĩnh lặng về phương bắc.</string>
     <string name="settings_app_icon_title">Biểu tượng ứng dụng</string>
     <string name="settings_app_icon_subtitle">Chọn biểu tượng màn hình chính của bạn</string>
-    <string name="settings_app_icon_hint">Biểu tượng trên màn hình chính sẽ tự động cập nhật khi bạn quay lại trình khởi chạy.</string>
+    <string name="settings_app_icon_hint">Việc chuyển đổi biểu tượng sẽ được áp dụng ngay lập tức. Onyx có thể khởi động lại trong giây lát để làm mới trình khởi chạy của bạn.</string>
 </resources>

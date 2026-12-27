@@ -1779,5 +1779,5 @@
     <string name="theme_aureole_about_footnote">✦ उत्तर की एक शांत यात्रा।</string>
     <string name="settings_app_icon_title">ऐप्लिकेशन आइकन</string>
     <string name="settings_app_icon_subtitle">अपनी होम स्क्रीन के लिए लॉन्चर आइकन चुनें</string>
-    <string name="settings_app_icon_hint">लॉन्चर पर वापस लौटने पर होम स्क्रीन आइकन अपने आप अपडेट हो जाता है।</string>
+    <string name="settings_app_icon_hint">आइकन बदलने पर यह तुरंत लागू हो जाता है। आपके लॉन्चर को रिफ्रेश करने के लिए Onyx थोड़ी देर के लिए रीस्टार्ट हो सकता है।</string>
 </resources>
