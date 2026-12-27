@@ -3019,6 +3019,27 @@ fun NocturnePlayerScreen(
                     .fillMaxSize()
                     .zIndex(9f)
             )
+            TopSubtitleOverlayLeaf(
+                playerEngine = playerEngine,
+                customization = subtitleCustomization,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .zIndex(10f)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(
+                        top = 16.dp,
+                        start = 24.dp,
+                        end = 24.dp
+                    )
+            )
+            MiddleSubtitleOverlayLeaf(
+                playerEngine = playerEngine,
+                customization = subtitleCustomization,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .zIndex(10f)
+                    .padding(horizontal = 24.dp)
+            )
             LiveSubtitleOverlayLeaf(
                 playerEngine = playerEngine,
                 customization = subtitleCustomization,
@@ -6182,14 +6203,60 @@ private fun BitmapSubtitleOverlayLeaf(
 }
 
 @Composable
+private fun TopSubtitleOverlayLeaf(
+    playerEngine: com.example.player.PlayerEngineManager,
+    customization: SubtitleCustomization,
+    modifier: Modifier = Modifier
+) {
+    val activeCues by playerEngine.activeSubtitleCues.collectAsState()
+    val displayText = activeCues.topMarkup.orEmpty()
+    AnimatedVisibility(
+        visible = displayText.isNotBlank(),
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = modifier
+    ) {
+        LiveSubtitleOverlayCueBox(
+            text = displayText,
+            customization = customization
+        )
+    }
+}
+
+@Composable
+private fun MiddleSubtitleOverlayLeaf(
+    playerEngine: com.example.player.PlayerEngineManager,
+    customization: SubtitleCustomization,
+    modifier: Modifier = Modifier
+) {
+    val activeCues by playerEngine.activeSubtitleCues.collectAsState()
+    val displayText = activeCues.middleMarkup.orEmpty()
+    AnimatedVisibility(
+        visible = displayText.isNotBlank(),
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = modifier
+    ) {
+        LiveSubtitleOverlayCueBox(
+            text = displayText,
+            customization = customization
+        )
+    }
+}
+
+@Composable
 private fun LiveSubtitleOverlayLeaf(
     playerEngine: com.example.player.PlayerEngineManager,
     customization: SubtitleCustomization,
     modifier: Modifier = Modifier
 ) {
+    val activeCues by playerEngine.activeSubtitleCues.collectAsState()
     val activeSubtitleText by playerEngine.activeSubtitleText.collectAsState()
     val activeSubtitleMarkup by playerEngine.activeSubtitleMarkup.collectAsState()
-    val displayText = activeSubtitleMarkup?.takeIf { it.isNotBlank() } ?: activeSubtitleText.orEmpty()
+    val displayText = when {
+        !activeCues.isEmpty -> activeCues.bottomMarkup.orEmpty()
+        else -> activeSubtitleMarkup?.takeIf { it.isNotBlank() } ?: activeSubtitleText.orEmpty()
+    }
     AnimatedVisibility(
         visible = displayText.isNotBlank(),
         enter = fadeIn(),

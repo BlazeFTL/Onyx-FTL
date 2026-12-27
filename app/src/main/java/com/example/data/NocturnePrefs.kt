@@ -3049,6 +3049,14 @@ class NocturnePrefs(context: Context) {
                 .getBoolean(KEY_SHOW_STARTUP_ANIMATION_FAST, true)
         }
 
+        fun getSelectedAppIconSync(context: Context): com.example.model.AppIconStyle {
+            val raw = context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString("selected_app_icon", com.example.model.AppIconStyle.PURE_ONYX.name)
+            return com.example.model.AppIconStyle.entries.find { it.name == raw }
+                ?: com.example.model.AppIconStyle.PURE_ONYX
+        }
+
         fun setSelectedAppIconSync(context: Context, style: com.example.model.AppIconStyle) {
             context.applicationContext
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

@@ -29,6 +29,8 @@ import androidx.media3.extractor.text.Subtitle
 import androidx.media3.extractor.text.SubtitleDecoder
 import androidx.media3.extractor.text.SubtitleParser
 import androidx.media3.ui.PlayerView
+import com.example.model.SubtitleBorderStyle
+import com.example.model.SubtitleCustomization
 import io.github.peerless2012.ass.media.AssHandler
 import io.github.peerless2012.ass.media.extractor.AssMatroskaExtractor
 import io.github.peerless2012.ass.media.parser.AssNoOpSubtitleParser
@@ -41,6 +43,7 @@ internal object OnyxAssSupport {
     private const val ASS_HANDLER_TAG_KEY = 0x4F4E5958
 
     private val ASS_OVERRIDE_TAG_REGEX = Regex("\\{\\\\[^}]*\\}")
+    private val ASS_ALIGNMENT_TAG_REGEX = Regex("\\\\an([1-9])")
     private val HTML_STYLE_TAG_REGEX = Regex("<[^>]+>")
     private val WHITESPACE_SPLIT_REGEX = Regex("\\s+")
     private val ASS_VECTOR_NUMBER_REGEX = Regex("^[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)$")
@@ -264,6 +267,118 @@ internal object OnyxAssSupport {
         }
         if (markupLines.isEmpty()) return null
         return markupLines.joinToString("\n")
+    }
+
+    enum class SubtitleVerticalRegion {
+        TOP,
+        MIDDLE,
+        BOTTOM
+    }
+
+    data class GroupedSubtitleCues(
+        val topMarkup: String? = null,
+        val middleMarkup: String? = null,
+        val bottomMarkup: String? = null
+    ) {
+        val isEmpty: Boolean
+            get() = topMarkup.isNullOrBlank() &&
+                middleMarkup.isNullOrBlank() &&
+                bottomMarkup.isNullOrBlank()
+
+        companion object {
+            val EMPTY = GroupedSubtitleCues()
+        }
+    }
+
+    /**
+     * Returns true only when full native libass rendering should handle an ASS/SSA track.
+     * When the user disables Native ASS/SSA styling OR explicitly configures a subtitle
+     * background box (`backgroundOpacity > 0.01f` or `GLASS_PILL`), Onyx routes the track
+     * through its multi-region Compose renderer so embedded ASS metadata never wipes out
+     * the user's background box or shrinks font sizes.
+     */
+    fun shouldUseLibassForTrack(
+        nativeAssStylingEnabled: Boolean,
+        customization: SubtitleCustomization
+    ): Boolean {
+        if (!nativeAssStylingEnabled) return false
+        if (customization.backgroundOpacity > 0.01f) return false
+        if (customization.borderStyle == SubtitleBorderStyle.GLASS_PILL) return false
+        return true
+    }
+
+    /**
+     * Determines whether a subtitle [Cue] belongs in the TOP, MIDDLE, or BOTTOM screen band.
+     * Checks Media3 Cue line coordinates first, then falls back to any inline ASS `{\anN}` tag
+     * before override tags are stripped, defaulting to BOTTOM for standard dialogue cues.
+     */
+    fun resolveCueVerticalRegion(cue: Cue): SubtitleVerticalRegion {
+        if (cue.line != Cue.DIMEN_UNSET) {
+            when (cue.lineType) {
+                Cue.LINE_TYPE_FRACTION -> {
+                    val line = cue.line.coerceIn(0f, 1f)
+                    return when {
+                        line < 0.35f -> SubtitleVerticalRegion.TOP
+                        line <= 0.60f -> SubtitleVerticalRegion.MIDDLE
+                        else -> SubtitleVerticalRegion.BOTTOM
+                    }
+                }
+                Cue.LINE_TYPE_NUMBER -> {
+                    return if (cue.line >= 0f && cue.line < 3f) {
+                        SubtitleVerticalRegion.TOP
+                    } else {
+                        SubtitleVerticalRegion.BOTTOM
+                    }
+                }
+            }
+        }
+        val rawText = cue.text?.toString()
+        if (!rawText.isNullOrEmpty() && rawText.contains("\\an")) {
+            val anMatch = ASS_ALIGNMENT_TAG_REGEX.findAll(rawText).lastOrNull()
+            val num = anMatch?.groupValues?.getOrNull(1)?.toIntOrNull()
+            if (num != null) {
+                return when (num) {
+                    7, 8, 9 -> SubtitleVerticalRegion.TOP
+                    4, 5, 6 -> SubtitleVerticalRegion.MIDDLE
+                    else -> SubtitleVerticalRegion.BOTTOM
+                }
+            }
+        }
+        return SubtitleVerticalRegion.BOTTOM
+    }
+
+    /**
+     * Partitions simultaneous subtitle [Cue]s into independent TOP, MIDDLE, and BOTTOM markup
+     * buckets so a simultaneous top caption/sign never pulls bottom dialogue to the center,
+     * shrinks text size, or merges into a single box.
+     */
+    fun groupFallbackSubtitleCues(cues: List<Cue>): GroupedSubtitleCues {
+        if (cues.isEmpty()) return GroupedSubtitleCues.EMPTY
+        val topLines = ArrayList<String>(2)
+        val middleLines = ArrayList<String>(2)
+        val bottomLines = ArrayList<String>(2)
+        val seenTop = LinkedHashSet<String>(2)
+        val seenMiddle = LinkedHashSet<String>(2)
+        val seenBottom = LinkedHashSet<String>(2)
+
+        for (cue in cues) {
+            val cleanMarkup = sanitizeFallbackCueMarkup(cue.text) ?: continue
+            val plainKey = stripSubtitleMarkupTags(cleanMarkup) ?: continue
+            when (resolveCueVerticalRegion(cue)) {
+                SubtitleVerticalRegion.TOP -> if (seenTop.add(plainKey)) topLines.add(cleanMarkup)
+                SubtitleVerticalRegion.MIDDLE -> if (seenMiddle.add(plainKey)) middleLines.add(cleanMarkup)
+                SubtitleVerticalRegion.BOTTOM -> if (seenBottom.add(plainKey)) bottomLines.add(cleanMarkup)
+            }
+        }
+
+        if (topLines.isEmpty() && middleLines.isEmpty() && bottomLines.isEmpty()) {
+            return GroupedSubtitleCues.EMPTY
+        }
+        return GroupedSubtitleCues(
+            topMarkup = topLines.takeIf { it.isNotEmpty() }?.joinToString("\n"),
+            middleMarkup = middleLines.takeIf { it.isNotEmpty() }?.joinToString("\n"),
+            bottomMarkup = bottomLines.takeIf { it.isNotEmpty() }?.joinToString("\n")
+        )
     }
 
     private val SUBRIP_TOKEN_REGEX = Regex("""\b(?:subrip|srt)\b""")

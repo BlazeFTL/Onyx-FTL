@@ -43,15 +43,30 @@ object AppIconManager {
         return AppIconStyle.PURE_ONYX
     }
 
-    fun applyIconImmediately(context: Context, desired: AppIconStyle): Boolean {
+    fun applyIconImmediately(
+        context: Context,
+        desired: AppIconStyle,
+        finishTaskAfterSwap: Boolean = true
+    ): Boolean {
         val appContext = context.applicationContext
+        val activity = findActivity(context)
         val pm = appContext.packageManager
         val pkg = appContext.packageName
+
+        // 1. Persist synchronously before touching components or task state
+        com.example.data.NocturnePrefs.setSelectedAppIconSync(appContext, desired)
+
+        // 2. Immediately refresh Recent Apps TaskDescription
+        if (activity != null && !activity.isFinishing && !activity.isDestroyed) {
+            updateTaskDescription(activity, desired)
+        }
+
         val applied = resolveCurrentlyAppliedIcon(appContext)
         if (applied == desired) {
             return false
         }
 
+        // 3. Enable target alias FIRST and verify before disabling the other 5 aliases
         val targetComponent = ComponentName(pkg, desired.aliasClassName)
         val enableResult = runCatching {
             pm.setComponentEnabledSetting(
@@ -64,7 +79,6 @@ object AppIconManager {
             return false
         }
 
-        // Verify the target alias is actually enabled before disabling any previous alias
         val verifiedEnabled = runCatching {
             pm.getComponentEnabledSetting(targetComponent) ==
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED
@@ -82,6 +96,14 @@ object AppIconManager {
                         PackageManager.DONT_KILL_APP
                     )
                 }
+            }
+        }
+
+        // 4. Discard the old task's cached starting-window snapshot so the next cold launch
+        //    renders directly from the newly enabled <activity-alias> icon with zero flash.
+        if (finishTaskAfterSwap && activity != null && !activity.isFinishing && !activity.isDestroyed) {
+            runCatching {
+                activity.finishAndRemoveTask()
             }
         }
         return true

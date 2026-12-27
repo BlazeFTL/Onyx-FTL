@@ -1238,6 +1238,8 @@ class PlayerEngineManager(
     private var parsedExternalSubtitles: List<SubtitleCue> = emptyList()
     private var exoNativeCueText: String? = null
     private var exoNativeCueMarkup: String? = null
+    private var exoNativeSubtitleCues: OnyxAssSupport.GroupedSubtitleCues =
+        OnyxAssSupport.GroupedSubtitleCues.EMPTY
 
     private val _currentVideo = MutableStateFlow<VideoItem?>(null)
     val currentVideo: StateFlow<VideoItem?> = _currentVideo.asStateFlow()
@@ -1377,6 +1379,9 @@ class PlayerEngineManager(
 
     private val _activeSubtitleMarkup = MutableStateFlow<String?>(null)
     val activeSubtitleMarkup: StateFlow<String?> = _activeSubtitleMarkup.asStateFlow()
+
+    private val _activeSubtitleCues = MutableStateFlow(OnyxAssSupport.GroupedSubtitleCues.EMPTY)
+    internal val activeSubtitleCues: StateFlow<OnyxAssSupport.GroupedSubtitleCues> = _activeSubtitleCues.asStateFlow()
 
     private val _activeBitmapCues = MutableStateFlow<List<Cue>>(emptyList())
     val activeBitmapCues: StateFlow<List<Cue>> = _activeBitmapCues.asStateFlow()
@@ -1579,8 +1584,11 @@ class PlayerEngineManager(
     private var activeAssHandler: AssHandler? = null
     private var activeAssSubtitleParserFactory: AssSubtitleParserFactory? = null
     @Volatile
-    private var nativeAssStylingEnabled: Boolean = prefs.subtitleCustomization.nativeAssStylingEnabled
-    private var currentPlayerNativeAssEnabled: Boolean = prefs.subtitleCustomization.nativeAssStylingEnabled
+    private var nativeAssStylingEnabled: Boolean = OnyxAssSupport.shouldUseLibassForTrack(
+        nativeAssStylingEnabled = prefs.subtitleCustomization.nativeAssStylingEnabled,
+        customization = prefs.subtitleCustomization
+    )
+    private var currentPlayerNativeAssEnabled: Boolean = nativeAssStylingEnabled
     private var hasRestoredSavedAudioTrackForCurrentMedia: Boolean = false
     private var hasVerifiedAudioTrackForCurrentMedia: Boolean = false
     private var lastAppliedPauseOnAudioFocusLoss: Boolean? = null
@@ -1729,6 +1737,16 @@ class PlayerEngineManager(
     fun requestAssOverlayRebind() {
         _assOverlayRebindGeneration.value = _assOverlayRebindGeneration.value + 1L
         pushCurrentAssVideoTime(forceImmediate = true)
+    }
+
+    fun syncSubtitlePipelineForCustomization(
+        customization: SubtitleCustomization = prefs.subtitleCustomization
+    ) {
+        val shouldUseLibass = OnyxAssSupport.shouldUseLibassForTrack(
+            nativeAssStylingEnabled = customization.nativeAssStylingEnabled,
+            customization = customization
+        )
+        setNativeAssStylingEnabled(shouldUseLibass)
     }
 
     fun setNativeAssStylingEnabled(enabled: Boolean) {
@@ -2095,8 +2113,10 @@ class PlayerEngineManager(
                 clearBitmapCueState()
                 exoNativeCueText = null
                 exoNativeCueMarkup = null
+                exoNativeSubtitleCues = OnyxAssSupport.GroupedSubtitleCues.EMPTY
                 _activeSubtitleText.value = null
                 _activeSubtitleMarkup.value = null
+                _activeSubtitleCues.value = OnyxAssSupport.GroupedSubtitleCues.EMPTY
                 return
             }
             cachedRawExoCues = cueGroup.cues
@@ -2104,6 +2124,7 @@ class PlayerEngineManager(
             recomputeActiveBitmapCuesFromCache()
             exoNativeCueText = OnyxAssSupport.formatSanitizedFallbackCuesText(cueGroup.cues)
             exoNativeCueMarkup = OnyxAssSupport.formatSanitizedFallbackCuesMarkup(cueGroup.cues)
+            exoNativeSubtitleCues = OnyxAssSupport.groupFallbackSubtitleCues(cueGroup.cues)
             updateActiveSubtitleCue(_currentPositionMs.value)
         }
 
@@ -2936,7 +2957,10 @@ class PlayerEngineManager(
         currentPlayerUsesNetworkLoadControl = useNetworkLoadControl
         val forceSoftwareVideo = (mode == DecoderMode.SW) || hasAutoFallenBackToSoftwareVideo
         currentPlayerForceSoftwareVideo = forceSoftwareVideo
-        nativeAssStylingEnabled = prefs.subtitleCustomization.nativeAssStylingEnabled
+        nativeAssStylingEnabled = OnyxAssSupport.shouldUseLibassForTrack(
+            nativeAssStylingEnabled = prefs.subtitleCustomization.nativeAssStylingEnabled,
+            customization = prefs.subtitleCustomization
+        )
         currentPlayerNativeAssEnabled = nativeAssStylingEnabled
 
         val assHandler = if (nativeAssStylingEnabled) {
@@ -3401,11 +3425,13 @@ class PlayerEngineManager(
         parsedExternalSubtitles = emptyList()
         exoNativeCueText = null
         exoNativeCueMarkup = null
+        exoNativeSubtitleCues = OnyxAssSupport.GroupedSubtitleCues.EMPTY
         clearBitmapCueState()
         _externalSubtitleName.value = null
         _externalAudioName.value = null
         _activeSubtitleText.value = null
         _activeSubtitleMarkup.value = null
+        _activeSubtitleCues.value = OnyxAssSupport.GroupedSubtitleCues.EMPTY
         _pendingResumePromptPositionMs.value = null
         activeHttpRequestHeaders = (streamQuality?.httpHeaders?.takeIf { it.isNotEmpty() } ?: streamQuality?.requestHeaders)
             .orEmpty()
@@ -3507,6 +3533,7 @@ class PlayerEngineManager(
         _externalAudioName.value = null
         _activeSubtitleText.value = null
         _activeSubtitleMarkup.value = null
+        _activeSubtitleCues.value = OnyxAssSupport.GroupedSubtitleCues.EMPTY
         _pendingResumePromptPositionMs.value = null
         _hasRenderedFirstFrame.value = false
         _hasVideoTrack.value = false
@@ -3620,6 +3647,7 @@ class PlayerEngineManager(
         _externalAudioName.value = null
         _activeSubtitleText.value = null
         _activeSubtitleMarkup.value = null
+        _activeSubtitleCues.value = OnyxAssSupport.GroupedSubtitleCues.EMPTY
         _pendingResumePromptPositionMs.value = null
         pendingRemoteProbeJob?.cancel()
         pendingRemoteProbeJob = null
@@ -3680,8 +3708,12 @@ class PlayerEngineManager(
         val needsNetworkLoadControl = isRemoteNetworkLoadControlTarget(video, streamQuality)
         val loadControlChanged = existingPlayer != null &&
             currentPlayerUsesNetworkLoadControl != needsNetworkLoadControl
+        val desiredLibass = OnyxAssSupport.shouldUseLibassForTrack(
+            nativeAssStylingEnabled = prefs.subtitleCustomization.nativeAssStylingEnabled,
+            customization = prefs.subtitleCustomization
+        )
         val assModeChanged = existingPlayer != null &&
-            currentPlayerNativeAssEnabled != prefs.subtitleCustomization.nativeAssStylingEnabled
+            currentPlayerNativeAssEnabled != desiredLibass
 
         if (existingPlayer != null && (decoderChanged || loadControlChanged || assModeChanged)) {
             detachSurfaceFromPlayer(existingPlayer)
@@ -3795,10 +3827,12 @@ class PlayerEngineManager(
                 _subtitlesEnabled.value = false
                 exoNativeCueText = null
                 exoNativeCueMarkup = null
+                exoNativeSubtitleCues = OnyxAssSupport.GroupedSubtitleCues.EMPTY
                 parsedExternalSubtitles = emptyList()
                 _externalSubtitleName.value = null
                 _activeSubtitleText.value = null
                 _activeSubtitleMarkup.value = null
+                _activeSubtitleCues.value = OnyxAssSupport.GroupedSubtitleCues.EMPTY
                 player.trackSelectionParameters = player.trackSelectionParameters
                     .buildUpon()
                     .clearOverridesOfType(C.TRACK_TYPE_TEXT)
@@ -3844,10 +3878,12 @@ class PlayerEngineManager(
                 _subtitlesEnabled.value = false
                 exoNativeCueText = null
                 exoNativeCueMarkup = null
+                exoNativeSubtitleCues = OnyxAssSupport.GroupedSubtitleCues.EMPTY
                 parsedExternalSubtitles = emptyList()
                 _externalSubtitleName.value = null
                 _activeSubtitleText.value = null
                 _activeSubtitleMarkup.value = null
+                _activeSubtitleCues.value = OnyxAssSupport.GroupedSubtitleCues.EMPTY
                 player.trackSelectionParameters = player.trackSelectionParameters
                     .buildUpon()
                     .clearOverridesOfType(C.TRACK_TYPE_TEXT)
@@ -4023,7 +4059,11 @@ class PlayerEngineManager(
 
     fun isWarmReadyFor(uri: Uri): Boolean {
         val player = _exoPlayerFlow.value ?: return false
-        if (currentPlayerNativeAssEnabled != prefs.subtitleCustomization.nativeAssStylingEnabled) {
+        val desiredLibass = OnyxAssSupport.shouldUseLibassForTrack(
+            nativeAssStylingEnabled = prefs.subtitleCustomization.nativeAssStylingEnabled,
+            customization = prefs.subtitleCustomization
+        )
+        if (currentPlayerNativeAssEnabled != desiredLibass) {
             return false
         }
         return warmLoadedVideoUri == uri &&
@@ -4186,11 +4226,13 @@ class PlayerEngineManager(
         parsedExternalSubtitles = emptyList()
         exoNativeCueText = null
         exoNativeCueMarkup = null
+        exoNativeSubtitleCues = OnyxAssSupport.GroupedSubtitleCues.EMPTY
         clearBitmapCueState()
         _externalSubtitleName.value = null
         _externalAudioName.value = null
         _activeSubtitleText.value = null
         _activeSubtitleMarkup.value = null
+        _activeSubtitleCues.value = OnyxAssSupport.GroupedSubtitleCues.EMPTY
         _pendingResumePromptPositionMs.value = null
         clearPlaybackError()
         _hasRenderedFirstFrame.value = false
@@ -4211,7 +4253,11 @@ class PlayerEngineManager(
         }
 
         val needsNetworkLoadControl = isRemoteNetworkLoadControlTarget(video, activeStreamQuality)
-        val assModeChanged = currentPlayerNativeAssEnabled != prefs.subtitleCustomization.nativeAssStylingEnabled
+        val desiredLibass = OnyxAssSupport.shouldUseLibassForTrack(
+            nativeAssStylingEnabled = prefs.subtitleCustomization.nativeAssStylingEnabled,
+            customization = prefs.subtitleCustomization
+        )
+        val assModeChanged = currentPlayerNativeAssEnabled != desiredLibass
         if (_exoPlayerFlow.value == null || currentPlayerUsesNetworkLoadControl != needsNetworkLoadControl || assModeChanged) {
             detachSurfaceFromPlayer(_exoPlayerFlow.value)
             initializeExoPlayer(_activeDecoder.value, useNetworkLoadControl = needsNetworkLoadControl)
@@ -6329,6 +6375,7 @@ class PlayerEngineManager(
         if (!_subtitlesEnabled.value) {
             _activeSubtitleText.value = null
             _activeSubtitleMarkup.value = null
+            _activeSubtitleCues.value = OnyxAssSupport.GroupedSubtitleCues.EMPTY
             _activeBitmapCues.value = emptyList()
             return
         }
@@ -6340,13 +6387,20 @@ class PlayerEngineManager(
             }
             _activeSubtitleText.value = match?.text
             _activeSubtitleMarkup.value = match?.markupText
+            _activeSubtitleCues.value = if (match != null && !match.markupText.isNullOrBlank()) {
+                OnyxAssSupport.GroupedSubtitleCues(bottomMarkup = match.markupText)
+            } else {
+                OnyxAssSupport.GroupedSubtitleCues.EMPTY
+            }
         } else if (_isActiveAssTrackRenderedByLibass.value) {
             _activeBitmapCues.value = emptyList()
             _activeSubtitleText.value = null
             _activeSubtitleMarkup.value = null
+            _activeSubtitleCues.value = OnyxAssSupport.GroupedSubtitleCues.EMPTY
         } else {
             _activeSubtitleText.value = exoNativeCueText
             _activeSubtitleMarkup.value = exoNativeCueMarkup
+            _activeSubtitleCues.value = exoNativeSubtitleCues
         }
     }
 
@@ -6391,8 +6445,10 @@ class PlayerEngineManager(
             parsedExternalSubtitles = emptyList()
             exoNativeCueText = null
             exoNativeCueMarkup = null
+            exoNativeSubtitleCues = OnyxAssSupport.GroupedSubtitleCues.EMPTY
             _activeSubtitleText.value = null
             _activeSubtitleMarkup.value = null
+            _activeSubtitleCues.value = OnyxAssSupport.GroupedSubtitleCues.EMPTY
             clearBitmapCueState()
             _externalSubtitleName.value = null
             currentExternalSubtitleUriString = null
