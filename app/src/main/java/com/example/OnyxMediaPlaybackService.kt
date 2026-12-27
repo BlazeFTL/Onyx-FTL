@@ -98,7 +98,7 @@ class OnyxMediaPlaybackService : MediaSessionService() {
         val targetClass = if (OnyxMediaSessionBridge.isExternalPlayerSession) {
             ExternalPlayerActivity::class.java
         } else {
-            MainActivity::class.java
+            OnyxMainActivity::class.java
         }
         val intent = Intent(this, targetClass).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP

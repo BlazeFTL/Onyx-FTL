@@ -1360,7 +1360,7 @@ enum class AppIconStyle(
     PURE_ONYX(
         defaultLabel = "Pure Onyx",
         labelRes = R.string.app_icon_pure_onyx_name,
-        aliasClassName = "com.example.MainActivityAliasPureOnyx",
+        aliasClassName = "com.example.MainActivity",
         backgroundDrawableRes = R.drawable.ic_launcher_pure_onyx_bg,
         foregroundDrawableRes = R.drawable.ic_launcher_foreground,
         fullPreviewDrawableRes = null,
@@ -1704,6 +1704,9 @@ data class NocturneGlobalSettings(
     val showFolderVideoCount: Boolean = true,
     val showFolderTotalSize: Boolean = true,
     val showFolderNewTag: Boolean = true,
+    val showLastTagOnFolders: Boolean = true,
+    val showLastTagOnVideos: Boolean = true,
+    val showSubtitleTypeBadge: Boolean = true,
     val showSubtitleTag: Boolean = true,
 
     // B. Settings -> Player
@@ -1756,6 +1759,12 @@ data class NocturneGlobalSettings(
         val DEFAULT_ASPECT_RATIOS: Set<String> = AspectRatioMode.entries.map { it.label }.toSet()
     }
 }
+
+/**
+ * Top-level feature flag gating the custom startup animation and its Settings UI entry.
+ * Keep false for instant startup; flip to true to restore both launch animation and Settings toggle.
+ */
+const val ENABLE_STARTUP_ANIMATION_FEATURE = false
 
 data class OnyxLanguageOption(
     val code: String,

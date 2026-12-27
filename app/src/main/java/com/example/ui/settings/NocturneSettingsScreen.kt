@@ -2706,15 +2706,6 @@ private fun AppIconPickerSection(
                 }
             }
         }
-        Text(
-            text = stringResource(R.string.settings_app_icon_hint),
-            fontSize = 11.5.sp,
-            lineHeight = 15.sp,
-            color = TextSecondary.copy(alpha = 0.85f),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 2.dp)
-        )
     }
 }
 
@@ -6855,11 +6846,11 @@ private fun GeneralSettingsSubScreen(
     LaunchedEffect(highlightedSettingId, highlightScrollToken) {
         val targetIndex = when (highlightedSettingId) {
             "gen_app_language" -> 0
-            "gen_startup_animation" -> 1
-            "gen_vault_fingerprint" -> 2
-            "gen_network_stream", "gen_external_picker" -> 3
-            "gen_telemetry_hud" -> 4
-            "gen_export_backup", "gen_import_backup", "gen_clear_history", "gen_factory_reset" -> 5
+            "gen_startup_animation" -> if (com.example.model.ENABLE_STARTUP_ANIMATION_FEATURE) 1 else null
+            "gen_vault_fingerprint" -> if (com.example.model.ENABLE_STARTUP_ANIMATION_FEATURE) 2 else 1
+            "gen_network_stream", "gen_external_picker" -> if (com.example.model.ENABLE_STARTUP_ANIMATION_FEATURE) 3 else 2
+            "gen_telemetry_hud" -> if (com.example.model.ENABLE_STARTUP_ANIMATION_FEATURE) 4 else 3
+            "gen_export_backup", "gen_import_backup", "gen_clear_history", "gen_factory_reset" -> if (com.example.model.ENABLE_STARTUP_ANIMATION_FEATURE) 5 else 4
             else -> null
         }
         if (targetIndex != null) {
@@ -6936,19 +6927,21 @@ private fun GeneralSettingsSubScreen(
             }
         }
 
-        item {
-            SettingsSectionCard(title = stringResource(R.string.gen_header_startup)) {
-                SettingsCheckboxRow(
-                    title = stringResource(R.string.gen_startup_anim_title),
-                    subtitle = stringResource(R.string.gen_startup_anim_desc),
-                    checked = settings.showStartupAnimation,
-                    accentColor = accentColor,
-                    isHighlighted = highlightedSettingId == "gen_startup_animation",
-                    onCheckedChange = { enabled ->
-                        onUpdate { it.copy(showStartupAnimation = enabled) }
-                    },
-                    testTag = "setting_startup_animation_toggle"
-                )
+        if (com.example.model.ENABLE_STARTUP_ANIMATION_FEATURE) {
+            item {
+                SettingsSectionCard(title = stringResource(R.string.gen_header_startup)) {
+                    SettingsCheckboxRow(
+                        title = stringResource(R.string.gen_startup_anim_title),
+                        subtitle = stringResource(R.string.gen_startup_anim_desc),
+                        checked = settings.showStartupAnimation,
+                        accentColor = accentColor,
+                        isHighlighted = highlightedSettingId == "gen_startup_animation",
+                        onCheckedChange = { enabled ->
+                            onUpdate { it.copy(showStartupAnimation = enabled) }
+                        },
+                        testTag = "setting_startup_animation_toggle"
+                    )
+                }
             }
         }
 

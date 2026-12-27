@@ -441,10 +441,13 @@
     <string name="sort_show_hidden_folders_desc">Include folders starting with a dot (.)</string>
     <string name="meta_folder_size">Folder Size</string>
     <string name="meta_new_tag_folders">NEW Tag on Recent Folders</string>
+    <string name="meta_last_tag_folders">LAST Tag on Recent Folders</string>
     <string name="meta_resolution_badge">Resolution Badge (4K / 1080p)</string>
     <string name="meta_file_size">File Size (MB / GB)</string>
     <string name="meta_file_extension">File Extension (MKV / MP4)</string>
     <string name="meta_new_tag_videos">NEW Tag on Recent Videos</string>
+    <string name="meta_last_tag_videos">LAST Tag on Recent Videos</string>
+    <string name="meta_subtitle_format_badge">Subtitle Format Badge (SRT / PGS)</string>
     <string name="theme_modal_title">App Theme &amp; Smoked Glass</string>
     <string name="theme_section_mode">APP THEME MODE</string>
     <string name="theme_section_palette">COLOR PALETTE</string>

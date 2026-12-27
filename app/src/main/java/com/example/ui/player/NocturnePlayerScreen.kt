@@ -2421,7 +2421,7 @@ fun NocturnePlayerScreen(
                         }
                         com.example.model.PipWindowMode.SYSTEM_PIP -> {
                             if (activity != null && com.example.player.OnyxSystemPipController.isSystemPipSupported(context)) {
-                                val entered = if (activity is com.example.MainActivity) {
+                                val entered = if (activity is com.example.OnyxMainActivity) {
                                     viewModel.enterDedicatedSystemPip(
                                         activity = activity,
                                         initiatedByUserLeave = false

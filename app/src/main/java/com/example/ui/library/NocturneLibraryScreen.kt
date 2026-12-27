@@ -648,7 +648,7 @@ fun NocturneLibraryScreen(
     OnyxSubtitleTagRegistrySync(
         viewModel = viewModel,
         registry = subtitleTagRegistry,
-        showSubtitleTag = globalSettings.showSubtitleTag
+        showSubtitleTag = globalSettings.showSubtitleTag && globalSettings.showSubtitleTypeBadge
     )
     val subtitleTagLookup: (VideoItem) -> String? = remember(subtitleTagRegistry) {
         { video: VideoItem -> subtitleTagRegistry.resolve(video) }
@@ -5455,6 +5455,7 @@ internal fun OnyxHomeTabContent(
                                 globalSettings.showFolderTotalSize,
                                 globalSettings.showFolderNewTag,
                                 globalSettings.highlightLastMediaInFolder,
+                                globalSettings.showLastTagOnFolders,
                                 localizedVideoCount
                             ) {
                                 val previews = folder.previewVideos
@@ -5474,7 +5475,9 @@ internal fun OnyxHomeTabContent(
                                     secondVideo = if (folder.videoCount >= 2) previews.getOrNull(1) else null,
                                     thirdVideo = if (folder.videoCount >= 3) previews.getOrNull(2) else null,
                                     showNew = globalSettings.showFolderNewTag && folder.newVideoCount > 0,
-                                    showLast = globalSettings.highlightLastMediaInFolder && folder.containsLastPlayed
+                                    showLast = globalSettings.highlightLastMediaInFolder &&
+                                        globalSettings.showLastTagOnFolders &&
+                                        folder.containsLastPlayed
                                 )
                             }
                         }
@@ -5825,6 +5828,7 @@ internal fun OnyxHomeTabContent(
                                     globalSettings.showFolderTotalSize,
                                     globalSettings.showFolderNewTag,
                                     globalSettings.highlightLastMediaInFolder,
+                                    globalSettings.showLastTagOnFolders,
                                     localizedVideoCount
                                 ) {
                                     val previews = folder.previewVideos
@@ -5852,7 +5856,9 @@ internal fun OnyxHomeTabContent(
                                         secondVideo = if (folder.videoCount >= 2) previews.getOrNull(1) else null,
                                         thirdVideo = if (folder.videoCount >= 3) previews.getOrNull(2) else null,
                                         showNew = globalSettings.showFolderNewTag && folder.newVideoCount > 0,
-                                        showLast = globalSettings.highlightLastMediaInFolder && folder.containsLastPlayed
+                                        showLast = globalSettings.highlightLastMediaInFolder &&
+                                            globalSettings.showLastTagOnFolders &&
+                                            folder.containsLastPlayed
                                     )
                                 }
                             }
@@ -6139,7 +6145,11 @@ internal fun OnyxHomeTabContent(
                                 }
                                 SleevePocketFolderCard(
                                     folder = folder,
-                                    globalSettings = globalSettings,
+                                    globalSettings = if (globalSettings.showLastTagOnFolders) {
+                                        globalSettings
+                                    } else {
+                                        globalSettings.copy(highlightLastMediaInFolder = false)
+                                    },
                                     isSelected = isFolderSelected,
                                     isPinned = isPinned,
                                     isMultiSelectMode = isFolderSelectMode,
@@ -7087,7 +7097,10 @@ private fun OnyxBorderlessFolderRow(
                             )
                         }
                     }
-                    if (globalSettings.highlightLastMediaInFolder && folder.containsLastPlayed) {
+                    if (globalSettings.highlightLastMediaInFolder &&
+                        globalSettings.showLastTagOnFolders &&
+                        folder.containsLastPlayed
+                    ) {
                         Spacer(modifier = Modifier.width(6.dp))
                         val lastBadgeShape = if (isM3E) RoundedCornerShape(6.dp) else OnyxListBadgeShape5Dp
                         Box(
@@ -8568,7 +8581,7 @@ internal fun OnyxBorderlessVideoRow(
 
             // Compact bottom-left subtitle format badge ("SRT", "ASS", "VTT", "PGS", "SUB")
             val hasProgressBar = resolveThumbnailDisplayProgress(video) > 0f
-            val subtitleTag = if (globalSettings.showSubtitleTag) {
+            val subtitleTag = if (globalSettings.showSubtitleTag && globalSettings.showSubtitleTypeBadge) {
                 LocalOnyxSubtitleTagLookup.current(video)
             } else {
                 null
@@ -8682,7 +8695,7 @@ internal fun OnyxBorderlessVideoRow(
                 }
                 val isAureoleInlineBadge = onyxTheme.isAureoleTheme
                 val aureoleInlineColors = if (isAureoleInlineBadge) resolveAureoleExtraColors(onyxTheme.isLightTheme) else null
-                if (isLastPlayed) {
+                if (isLastPlayed && globalSettings.showLastTagOnVideos) {
                     val lastShape = when {
                         isM3E -> RoundedCornerShape(6.dp)
                         isAureoleInlineBadge -> OnyxListBadgeShape5Dp
@@ -9036,7 +9049,7 @@ private fun OnyxCinemaGridCard(
                     .padding(6.dp)
             )
             val hasGridProgressBar = resolveThumbnailDisplayProgress(video) > 0f
-            val gridSubtitleTag = if (globalSettings.showSubtitleTag) {
+            val gridSubtitleTag = if (globalSettings.showSubtitleTag && globalSettings.showSubtitleTypeBadge) {
                 LocalOnyxSubtitleTagLookup.current(video)
             } else {
                 null
@@ -9140,7 +9153,7 @@ private fun OnyxCinemaGridCard(
                     }
                     val isAureoleGridBadge = onyxTheme.isAureoleTheme
                     val aureoleGridColors = if (isAureoleGridBadge) resolveAureoleExtraColors(onyxTheme.isLightTheme) else null
-                    if (isLastPlayed) {
+                    if (isLastPlayed && globalSettings.showLastTagOnVideos) {
                         val lastShape = when {
                             isM3E -> RoundedCornerShape(6.dp)
                             isAureoleGridBadge -> OnyxListBadgeShape5Dp

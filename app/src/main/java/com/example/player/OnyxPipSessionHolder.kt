@@ -5,11 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
-import com.example.MainActivity
+import com.example.OnyxMainActivity
 import java.lang.ref.WeakReference
 
 /**
- * Shared in-memory handoff controller connecting MainActivity's live PlayerEngineManager
+ * Shared in-memory handoff controller connecting OnyxMainActivity's live PlayerEngineManager
  * to the dedicated OnyxPipActivity (separate .pip taskAffinity) so System PiP can float
  * cleanly above Onyx's Homepage and stay in PiP when reopening Onyx from the launcher.
  */
@@ -103,11 +103,11 @@ object OnyxPipSessionHolder {
             } catch (_: Exception) {
             }
             try {
-                val reopenIntent = Intent(appContext, MainActivity::class.java).apply {
+                val reopenIntent = Intent(appContext, OnyxMainActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_SINGLE_TOP or
                         Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-                    putExtra(MainActivity.EXTRA_RESTORE_FROM_PIP, true)
+                    putExtra(OnyxMainActivity.EXTRA_RESTORE_FROM_PIP, true)
                 }
                 appContext.startActivity(reopenIntent)
             } catch (_: Exception) {
@@ -129,11 +129,11 @@ object OnyxPipSessionHolder {
             } catch (_: Exception) {
             }
             try {
-                val reopenIntent = Intent(appContext, MainActivity::class.java).apply {
+                val reopenIntent = Intent(appContext, OnyxMainActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_SINGLE_TOP or
                         Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-                    putExtra(MainActivity.EXTRA_RESTORE_FROM_PIP, true)
+                    putExtra(OnyxMainActivity.EXTRA_RESTORE_FROM_PIP, true)
                 }
                 appContext.startActivity(reopenIntent)
             } catch (_: Exception) {

@@ -1660,6 +1660,14 @@ fun OnyxSortAndViewBottomSheet(
                             onUpdateMetadataSettings { it.copy(showFolderNewTag = checked) }
                         }
                     )
+                    MetadataCheckboxRow(
+                        label = stringResource(R.string.meta_last_tag_folders),
+                        checked = globalSettings.showLastTagOnFolders,
+                        interactive = isInteractive,
+                        onCheckedChange = { checked ->
+                            onUpdateMetadataSettings { it.copy(showLastTagOnFolders = checked) }
+                        }
+                    )
                 } else {
                     MetadataCheckboxRow(
                         label = stringResource(R.string.meta_resolution_badge),
@@ -1691,6 +1699,22 @@ fun OnyxSortAndViewBottomSheet(
                         interactive = isInteractive,
                         onCheckedChange = { checked ->
                             onUpdateMetadataSettings { it.copy(showNewTag = checked) }
+                        }
+                    )
+                    MetadataCheckboxRow(
+                        label = stringResource(R.string.meta_last_tag_videos),
+                        checked = globalSettings.showLastTagOnVideos,
+                        interactive = isInteractive,
+                        onCheckedChange = { checked ->
+                            onUpdateMetadataSettings { it.copy(showLastTagOnVideos = checked) }
+                        }
+                    )
+                    MetadataCheckboxRow(
+                        label = stringResource(R.string.meta_subtitle_format_badge),
+                        checked = globalSettings.showSubtitleTypeBadge,
+                        interactive = isInteractive,
+                        onCheckedChange = { checked ->
+                            onUpdateMetadataSettings { it.copy(showSubtitleTypeBadge = checked) }
                         }
                     )
                 }

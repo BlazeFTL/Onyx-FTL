@@ -209,7 +209,7 @@ internal fun resolveExternalIntentMeta(context: Context, uri: Uri): Pair<String,
     return (displayName ?: fallbackName) to sizeBytes
 }
 
-class MainActivity : ComponentActivity() {
+class OnyxMainActivity : ComponentActivity() {
     private val viewModel: NocturneViewModel by viewModels()
     private val _deviceRefreshRateHz = MutableStateFlow(60f)
     val deviceRefreshRateHz: StateFlow<Float> = _deviceRefreshRateHz.asStateFlow()
@@ -479,7 +479,7 @@ class MainActivity : ComponentActivity() {
         }
         window.setBackgroundDrawableResource(android.R.color.black)
 
-        // Guard against Android spawning a duplicate launcher MainActivity on top of an existing task
+        // Guard against Android spawning a duplicate launcher OnyxMainActivity on top of an existing task
         // when the user switches away (e.g., to YouTube) and taps the Onyx launcher icon from Home.
         if (!isTaskRoot &&
             intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true &&
@@ -521,7 +521,8 @@ class MainActivity : ComponentActivity() {
         val shouldRestoreActivePlayer = restorePlayerOpen && !restorePlayerUri.isNullOrBlank()
         shouldRestoreActivePlayerFlag = shouldRestoreActivePlayer
 
-        val bypassSplashAnimation = true
+        val bypassSplashAnimation = !com.example.model.ENABLE_STARTUP_ANIMATION_FEATURE ||
+            !NocturnePrefs.isStartupAnimationEnabled(applicationContext)
         hasCompletedColdProcessSplash = true
         hasOverlayRequestedSystemSplashRemoval = true
         hasSystemSplashHandedOff = true
@@ -561,7 +562,8 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         super.onCreate(savedInstanceState)
-        val initialSelectedIcon = NocturnePrefs.getSelectedAppIconSync(applicationContext)
+        AppIconManager.ensureValidLauncherState(this)
+        val initialSelectedIcon = AppIconManager.getCurrentlyEnabledIcon(applicationContext)
         AppIconManager.updateTaskDescription(this, initialSelectedIcon)
         OnyxPlayerCoordinator.registerMainActivity(this)
         viewModel.onRequestPreOrientation = { targetOrientation ->
@@ -625,8 +627,8 @@ class MainActivity : ComponentActivity() {
                             WindowInsetsControllerCompat(window, window.decorView)
                                 .show(WindowInsetsCompat.Type.systemBars())
                             Toast.makeText(
-                                this@MainActivity,
-                                OnyxLocaleManager.getLocalizedContext(this@MainActivity)
+                                this@OnyxMainActivity,
+                                OnyxLocaleManager.getLocalizedContext(this@OnyxMainActivity)
                                     .getString(R.string.toast_video_unavailable_home),
                                 Toast.LENGTH_SHORT
                             ).show()
@@ -666,7 +668,7 @@ class MainActivity : ComponentActivity() {
             }
 
             LaunchedEffect(globalSettings.selectedAppIcon) {
-                AppIconManager.updateTaskDescription(this@MainActivity, globalSettings.selectedAppIcon)
+                AppIconManager.updateTaskDescription(this@OnyxMainActivity, globalSettings.selectedAppIcon)
             }
 
             LaunchedEffect(isPlayerOpen) {
@@ -912,7 +914,7 @@ class MainActivity : ComponentActivity() {
             forwardExternalVideoToPlayerActivity(intent, finishSelfAfterForward = false)
             return
         }
-        // Tapping the Onyx launcher icon or Media3 playback notification while MainActivity is already alive (singleTask):
+        // Tapping the Onyx launcher icon or Media3 playback notification while OnyxMainActivity is already alive (singleTask):
         // Never re-trigger splash or reset active playback; guarantee any lingering splash overlay is gone.
         forceDismissAllSplashOverlays()
         if (intent.getBooleanExtra(EXTRA_RESTORE_FROM_PIP, false)) {

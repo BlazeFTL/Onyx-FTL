@@ -23,24 +23,127 @@ import com.example.model.AppIconStyle
  */
 object AppIconManager {
 
+    private const val MAIN_ACTIVITY_TARGET_CLASS = "com.example.OnyxMainActivity"
+
+    private fun isEffectivelyEnabled(style: AppIconStyle, state: Int): Boolean = when (state) {
+        PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> style == AppIconStyle.PURE_ONYX
+        else -> false
+    }
+
     tailrec fun findActivity(context: Context): Activity? = when (context) {
         is Activity -> context
         is ContextWrapper -> findActivity(context.baseContext)
         else -> null
     }
 
-    fun resolveCurrentlyAppliedIcon(context: Context): AppIconStyle {
-        val pm = context.packageManager
-        val pkg = context.packageName
-        AppIconStyle.entries.forEach { style ->
+    fun getCurrentlyEnabledIcon(context: Context): AppIconStyle {
+        val appContext = context.applicationContext
+        val pm = appContext.packageManager
+        val pkg = appContext.packageName
+        val prefIcon = com.example.data.NocturnePrefs.getSelectedAppIconSync(appContext)
+        val enabledIcons = AppIconStyle.entries.filter { style ->
             val state = runCatching {
                 pm.getComponentEnabledSetting(ComponentName(pkg, style.aliasClassName))
             }.getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
-            if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
-                return style
-            }
+            isEffectivelyEnabled(style, state)
         }
-        return AppIconStyle.PURE_ONYX
+        return when {
+            enabledIcons.isEmpty() -> prefIcon
+            prefIcon in enabledIcons -> prefIcon
+            else -> enabledIcons.first()
+        }
+    }
+
+    fun resolveCurrentlyAppliedIcon(context: Context): AppIconStyle = getCurrentlyEnabledIcon(context)
+
+    /**
+     * Post-update & startup launcher self-healing guard:
+     * 1. Ensures the target activity (`OnyxMainActivity`) is never stuck disabled.
+     * 2. Verifies exactly ONE of the 6 launcher `<activity-alias>` entries is effectively enabled
+     *    (treating `COMPONENT_ENABLED_STATE_DEFAULT` as enabled ONLY for `PURE_ONYX` / `.MainActivity`).
+     * 3. If 0 or >1 aliases are enabled, enables the saved preference (safely defaulting to `PURE_ONYX`)
+     *    FIRST, verifies it is enabled, and only then disables the other 5 aliases.
+     *
+     * Returns `true` if any component state was repaired, `false` when already valid (no-op).
+     */
+    fun ensureValidLauncherState(context: Context): Boolean {
+        return runCatching {
+            val appContext = context.applicationContext
+            val pm = appContext.packageManager
+            val pkg = appContext.packageName
+            var repaired = false
+
+            // 1. Guarantee targetActivity (.OnyxMainActivity) is never disabled.
+            val targetActivityComponent = ComponentName(pkg, MAIN_ACTIVITY_TARGET_CLASS)
+            val targetActivityState = runCatching {
+                pm.getComponentEnabledSetting(targetActivityComponent)
+            }.getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+            if (targetActivityState != PackageManager.COMPONENT_ENABLED_STATE_DEFAULT &&
+                targetActivityState != PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            ) {
+                runCatching {
+                    pm.setComponentEnabledSetting(
+                        targetActivityComponent,
+                        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+                        PackageManager.DONT_KILL_APP
+                    )
+                    repaired = true
+                }
+            }
+
+            // 2. Inspect all 6 launcher aliases using manifest default-enabled semantics.
+            val enabledStyles = AppIconStyle.entries.filter { style ->
+                val state = runCatching {
+                    pm.getComponentEnabledSetting(ComponentName(pkg, style.aliasClassName))
+                }.getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+                isEffectivelyEnabled(style, state)
+            }
+            if (enabledStyles.size == 1) {
+                return@runCatching repaired
+            }
+
+            // 3. Repair: 0 enabled or >1 enabled -> lock onto saved preference (default PURE_ONYX).
+            val targetStyle = com.example.data.NocturnePrefs.getSelectedAppIconSync(appContext)
+            val targetComponent = ComponentName(pkg, targetStyle.aliasClassName)
+            val enableAttempt = runCatching {
+                pm.setComponentEnabledSetting(
+                    targetComponent,
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP
+                )
+            }
+            if (enableAttempt.isFailure) {
+                return@runCatching repaired
+            }
+            val verifiedEnabled = runCatching {
+                pm.getComponentEnabledSetting(targetComponent) ==
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            }.getOrDefault(false)
+            if (!verifiedEnabled) {
+                return@runCatching repaired
+            }
+            repaired = true
+
+            AppIconStyle.entries.forEach { style ->
+                if (style != targetStyle) {
+                    val component = ComponentName(pkg, style.aliasClassName)
+                    val state = runCatching {
+                        pm.getComponentEnabledSetting(component)
+                    }.getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+                    if (state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+                        runCatching {
+                            pm.setComponentEnabledSetting(
+                                component,
+                                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                                PackageManager.DONT_KILL_APP
+                            )
+                        }
+                    }
+                }
+            }
+            repaired
+        }.getOrDefault(false)
     }
 
     fun applyIconImmediately(
@@ -61,22 +164,24 @@ object AppIconManager {
             updateTaskDescription(activity, desired)
         }
 
-        val applied = resolveCurrentlyAppliedIcon(appContext)
-        if (applied == desired) {
-            return false
-        }
-
         // 3. Enable target alias FIRST and verify before disabling the other 5 aliases
         val targetComponent = ComponentName(pkg, desired.aliasClassName)
-        val enableResult = runCatching {
-            pm.setComponentEnabledSetting(
-                targetComponent,
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                PackageManager.DONT_KILL_APP
-            )
-        }
-        if (enableResult.isFailure) {
-            return false
+        val previousTargetState = runCatching {
+            pm.getComponentEnabledSetting(targetComponent)
+        }.getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+        var anyAliasChanged = previousTargetState != PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+
+        if (previousTargetState != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+            val enableResult = runCatching {
+                pm.setComponentEnabledSetting(
+                    targetComponent,
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP
+                )
+            }
+            if (enableResult.isFailure) {
+                return false
+            }
         }
 
         val verifiedEnabled = runCatching {
@@ -87,26 +192,34 @@ object AppIconManager {
             return false
         }
 
+        // Explicitly disable all other 5 aliases (repairs any stale/stray enabled alias too)
         AppIconStyle.entries.forEach { style ->
             if (style != desired) {
-                runCatching {
-                    pm.setComponentEnabledSetting(
-                        ComponentName(pkg, style.aliasClassName),
-                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                        PackageManager.DONT_KILL_APP
-                    )
+                val component = ComponentName(pkg, style.aliasClassName)
+                val state = runCatching {
+                    pm.getComponentEnabledSetting(component)
+                }.getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+                if (state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+                    anyAliasChanged = true
+                    runCatching {
+                        pm.setComponentEnabledSetting(
+                            component,
+                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                            PackageManager.DONT_KILL_APP
+                        )
+                    }
                 }
             }
         }
 
         // 4. Discard the old task's cached starting-window snapshot so the next cold launch
-        //    renders directly from the newly enabled <activity-alias> icon with zero flash.
-        if (finishTaskAfterSwap && activity != null && !activity.isFinishing && !activity.isDestroyed) {
+        //    starts cleanly with zero stale-icon flash.
+        if (anyAliasChanged && finishTaskAfterSwap && activity != null && !activity.isFinishing && !activity.isDestroyed) {
             runCatching {
                 activity.finishAndRemoveTask()
             }
         }
-        return true
+        return anyAliasChanged
     }
 
     fun updateTaskDescription(activity: Activity, style: AppIconStyle) {

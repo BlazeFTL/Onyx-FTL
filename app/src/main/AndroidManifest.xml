@@ -34,7 +34,7 @@
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.MyApplication">
         <activity
-            android:name=".MainActivity"
+            android:name=".OnyxMainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|density|locale|layoutDirection"
             android:enabled="true"
             android:exported="true"
@@ -44,13 +44,13 @@
             android:theme="@style/Theme.MyApplication" />
 
         <activity-alias
-            android:name=".MainActivityAliasPureOnyx"
+            android:name=".MainActivity"
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_pure_onyx"
             android:label="Onyx"
             android:roundIcon="@mipmap/ic_launcher_pure_onyx_round"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".OnyxMainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -64,7 +64,7 @@
             android:icon="@mipmap/ic_launcher_onyx_aureole"
             android:label="Onyx"
             android:roundIcon="@mipmap/ic_launcher_onyx_aureole_round"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".OnyxMainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -78,7 +78,7 @@
             android:icon="@mipmap/ic_launcher_onyx_expressive_mint"
             android:label="Onyx"
             android:roundIcon="@mipmap/ic_launcher_onyx_expressive_mint_round"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".OnyxMainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -92,7 +92,7 @@
             android:icon="@mipmap/ic_launcher_onyx_expressive_plum"
             android:label="Onyx"
             android:roundIcon="@mipmap/ic_launcher_onyx_expressive_plum_round"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".OnyxMainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -106,7 +106,7 @@
             android:icon="@mipmap/ic_launcher_onyx_warm_ceramic"
             android:label="Onyx"
             android:roundIcon="@mipmap/ic_launcher_onyx_warm_ceramic_round"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".OnyxMainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -120,7 +120,7 @@
             android:icon="@mipmap/ic_launcher_onyx_studio_hardware"
             android:label="Onyx"
             android:roundIcon="@mipmap/ic_launcher_onyx_studio_hardware_round"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".OnyxMainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -220,6 +220,13 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+        <receiver
+            android:name=".AppUpdateIconRecoveryReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

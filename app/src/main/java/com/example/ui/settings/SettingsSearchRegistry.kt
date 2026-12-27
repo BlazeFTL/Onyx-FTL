@@ -1626,6 +1626,9 @@ internal fun searchSettingsRegistry(
     if (rawQuery.isBlank()) return emptyList()
     return registry
         .mapNotNull { item ->
+            if (!com.example.model.ENABLE_STARTUP_ANIMATION_FEATURE && item.id == "gen_startup_animation") {
+                return@mapNotNull null
+            }
             val score = scoreSettingsSearchMatch(item, rawQuery)
             if (score > 0) item to score else null
         }
@@ -1645,6 +1648,9 @@ internal fun searchSettingsRegistry(
     if (rawQuery.isBlank()) return emptyList()
     return registry
         .mapNotNull { item ->
+            if (!com.example.model.ENABLE_STARTUP_ANIMATION_FEATURE && item.id == "gen_startup_animation") {
+                return@mapNotNull null
+            }
             val locTitle = item.localizedTitle(context)
             val locSubtitle = item.localizedSubtitle(context)
             val locBreadcrumb = item.localizedBreadcrumb(context)
@@ -1875,9 +1881,11 @@ internal fun resolveSettingsSearchToggleBinding(
         }
 
         // General & About
-        "gen_startup_animation" -> SettingsToggleBinding(globalSettings.showStartupAnimation) { enabled ->
-            viewModel.updateGlobalSettings { it.copy(showStartupAnimation = enabled) }
-        }
+        "gen_startup_animation" -> if (com.example.model.ENABLE_STARTUP_ANIMATION_FEATURE) {
+            SettingsToggleBinding(globalSettings.showStartupAnimation) { enabled ->
+                viewModel.updateGlobalSettings { it.copy(showStartupAnimation = enabled) }
+            }
+        } else null
         "gen_telemetry_hud" -> SettingsToggleBinding(globalSettings.liveDecoderDebugOverlay) { enabled ->
             viewModel.updateGlobalSettings { it.copy(liveDecoderDebugOverlay = enabled) }
         }

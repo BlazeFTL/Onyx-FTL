@@ -564,7 +564,9 @@ internal fun FolderOverlayStatusBadges(
 ) {
     val onyxTheme = LocalOnyxThemeState.current
     val showNew = globalSettings.showFolderNewTag && folder.newVideoCount > 0
-    val showLast = globalSettings.highlightLastMediaInFolder && folder.containsLastPlayed
+    val showLast = globalSettings.highlightLastMediaInFolder &&
+        globalSettings.showLastTagOnFolders &&
+        folder.containsLastPlayed
     if (!showNew && !showLast) return
 
     val hPadNew = when {
@@ -770,7 +772,9 @@ fun OnyxGlassPocketFolderCard(
                 secondVideo = if (folder.videoCount >= 2) previews.getOrNull(1) else null,
                 thirdVideo = if (folder.videoCount >= 3) previews.getOrNull(2) else null,
                 showNew = globalSettings.showFolderNewTag && folder.newVideoCount > 0,
-                showLast = globalSettings.highlightLastMediaInFolder && folder.containsLastPlayed
+                showLast = globalSettings.highlightLastMediaInFolder &&
+                    globalSettings.showLastTagOnFolders &&
+                    folder.containsLastPlayed
             )
             OnyxGlassPocketUnboundCard(
                 data = cardData,

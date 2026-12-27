@@ -1980,6 +1980,9 @@ class NocturnePrefs(context: Context) {
                 showFolderVideoCount = prefs.getBoolean("onyx_show_folder_video_count", true),
                 showFolderTotalSize = prefs.getBoolean("onyx_show_folder_total_size", true),
                 showFolderNewTag = prefs.getBoolean("onyx_show_folder_new_tag", true),
+                showLastTagOnFolders = prefs.getBoolean("onyx_show_last_tag_on_folders", true),
+                showLastTagOnVideos = prefs.getBoolean("onyx_show_last_tag_on_videos", true),
+                showSubtitleTypeBadge = prefs.getBoolean("onyx_show_subtitle_type_badge", true),
                 showSubtitleTag = prefs.getBoolean("onyx_show_subtitle_tag", true),
 
                 defaultOrientation = DefaultOrientationOption.entries.find { it.name == orientRaw }
@@ -2129,6 +2132,9 @@ class NocturnePrefs(context: Context) {
                 .putBoolean("onyx_show_folder_video_count", value.showFolderVideoCount)
                 .putBoolean("onyx_show_folder_total_size", value.showFolderTotalSize)
                 .putBoolean("onyx_show_folder_new_tag", value.showFolderNewTag)
+                .putBoolean("onyx_show_last_tag_on_folders", value.showLastTagOnFolders)
+                .putBoolean("onyx_show_last_tag_on_videos", value.showLastTagOnVideos)
+                .putBoolean("onyx_show_subtitle_type_badge", value.showSubtitleTypeBadge)
                 .putBoolean("onyx_show_subtitle_tag", value.showSubtitleTag)
                 .putString("stage3_set_orientation", value.defaultOrientation.name)
                 .putString("stage3_set_cutout", value.cutoutMode.name)
@@ -3044,6 +3050,7 @@ class NocturnePrefs(context: Context) {
         private const val MAX_RECENT_SETTINGS_SEARCHES = 6
 
         fun isStartupAnimationEnabled(context: Context): Boolean {
+            if (!com.example.model.ENABLE_STARTUP_ANIMATION_FEATURE) return false
             return context.applicationContext
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .getBoolean(KEY_SHOW_STARTUP_ANIMATION_FAST, true)

@@ -4148,7 +4148,7 @@ class NocturneViewModel @JvmOverloads constructor(
         val targetActivityClass = if (_isExternalIntentSession.value || isExternalPlayerOnly) {
             com.example.ExternalPlayerActivity::class.java
         } else {
-            com.example.MainActivity::class.java
+            com.example.OnyxMainActivity::class.java
         }
 
         val shown = com.example.player.OnyxFloatingPopupManager.show(

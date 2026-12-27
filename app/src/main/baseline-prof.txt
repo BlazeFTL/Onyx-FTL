@@ -3,10 +3,10 @@
 # motion/nav dock synchronization, and thumbnail loading/blurring hot paths.
 
 # Cold-start activity
-Lcom/example/MainActivity;
-Lcom/example/MainActivity$*;
-HSPLcom/example/MainActivity;->**(**)**
-HSPLcom/example/MainActivity$*;->**(**)**
+Lcom/example/OnyxMainActivity;
+Lcom/example/OnyxMainActivity$*;
+HSPLcom/example/OnyxMainActivity;->**(**)**
+HSPLcom/example/OnyxMainActivity$*;->**(**)**
 
 # Root theme & palette resolution
 Lcom/example/ui/theme/ThemeKt;
