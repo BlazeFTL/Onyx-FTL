@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MyApplication" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:colorBackground">#000000</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowSplashScreenBackground">#000000</item>
+    </style>
+
+    <style name="Theme.OnyxLaunch.Base" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowSplashScreenBackground">#000000</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.OnyxLaunch.PureOnyx" parent="Theme.OnyxLaunch.Base">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_pure_onyx</item>
+    </style>
+
+    <style name="Theme.OnyxLaunch.Aureole" parent="Theme.OnyxLaunch.Base">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_onyx_aureole</item>
+    </style>
+
+    <style name="Theme.OnyxLaunch.ExpressiveMint" parent="Theme.OnyxLaunch.Base">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_onyx_expressive_mint</item>
+    </style>
+
+    <style name="Theme.OnyxLaunch.ExpressivePlum" parent="Theme.OnyxLaunch.Base">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_onyx_expressive_plum</item>
+    </style>
+
+    <style name="Theme.OnyxLaunch.WarmCeramic" parent="Theme.OnyxLaunch.Base">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_onyx_warm_ceramic</item>
+    </style>
+
+    <style name="Theme.OnyxLaunch.StudioHardware" parent="Theme.OnyxLaunch.Base">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_onyx_studio_hardware</item>
+    </style>
+</resources>
