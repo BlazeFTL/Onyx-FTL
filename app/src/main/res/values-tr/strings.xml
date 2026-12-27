@@ -284,10 +284,13 @@
     <string name="sort_show_hidden_folders_desc">Nokta (.) ile başlayan klasörleri dahil et</string>
     <string name="meta_folder_size">Klasör Boyutu</string>
     <string name="meta_new_tag_folders">Yeni Klasörlerde YENİ Etiketi</string>
+    <string name="meta_last_tag_folders">Son Klasörlerde EN SON Etiketi</string>
     <string name="meta_resolution_badge">Çözünürlük Rozeti (4K / 1080p)</string>
     <string name="meta_file_size">Dosya Boyutu (MB / GB)</string>
     <string name="meta_file_extension">Dosya Uzantısı (MKV / MP4)</string>
     <string name="meta_new_tag_videos">Yeni Videolarda YENİ Etiketi</string>
+    <string name="meta_last_tag_videos">Son Videolarda EN SON Etiketi</string>
+    <string name="meta_subtitle_format_badge">Altyazı Formatı Rozeti (SRT / PGS)</string>
     <string name="theme_modal_title">Uygulama Teması ve Füme Cam</string>
     <string name="theme_section_mode">TEMA MODU</string>
     <string name="theme_section_palette">RENK PALETİ</string>

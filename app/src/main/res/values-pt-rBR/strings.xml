@@ -284,10 +284,13 @@
     <string name="sort_show_hidden_folders_desc">Incluir pastas que começam com ponto (.)</string>
     <string name="meta_folder_size">Tamanho da pasta</string>
     <string name="meta_new_tag_folders">Selo NOVO em pastas recentes</string>
+    <string name="meta_last_tag_folders">Tag ÚLTIMO em Pastas Recentes</string>
     <string name="meta_resolution_badge">Selo de resolução (4K / 1080p)</string>
     <string name="meta_file_size">Tamanho do arquivo (MB / GB)</string>
     <string name="meta_file_extension">Extensão do arquivo (MKV / MP4)</string>
     <string name="meta_new_tag_videos">Selo NOVO em vídeos recentes</string>
+    <string name="meta_last_tag_videos">Tag ÚLTIMO em Vídeos Recentes</string>
+    <string name="meta_subtitle_format_badge">Selo de Formato de Legenda (SRT / PGS)</string>
     <string name="theme_modal_title">Tema e vidro fumê</string>
     <string name="theme_section_mode">MODO DO TEMA</string>
     <string name="theme_section_palette">PALETA DE CORES</string>

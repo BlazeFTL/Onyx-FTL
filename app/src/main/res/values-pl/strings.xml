@@ -298,10 +298,13 @@
     <string name="sort_show_hidden_folders_desc">Uwzględnij foldery zaczynające się od kropki (.)</string>
     <string name="meta_folder_size">Rozmiar folderu</string>
     <string name="meta_new_tag_folders">Znacznik NEW dla nowych folderów</string>
+    <string name="meta_last_tag_folders">Ostatnia etykieta w Ostatnich folderach</string>
     <string name="meta_resolution_badge">Znacznik rozdzielczości (4K / 1080p)</string>
     <string name="meta_file_size">Rozmiar pliku (MB / GB)</string>
     <string name="meta_file_extension">Rozszerzenie pliku (MKV / MP4)</string>
     <string name="meta_new_tag_videos">Znacznik NEW dla nowych wideo</string>
+    <string name="meta_last_tag_videos">Ostatnia etykieta w Ostatnich wideo</string>
+    <string name="meta_subtitle_format_badge">Etykieta formatu napów (SRT / PGS)</string>
     <string name="theme_modal_title">Motyw i dymione szkło</string>
     <string name="theme_section_mode">TRYB MOTYWU</string>
     <string name="theme_section_palette">PALETA KOLORÓW</string>

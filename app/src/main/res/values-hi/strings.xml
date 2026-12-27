@@ -284,10 +284,13 @@
     <string name="sort_show_hidden_folders_desc">डॉट (.) से शुरू होने वाले फ़ोल्डर शामिल करें</string>
     <string name="meta_folder_size">फ़ोल्डर आकार</string>
     <string name="meta_new_tag_folders">हालिया फ़ोल्डरों पर नया टैग</string>
+    <string name="meta_last_tag_folders">हाल के फ़ोल्डर पर पिछला टैग</string>
     <string name="meta_resolution_badge">रिज़ॉल्यूशन बैज (4K / 1080p)</string>
     <string name="meta_file_size">फ़ाइल आकार (MB / GB)</string>
     <string name="meta_file_extension">फ़ाइल एक्सटेंशन (MKV / MP4)</string>
     <string name="meta_new_tag_videos">हालिया वीडियो पर नया टैग</string>
+    <string name="meta_last_tag_videos">हाल के वीडियो पर पिछला टैग</string>
+    <string name="meta_subtitle_format_badge">उपशीर्षक प्रारूप बैज (SRT / PGS)</string>
     <string name="theme_modal_title">ऐप थीम और स्मोक्ड ग्लास</string>
     <string name="theme_section_mode">ऐप थीम मोड</string>
     <string name="theme_section_palette">रंग पैलेट</string>

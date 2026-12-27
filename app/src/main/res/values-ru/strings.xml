@@ -298,10 +298,13 @@
     <string name="sort_show_hidden_folders_desc">Включать папки, начинающиеся с точки (.)</string>
     <string name="meta_folder_size">Размер папки</string>
     <string name="meta_new_tag_folders">Метка НОВ на новых папках</string>
+    <string name="meta_last_tag_folders">Тег «Последние» для недавних папок</string>
     <string name="meta_resolution_badge">Значок разрешения (4K / 1080p)</string>
     <string name="meta_file_size">Размер файла (МБ / ГБ)</string>
     <string name="meta_file_extension">Расширение файла (MKV / MP4)</string>
     <string name="meta_new_tag_videos">Метка НОВ на новых видео</string>
+    <string name="meta_last_tag_videos">Тег «Последние» для недавних видео</string>
+    <string name="meta_subtitle_format_badge">Значок формата субтитров (SRT / PGS)</string>
     <string name="theme_modal_title">Тема и дымчатое стекло</string>
     <string name="theme_section_mode">РЕЖИМ ТЕМЫ</string>
     <string name="theme_section_palette">ЦВЕТОВАЯ ПАЛИТРА</string>

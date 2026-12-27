@@ -284,10 +284,13 @@
     <string name="sort_show_hidden_folders_desc">Incluir carpetas que empiezan por un punto (.)</string>
     <string name="meta_folder_size">Tamaño de carpeta</string>
     <string name="meta_new_tag_folders">Etiqueta NUEVO en carpetas recientes</string>
+    <string name="meta_last_tag_folders">Última etiqueta en carpetas recientes</string>
     <string name="meta_resolution_badge">Etiqueta de resolución (4K / 1080p)</string>
     <string name="meta_file_size">Tamaño de archivo (MB / GB)</string>
     <string name="meta_file_extension">Extensión de archivo (MKV / MP4)</string>
     <string name="meta_new_tag_videos">Etiqueta NUEVO en videos recientes</string>
+    <string name="meta_last_tag_videos">Última etiqueta en vídeos recientes</string>
+    <string name="meta_subtitle_format_badge">Insignia de formato de subtítulos (SRT / PGS)</string>
     <string name="theme_modal_title">Tema y cristal ahumado</string>
     <string name="theme_section_mode">MODO DE TEMA</string>
     <string name="theme_section_palette">PALETA DE COLOR</string>

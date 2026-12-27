@@ -277,10 +277,13 @@
     <string name="sort_show_hidden_folders_desc">Gồm cả thư mục bắt đầu bằng dấu chấm (.)</string>
     <string name="meta_folder_size">Dung lượng thư mục</string>
     <string name="meta_new_tag_folders">Nhãn MỚI trên thư mục mới</string>
+    <string name="meta_last_tag_folders">Thẻ GẦN NHẤT trên Thư mục Gần đây</string>
     <string name="meta_resolution_badge">Nhãn độ phân giải (4K / 1080p)</string>
     <string name="meta_file_size">Kích thước tệp (MB / GB)</string>
     <string name="meta_file_extension">Định dạng tệp (MKV / MP4)</string>
     <string name="meta_new_tag_videos">Nhãn MỚI trên video mới</string>
+    <string name="meta_last_tag_videos">Thẻ GẦN NHẤT trên Video Gần đây</string>
+    <string name="meta_subtitle_format_badge">Huy hiệu định dạng phụ đề (SRT / PGS)</string>
     <string name="theme_modal_title">Chủ đề &amp; Kính mờ</string>
     <string name="theme_section_mode">CHẾ ĐỘ GIAO DIỆN</string>
     <string name="theme_section_palette">BẢNG MÀU</string>

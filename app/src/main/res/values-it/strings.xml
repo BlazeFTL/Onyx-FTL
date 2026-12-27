@@ -284,10 +284,13 @@
     <string name="sort_show_hidden_folders_desc">Includi cartelle che iniziano con un punto (.)</string>
     <string name="meta_folder_size">Dimensione cartella</string>
     <string name="meta_new_tag_folders">Tag NUOVO sulle cartelle recenti</string>
+    <string name="meta_last_tag_folders">ULTIMO tag su cartelle recenti</string>
     <string name="meta_resolution_badge">Badge risoluzione (4K / 1080p)</string>
     <string name="meta_file_size">Dimensione file (MB / GB)</string>
     <string name="meta_file_extension">Estensione file (MKV / MP4)</string>
     <string name="meta_new_tag_videos">Tag NUOVO sui video recenti</string>
+    <string name="meta_last_tag_videos">ULTIMO tag su video recenti</string>
+    <string name="meta_subtitle_format_badge">Badge formato sottotitoli (SRT / PGS)</string>
     <string name="theme_modal_title">Tema app e vetro fumé</string>
     <string name="theme_section_mode">MODALITÀ TEMA</string>
     <string name="theme_section_palette">TAVOLOZZA COLORI</string>

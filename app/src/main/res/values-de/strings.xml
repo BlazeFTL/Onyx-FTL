@@ -284,10 +284,13 @@
     <string name="sort_show_hidden_folders_desc">Ordner mit Punkt (.) einbeziehen</string>
     <string name="meta_folder_size">Ordnergröße</string>
     <string name="meta_new_tag_folders">NEU-Badge auf neuen Ordnern</string>
+    <string name="meta_last_tag_folders">LETZTES Tag für kürzliche Ordner</string>
     <string name="meta_resolution_badge">Auflösungs-Badge (4K / 1080p)</string>
     <string name="meta_file_size">Dateigröße (MB / GB)</string>
     <string name="meta_file_extension">Dateiendung (MKV / MP4)</string>
     <string name="meta_new_tag_videos">NEU-Badge auf neuen Videos</string>
+    <string name="meta_last_tag_videos">LETZTES Tag für kürzliche Videos</string>
+    <string name="meta_subtitle_format_badge">Untertitelformat-Badge (SRT / PGS)</string>
     <string name="theme_modal_title">App-Design &amp; Rauchglas</string>
     <string name="theme_section_mode">DESIGNMODUS</string>
     <string name="theme_section_palette">FARBPALETTE</string>

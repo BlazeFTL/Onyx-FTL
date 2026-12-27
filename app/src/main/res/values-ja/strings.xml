@@ -277,10 +277,13 @@
     <string name="sort_show_hidden_folders_desc">ドット (.) で始まるフォルダを含める</string>
     <string name="meta_folder_size">フォルダサイズ</string>
     <string name="meta_new_tag_folders">新着フォルダに NEW タグ</string>
+    <string name="meta_last_tag_folders">最近のフォルダの最後のタグ</string>
     <string name="meta_resolution_badge">解像度バッジ (4K / 1080p)</string>
     <string name="meta_file_size">ファイルサイズ (MB / GB)</string>
     <string name="meta_file_extension">拡張子 (MKV / MP4)</string>
     <string name="meta_new_tag_videos">新着動画に NEW タグ</string>
+    <string name="meta_last_tag_videos">最近の動画の最後のタグ</string>
+    <string name="meta_subtitle_format_badge">字幕フォーマットバッジ (SRT / PGS)</string>
     <string name="theme_modal_title">アプリテーマとスモークガラス</string>
     <string name="theme_section_mode">テーマモード</string>
     <string name="theme_section_palette">カラーパレット</string>

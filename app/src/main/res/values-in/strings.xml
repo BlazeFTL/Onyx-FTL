@@ -277,10 +277,13 @@
     <string name="sort_show_hidden_folders_desc">Sertakan folder yang diawali titik (.)</string>
     <string name="meta_folder_size">Ukuran Folder</string>
     <string name="meta_new_tag_folders">Tag BARU pada Folder Terbaru</string>
+    <string name="meta_last_tag_folders">Tag TERAKHIR pada Folder Terbaru</string>
     <string name="meta_resolution_badge">Lencana Resolusi (4K / 1080p)</string>
     <string name="meta_file_size">Ukuran File (MB / GB)</string>
     <string name="meta_file_extension">Ekstensi File (MKV / MP4)</string>
     <string name="meta_new_tag_videos">Tag BARU pada Video Terbaru</string>
+    <string name="meta_last_tag_videos">Tag TERAKHIR pada Video Terbaru</string>
+    <string name="meta_subtitle_format_badge">Lencana Format Subtitle (SRT / PGS)</string>
     <string name="theme_modal_title">Tema Aplikasi &amp; Kaca Gelap</string>
     <string name="theme_section_mode">MODE TEMA</string>
     <string name="theme_section_palette">PALET WARNA</string>
