@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -15,10 +16,10 @@ import androidx.core.content.ContextCompat
 import com.example.model.AppIconStyle
 
 /**
- * Manages immediate system-wide app icon switching across:
- * 1. Home screen / launcher direct `OnyxMainActivity` subclass `<activity>` entries
- * 2. Android 12+ `SplashScreen.setSplashScreenTheme(...)`
- * 3. Recent Apps (`ActivityManager.TaskDescription`)
+ * Manages smooth deferred app icon switching across:
+ * 1. In-app previews & Recent Apps (`ActivityManager.TaskDescription`) — updated immediately
+ * 2. Home screen / launcher direct `OnyxMainActivity` subclass `<activity>` entries — swapped in `onStop()` with `DONT_KILL_APP`
+ * 3. Android 12+ `SplashScreen.setSplashScreenTheme(Resources.ID_NULL)` — clears any stale package-wide override so each direct subclass uses its native Day/Night manifest theme
  *
  * Always enables the target subclass FIRST and verifies before disabling the other 5 subclasses
  * so the app can never be left without a visible launcher entry.
@@ -30,10 +31,10 @@ object AppIconManager {
         return Intent().setComponent(ComponentName(context.packageName, activeClassName))
     }
 
-    fun syncSystemSplashTheme(activity: Activity, style: AppIconStyle) {
+    fun clearSystemSplashThemeOverride(activity: Activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             runCatching {
-                activity.splashScreen.setSplashScreenTheme(style.launchThemeRes)
+                activity.splashScreen.setSplashScreenTheme(Resources.ID_NULL)
             }
         }
     }
@@ -138,114 +139,74 @@ object AppIconManager {
         }.getOrDefault(false)
     }
 
-    fun applyIconImmediately(
-        context: Context,
-        desired: AppIconStyle,
-        finishTaskAfterSwap: Boolean = true
-    ): Boolean {
-        val appContext = context.applicationContext
-        val activity = findActivity(context)
-        val pm = appContext.packageManager
-        val pkg = appContext.packageName
+    /**
+     * Silently applies any pending launcher icon selection once the user backgrounds Onyx (`onStop`).
+     * Always enables the desired subclass FIRST, verifies it is enabled, and disables the other 5
+     * subclasses exclusively with `PackageManager.DONT_KILL_APP`.
+     */
+    fun applyPendingIconOnBackground(context: Context): Boolean {
+        return runCatching {
+            val appContext = context.applicationContext
+            val pm = appContext.packageManager
+            val pkg = appContext.packageName
+            val desired = com.example.data.NocturnePrefs.getSelectedAppIconSync(appContext)
 
-        // 1. Persist synchronously before touching components or task state
-        com.example.data.NocturnePrefs.setSelectedAppIconSync(appContext, desired)
-
-        // 2. Immediately sync Android 12+ system splash theme and Recent Apps TaskDescription
-        if (activity != null && !activity.isFinishing && !activity.isDestroyed) {
-            syncSystemSplashTheme(activity, desired)
-            updateTaskDescription(activity, desired)
-        }
-
-        // 3. Enable target subclass FIRST and verify before disabling the other 5 subclasses
-        val targetComponent = ComponentName(pkg, desired.aliasClassName)
-        val previousTargetState = runCatching {
-            pm.getComponentEnabledSetting(targetComponent)
-        }.getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
-        var anyAliasChanged = previousTargetState != PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-
-        if (previousTargetState != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
-            val enableResult = runCatching {
-                pm.setComponentEnabledSetting(
-                    targetComponent,
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP
-                )
-            }
-            if (enableResult.isFailure) {
-                return false
-            }
-        }
-
-        val verifiedEnabled = runCatching {
-            pm.getComponentEnabledSetting(targetComponent) ==
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        }.getOrDefault(false)
-        if (!verifiedEnabled) {
-            return false
-        }
-
-        // 4. Collect the other 5 subclass components that are not already DISABLED.
-        val otherComponentsToDisable = AppIconStyle.entries
-            .filter { it != desired }
-            .mapNotNull { style ->
-                val component = ComponentName(pkg, style.aliasClassName)
+            val enabledStyles = AppIconStyle.entries.filter { style ->
                 val state = runCatching {
-                    pm.getComponentEnabledSetting(component)
+                    pm.getComponentEnabledSetting(ComponentName(pkg, style.aliasClassName))
                 }.getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
-                if (state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED) component else null
+                isEffectivelyEnabled(style, state)
             }
-        if (otherComponentsToDisable.isNotEmpty()) {
-            anyAliasChanged = true
-        }
-
-        // 5. Order so the currently running activity component is disabled very last.
-        val runningClassName = activity?.javaClass?.name
-        val orderedToDisable = if (runningClassName != null) {
-            val nonRunning = otherComponentsToDisable.filter { it.className != runningClassName }
-            val running = otherComponentsToDisable.filter { it.className == runningClassName }
-            nonRunning + running
-        } else {
-            otherComponentsToDisable
-        }
-        val finalToDisable = orderedToDisable.lastOrNull()
-        val disableBeforeFinish = if (orderedToDisable.size > 1) orderedToDisable.dropLast(1) else emptyList()
-
-        disableBeforeFinish.forEach { component ->
-            runCatching {
-                pm.setComponentEnabledSetting(
-                    component,
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                    PackageManager.DONT_KILL_APP
-                )
+            if (enabledStyles.size == 1 && enabledStyles.first() == desired) {
+                return@runCatching false
             }
-        }
 
-        // 6. Finish and remove the old task FIRST, then disable the final old component with flags = 0
-        //    so Android terminates the stale process cleanly and broadcasts a full launcher/SystemUI update.
-        if (anyAliasChanged && finishTaskAfterSwap && activity != null && !activity.isFinishing && !activity.isDestroyed) {
-            runCatching {
-                activity.finishAndRemoveTask()
-            }
-            if (finalToDisable != null) {
-                runCatching {
+            // 1. Enable desired subclass FIRST and verify before disabling the other 5 subclasses.
+            val targetComponent = ComponentName(pkg, desired.aliasClassName)
+            val previousTargetState = runCatching {
+                pm.getComponentEnabledSetting(targetComponent)
+            }.getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+            if (previousTargetState != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+                val enableResult = runCatching {
                     pm.setComponentEnabledSetting(
-                        finalToDisable,
-                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                        0
+                        targetComponent,
+                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                        PackageManager.DONT_KILL_APP
                     )
                 }
+                if (enableResult.isFailure) {
+                    return@runCatching false
+                }
             }
-        } else if (finalToDisable != null) {
-            runCatching {
-                pm.setComponentEnabledSetting(
-                    finalToDisable,
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                    PackageManager.DONT_KILL_APP
-                )
+
+            val verifiedEnabled = runCatching {
+                pm.getComponentEnabledSetting(targetComponent) ==
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            }.getOrDefault(false)
+            if (!verifiedEnabled) {
+                return@runCatching false
             }
-        }
-        return anyAliasChanged
+
+            // 2. Disable all other 5 subclass components using DONT_KILL_APP only.
+            AppIconStyle.entries.forEach { style ->
+                if (style != desired) {
+                    val component = ComponentName(pkg, style.aliasClassName)
+                    val state = runCatching {
+                        pm.getComponentEnabledSetting(component)
+                    }.getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+                    if (state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+                        runCatching {
+                            pm.setComponentEnabledSetting(
+                                component,
+                                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                                PackageManager.DONT_KILL_APP
+                            )
+                        }
+                    }
+                }
+            }
+            true
+        }.getOrDefault(false)
     }
 
     fun updateTaskDescription(activity: Activity, style: AppIconStyle) {

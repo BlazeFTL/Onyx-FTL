@@ -2172,11 +2172,12 @@ internal fun UiAndThemesSettingsSubScreen(
                     accentColor = accentColor,
                     onSelectIcon = { iconStyle ->
                         onUpdate { it.copy(selectedAppIcon = iconStyle) }
-                        com.example.AppIconManager.applyIconImmediately(
-                            context = iconContext,
-                            desired = iconStyle,
-                            finishTaskAfterSwap = true
-                        )
+                        com.example.data.NocturnePrefs.setSelectedAppIconSync(iconContext, iconStyle)
+                        com.example.AppIconManager.findActivity(iconContext)?.let { act ->
+                            if (!act.isFinishing && !act.isDestroyed) {
+                                com.example.AppIconManager.updateTaskDescription(act, iconStyle)
+                            }
+                        }
                     }
                 )
             }

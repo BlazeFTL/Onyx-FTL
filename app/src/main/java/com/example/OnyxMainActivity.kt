@@ -565,7 +565,7 @@ open class OnyxMainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AppIconManager.ensureValidLauncherState(this)
         val initialSelectedIcon = AppIconManager.getCurrentlyEnabledIcon(applicationContext)
-        AppIconManager.syncSystemSplashTheme(this, initialSelectedIcon)
+        AppIconManager.clearSystemSplashThemeOverride(this)
         AppIconManager.updateTaskDescription(this, initialSelectedIcon)
         OnyxPlayerCoordinator.registerMainActivity(this)
         viewModel.onRequestPreOrientation = { targetOrientation ->
@@ -1028,6 +1028,9 @@ open class OnyxMainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        if (!isChangingConfigurations) {
+            AppIconManager.applyPendingIconOnBackground(applicationContext)
+        }
         super.onStop()
     }
 
