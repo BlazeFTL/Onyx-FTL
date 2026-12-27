@@ -17,8 +17,8 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaController
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionToken
+import com.example.AppIconManager
 import com.example.ExternalPlayerActivity
-import com.example.OnyxMainActivity
 import com.example.OnyxMediaPlaybackService
 import com.google.common.util.concurrent.ListenableFuture
 import java.lang.ref.WeakReference
@@ -308,12 +308,11 @@ object OnyxMediaSessionBridge {
     }
 
     private fun buildOpenPlayerPendingIntent(appContext: Context): PendingIntent {
-        val targetClass = if (isExternalPlayerSession) {
-            ExternalPlayerActivity::class.java
+        val intent = (if (isExternalPlayerSession) {
+            Intent(appContext, ExternalPlayerActivity::class.java)
         } else {
-            OnyxMainActivity::class.java
-        }
-        val intent = Intent(appContext, targetClass).apply {
+            AppIconManager.createMainActivityIntent(appContext)
+        }).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(OnyxMediaPlaybackService.EXTRA_OPEN_ACTIVE_PLAYER, true)
         }

@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -209,7 +210,7 @@ internal fun resolveExternalIntentMeta(context: Context, uri: Uri): Pair<String,
     return (displayName ?: fallbackName) to sizeBytes
 }
 
-class OnyxMainActivity : ComponentActivity() {
+open class OnyxMainActivity : ComponentActivity() {
     private val viewModel: NocturneViewModel by viewModels()
     private val _deviceRefreshRateHz = MutableStateFlow(60f)
     val deviceRefreshRateHz: StateFlow<Float> = _deviceRefreshRateHz.asStateFlow()
@@ -477,7 +478,7 @@ class OnyxMainActivity : ComponentActivity() {
                 }
             }
         }
-        window.setBackgroundDrawableResource(android.R.color.black)
+        window.setBackgroundDrawable(ColorDrawable(ContextCompat.getColor(this, R.color.onyx_splash_bg)))
 
         // Guard against Android spawning a duplicate launcher OnyxMainActivity on top of an existing task
         // when the user switches away (e.g., to YouTube) and taps the Onyx launcher icon from Home.
@@ -564,6 +565,7 @@ class OnyxMainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AppIconManager.ensureValidLauncherState(this)
         val initialSelectedIcon = AppIconManager.getCurrentlyEnabledIcon(applicationContext)
+        AppIconManager.syncSystemSplashTheme(this, initialSelectedIcon)
         AppIconManager.updateTaskDescription(this, initialSelectedIcon)
         OnyxPlayerCoordinator.registerMainActivity(this)
         viewModel.onRequestPreOrientation = { targetOrientation ->

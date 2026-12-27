@@ -3,6 +3,7 @@ package com.example.model
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.annotation.StyleRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.res.pluralStringResource
@@ -1351,6 +1352,7 @@ enum class AppIconStyle(
     val defaultLabel: String,
     @StringRes val labelRes: Int,
     val aliasClassName: String,
+    @StyleRes val launchThemeRes: Int,
     val backgroundDrawableRes: Int,
     val foregroundDrawableRes: Int,
     val fullPreviewDrawableRes: Int?,
@@ -1361,6 +1363,7 @@ enum class AppIconStyle(
         defaultLabel = "Pure Onyx",
         labelRes = R.string.app_icon_pure_onyx_name,
         aliasClassName = "com.example.MainActivity",
+        launchThemeRes = R.style.Theme_OnyxLaunch_PureOnyx,
         backgroundDrawableRes = R.drawable.ic_launcher_pure_onyx_bg,
         foregroundDrawableRes = R.drawable.ic_launcher_foreground,
         fullPreviewDrawableRes = null,
@@ -1371,6 +1374,7 @@ enum class AppIconStyle(
         defaultLabel = "Aureole",
         labelRes = R.string.app_icon_aureole_name,
         aliasClassName = "com.example.MainActivityAliasAureole",
+        launchThemeRes = R.style.Theme_OnyxLaunch_Aureole,
         backgroundDrawableRes = R.color.ic_launcher_bg_aureole,
         foregroundDrawableRes = R.drawable.ic_launcher_aureole_adaptive_fg,
         fullPreviewDrawableRes = R.drawable.ic_launcher_aureole_full,
@@ -1381,6 +1385,7 @@ enum class AppIconStyle(
         defaultLabel = "Expressive Mint",
         labelRes = R.string.app_icon_expressive_mint_name,
         aliasClassName = "com.example.MainActivityAliasExpressiveMint",
+        launchThemeRes = R.style.Theme_OnyxLaunch_ExpressiveMint,
         backgroundDrawableRes = R.color.ic_launcher_bg_expressive_mint,
         foregroundDrawableRes = R.drawable.ic_launcher_expressive_mint_adaptive_fg,
         fullPreviewDrawableRes = R.drawable.ic_launcher_expressive_mint_full,
@@ -1391,6 +1396,7 @@ enum class AppIconStyle(
         defaultLabel = "Expressive Plum",
         labelRes = R.string.app_icon_expressive_plum_name,
         aliasClassName = "com.example.MainActivityAliasExpressivePlum",
+        launchThemeRes = R.style.Theme_OnyxLaunch_ExpressivePlum,
         backgroundDrawableRes = R.color.ic_launcher_bg_expressive_plum,
         foregroundDrawableRes = R.drawable.ic_launcher_expressive_plum_adaptive_fg,
         fullPreviewDrawableRes = R.drawable.ic_launcher_expressive_plum_full,
@@ -1401,6 +1407,7 @@ enum class AppIconStyle(
         defaultLabel = "Warm Ceramic",
         labelRes = R.string.app_icon_warm_ceramic_name,
         aliasClassName = "com.example.MainActivityAliasWarmCeramic",
+        launchThemeRes = R.style.Theme_OnyxLaunch_WarmCeramic,
         backgroundDrawableRes = R.color.ic_launcher_bg_warm_ceramic,
         foregroundDrawableRes = R.drawable.ic_launcher_warm_ceramic_adaptive_fg,
         fullPreviewDrawableRes = R.drawable.ic_launcher_warm_ceramic_full,
@@ -1411,6 +1418,7 @@ enum class AppIconStyle(
         defaultLabel = "Studio Hardware",
         labelRes = R.string.app_icon_studio_hardware_name,
         aliasClassName = "com.example.MainActivityAliasStudioHardware",
+        launchThemeRes = R.style.Theme_OnyxLaunch_StudioHardware,
         backgroundDrawableRes = R.color.ic_launcher_bg_studio_hardware,
         foregroundDrawableRes = R.drawable.ic_launcher_studio_hardware_adaptive_fg,
         fullPreviewDrawableRes = R.drawable.ic_launcher_studio_hardware_full,

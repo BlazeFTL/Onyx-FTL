@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import com.example.AppIconManager
 import com.example.OnyxMainActivity
 import java.lang.ref.WeakReference
 
@@ -103,7 +104,7 @@ object OnyxPipSessionHolder {
             } catch (_: Exception) {
             }
             try {
-                val reopenIntent = Intent(appContext, OnyxMainActivity::class.java).apply {
+                val reopenIntent = AppIconManager.createMainActivityIntent(appContext).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_SINGLE_TOP or
                         Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
@@ -129,7 +130,7 @@ object OnyxPipSessionHolder {
             } catch (_: Exception) {
             }
             try {
-                val reopenIntent = Intent(appContext, OnyxMainActivity::class.java).apply {
+                val reopenIntent = AppIconManager.createMainActivityIntent(appContext).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_SINGLE_TOP or
                         Intent.FLAG_ACTIVITY_REORDER_TO_FRONT

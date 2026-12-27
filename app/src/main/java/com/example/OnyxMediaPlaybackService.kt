@@ -95,12 +95,11 @@ class OnyxMediaPlaybackService : MediaSessionService() {
     }
 
     private fun buildOpenPlayerPendingIntent(): PendingIntent {
-        val targetClass = if (OnyxMediaSessionBridge.isExternalPlayerSession) {
-            ExternalPlayerActivity::class.java
+        val intent = (if (OnyxMediaSessionBridge.isExternalPlayerSession) {
+            Intent(this, ExternalPlayerActivity::class.java)
         } else {
-            OnyxMainActivity::class.java
-        }
-        val intent = Intent(this, targetClass).apply {
+            AppIconManager.createMainActivityIntent(this)
+        }).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(EXTRA_OPEN_ACTIVE_PLAYER, true)
         }

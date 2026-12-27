@@ -7,15 +7,17 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:enforceStatusBarContrast">false</item>
         <item name="android:enforceNavigationBarContrast">false</item>
-        <item name="android:windowDisablePreview">true</item>
         <item name="android:windowSplashScreenBackground">#000000</item>
     </style>
 
-    <style name="Theme.OnyxLaunch.Base" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#000000</item>
-        <item name="android:windowAnimationStyle">@null</item>
-        <item name="android:windowDisablePreview">true</item>
-        <item name="android:windowSplashScreenBackground">#000000</item>
+    <style name="Theme.OnyxLaunch.Base" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/onyx_splash_bg</item>
+        <item name="android:colorBackground">@color/onyx_splash_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowSplashScreenBackground">@color/onyx_splash_bg</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
     </style>
 

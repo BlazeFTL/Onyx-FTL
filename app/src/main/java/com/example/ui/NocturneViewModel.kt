@@ -4145,11 +4145,7 @@ class NocturneViewModel @JvmOverloads constructor(
         OnyxMediaSessionBridge.ensureServiceConnected(appContext)
         playerEngine.triggerSmoothSwitchAudioFade()
 
-        val targetActivityClass = if (_isExternalIntentSession.value || isExternalPlayerOnly) {
-            com.example.ExternalPlayerActivity::class.java
-        } else {
-            com.example.OnyxMainActivity::class.java
-        }
+        val useExternalTarget = _isExternalIntentSession.value || isExternalPlayerOnly
 
         val shown = com.example.player.OnyxFloatingPopupManager.show(
             context = appContext,
@@ -4162,7 +4158,11 @@ class NocturneViewModel @JvmOverloads constructor(
                 override fun onExpandToFullscreen() {
                     dismissCustomResizablePopup(restoreToFullscreen = true, pauseIfConfigured = false)
                     try {
-                        val reopenIntent = android.content.Intent(appContext, targetActivityClass).apply {
+                        val reopenIntent = (if (useExternalTarget) {
+                            android.content.Intent(appContext, com.example.ExternalPlayerActivity::class.java)
+                        } else {
+                            com.example.AppIconManager.createMainActivityIntent(appContext)
+                        }).apply {
                             flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
                                 android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or
                                 android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
