@@ -3048,5 +3048,13 @@ class NocturnePrefs(context: Context) {
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .getBoolean(KEY_SHOW_STARTUP_ANIMATION_FAST, true)
         }
+
+        fun setSelectedAppIconSync(context: Context, style: com.example.model.AppIconStyle) {
+            context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString("selected_app_icon", style.name)
+                .commit()
+        }
     }
 }

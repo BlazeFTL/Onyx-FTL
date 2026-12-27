@@ -578,25 +578,27 @@ class MainActivity : ComponentActivity() {
                             splashScreenView.remove()
                             removedImmediately = true
                         } else {
-                            val iconView = splashScreenView.iconView
-                            if (iconView != null && iconView.width > 0 && iconView.height > 0) {
-                                val loc = IntArray(2)
-                                iconView.getLocationInWindow(loc)
-                                val iconW = iconView.width
-                                val iconH = iconView.height
-                                val androidBitmap = try {
-                                    iconView.drawToBitmap()
-                                } catch (_: Throwable) {
-                                    null
-                                }
-                                if (androidBitmap != null) {
-                                    capturedSplashMetrics = measureVisibleSquircleBounds(
-                                        bitmap = androidBitmap,
-                                        windowLeftPx = loc[0],
-                                        windowTopPx = loc[1],
-                                        iconWidthPx = iconW,
-                                        iconHeightPx = iconH
-                                    )
+                            if (viewModel.globalSettings.value.selectedAppIcon == com.example.model.AppIconStyle.PURE_ONYX) {
+                                val iconView = splashScreenView.iconView
+                                if (iconView != null && iconView.width > 0 && iconView.height > 0) {
+                                    val loc = IntArray(2)
+                                    iconView.getLocationInWindow(loc)
+                                    val iconW = iconView.width
+                                    val iconH = iconView.height
+                                    val androidBitmap = try {
+                                        iconView.drawToBitmap()
+                                    } catch (_: Throwable) {
+                                        null
+                                    }
+                                    if (androidBitmap != null) {
+                                        capturedSplashMetrics = measureVisibleSquircleBounds(
+                                            bitmap = androidBitmap,
+                                            windowLeftPx = loc[0],
+                                            windowTopPx = loc[1],
+                                            iconWidthPx = iconW,
+                                            iconHeightPx = iconH
+                                        )
+                                    }
                                 }
                             }
                             // Hold SplashScreenView until OnyxKineticSplashOverlay commits its first 2 frames underneath
@@ -643,6 +645,7 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         super.onCreate(savedInstanceState)
+        AppIconManager.updateTaskDescription(this, viewModel.globalSettings.value.selectedAppIcon)
         OnyxPlayerCoordinator.registerMainActivity(this)
         viewModel.onRequestPreOrientation = { targetOrientation ->
             com.example.player.applyActivityOrientationIfNeeded(this, targetOrientation)
@@ -743,6 +746,10 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(isSplashFinished) {
                 viewModel.setSplashVisible(!isSplashFinished)
+            }
+
+            LaunchedEffect(globalSettings.selectedAppIcon) {
+                AppIconManager.updateTaskDescription(this@MainActivity, globalSettings.selectedAppIcon)
             }
 
             LaunchedEffect(isPlayerOpen) {
@@ -970,6 +977,7 @@ class MainActivity : ComponentActivity() {
                     // Zero-Flash 1:1 Handoff 1.35x Startup Animation — NEVER rendered on bypass or over active player
                     if (!bypassSplashAnimation && !isSplashFinished && !isPlayerOpen) {
                         OnyxKineticSplashOverlay(
+                            selectedAppIcon = globalSettings.selectedAppIcon,
                             capturedMetrics = capturedSplashMetrics,
                             isReadyToAnimate = hasSystemSplashHandedOff,
                             onReadyToRemoveSystemSplash = {
@@ -1124,8 +1132,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        val desiredIcon = viewModel.globalSettings.value.selectedAppIcon
-        AppIconManager.applyIconIfNeeded(applicationContext, desiredIcon)
     }
 
     override fun onDestroy() {

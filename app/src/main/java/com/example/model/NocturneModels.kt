@@ -1352,49 +1352,70 @@ enum class AppIconStyle(
     @StringRes val labelRes: Int,
     val aliasClassName: String,
     val backgroundDrawableRes: Int,
-    val foregroundDrawableRes: Int
+    val foregroundDrawableRes: Int,
+    val fullPreviewDrawableRes: Int?,
+    val splashBgArgb: Int,
+    val isLightSurface: Boolean
 ) {
     PURE_ONYX(
         defaultLabel = "Pure Onyx",
         labelRes = R.string.app_icon_pure_onyx_name,
         aliasClassName = "com.example.MainActivityAliasPureOnyx",
         backgroundDrawableRes = R.drawable.ic_launcher_pure_onyx_bg,
-        foregroundDrawableRes = R.drawable.ic_launcher_foreground
-    ),
-    MATERIAL_EXPRESSIVE(
-        defaultLabel = "Material Expressive",
-        labelRes = R.string.app_icon_material_expressive_name,
-        aliasClassName = "com.example.MainActivityAliasMaterialExpressive",
-        backgroundDrawableRes = R.drawable.ic_launcher_m3e_bg,
-        foregroundDrawableRes = R.drawable.ic_launcher_m3e_fg
-    ),
-    PURE_GLASS(
-        defaultLabel = "Pure Glass",
-        labelRes = R.string.app_icon_pure_glass_name,
-        aliasClassName = "com.example.MainActivityAliasPureGlass",
-        backgroundDrawableRes = R.drawable.ic_launcher_pure_glass_bg,
-        foregroundDrawableRes = R.drawable.ic_launcher_pure_glass_fg
-    ),
-    OBSIDIAN_WIREFRAME(
-        defaultLabel = "Obsidian Wireframe",
-        labelRes = R.string.app_icon_obsidian_wireframe_name,
-        aliasClassName = "com.example.MainActivityAliasObsidianWireframe",
-        backgroundDrawableRes = R.drawable.ic_launcher_wireframe_bg,
-        foregroundDrawableRes = R.drawable.ic_launcher_wireframe_fg
-    ),
-    TUNGSTEN_NOIR(
-        defaultLabel = "Tungsten Noir",
-        labelRes = R.string.app_icon_tungsten_noir_name,
-        aliasClassName = "com.example.MainActivityAliasTungstenNoir",
-        backgroundDrawableRes = R.drawable.ic_launcher_tungsten_noir_bg,
-        foregroundDrawableRes = R.drawable.ic_launcher_tungsten_noir_fg
+        foregroundDrawableRes = R.drawable.ic_launcher_foreground,
+        fullPreviewDrawableRes = null,
+        splashBgArgb = 0xFF000000.toInt(),
+        isLightSurface = false
     ),
     AUREOLE(
         defaultLabel = "Aureole",
         labelRes = R.string.app_icon_aureole_name,
         aliasClassName = "com.example.MainActivityAliasAureole",
-        backgroundDrawableRes = R.drawable.ic_launcher_aureole_bg,
-        foregroundDrawableRes = R.drawable.ic_launcher_aureole_fg
+        backgroundDrawableRes = R.color.ic_launcher_bg_aureole,
+        foregroundDrawableRes = R.drawable.ic_launcher_aureole_adaptive_fg,
+        fullPreviewDrawableRes = R.drawable.ic_launcher_aureole_full,
+        splashBgArgb = 0xFFF8F2E4.toInt(),
+        isLightSurface = true
+    ),
+    EXPRESSIVE_MINT(
+        defaultLabel = "Expressive Mint",
+        labelRes = R.string.app_icon_expressive_mint_name,
+        aliasClassName = "com.example.MainActivityAliasExpressiveMint",
+        backgroundDrawableRes = R.color.ic_launcher_bg_expressive_mint,
+        foregroundDrawableRes = R.drawable.ic_launcher_expressive_mint_adaptive_fg,
+        fullPreviewDrawableRes = R.drawable.ic_launcher_expressive_mint_full,
+        splashBgArgb = 0xFFC0D6FB.toInt(),
+        isLightSurface = true
+    ),
+    EXPRESSIVE_PLUM(
+        defaultLabel = "Expressive Plum",
+        labelRes = R.string.app_icon_expressive_plum_name,
+        aliasClassName = "com.example.MainActivityAliasExpressivePlum",
+        backgroundDrawableRes = R.color.ic_launcher_bg_expressive_plum,
+        foregroundDrawableRes = R.drawable.ic_launcher_expressive_plum_adaptive_fg,
+        fullPreviewDrawableRes = R.drawable.ic_launcher_expressive_plum_full,
+        splashBgArgb = 0xFFEED9E6.toInt(),
+        isLightSurface = true
+    ),
+    WARM_CERAMIC(
+        defaultLabel = "Warm Ceramic",
+        labelRes = R.string.app_icon_warm_ceramic_name,
+        aliasClassName = "com.example.MainActivityAliasWarmCeramic",
+        backgroundDrawableRes = R.color.ic_launcher_bg_warm_ceramic,
+        foregroundDrawableRes = R.drawable.ic_launcher_warm_ceramic_adaptive_fg,
+        fullPreviewDrawableRes = R.drawable.ic_launcher_warm_ceramic_full,
+        splashBgArgb = 0xFFF5EFE1.toInt(),
+        isLightSurface = true
+    ),
+    STUDIO_HARDWARE(
+        defaultLabel = "Studio Hardware",
+        labelRes = R.string.app_icon_studio_hardware_name,
+        aliasClassName = "com.example.MainActivityAliasStudioHardware",
+        backgroundDrawableRes = R.color.ic_launcher_bg_studio_hardware,
+        foregroundDrawableRes = R.drawable.ic_launcher_studio_hardware_adaptive_fg,
+        fullPreviewDrawableRes = R.drawable.ic_launcher_studio_hardware_full,
+        splashBgArgb = 0xFFDDE1E8.toInt(),
+        isLightSurface = true
     );
 
     @Composable fun localizedLabel(): String = stringResource(labelRes)

@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,12 +34,19 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.model.AppIconStyle
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -94,6 +102,7 @@ data class CapturedSplashIconMetrics(
  */
 @Composable
 fun OnyxKineticSplashOverlay(
+    selectedAppIcon: AppIconStyle = AppIconStyle.PURE_ONYX,
     capturedMetrics: CapturedSplashIconMetrics? = null,
     isReadyToAnimate: Boolean = true,
     onReadyToRemoveSystemSplash: () -> Unit = {},
@@ -101,6 +110,7 @@ fun OnyxKineticSplashOverlay(
     onSplashFinished: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val isPureOnyxIcon = selectedAppIcon == AppIconStyle.PURE_ONYX || selectedAppIcon.fullPreviewDrawableRes == null
     val fallbackPainter: Painter = painterResource(id = R.drawable.ic_launcher_foreground)
 
     val currentOnReadyToRemoveSystemSplash by rememberUpdatedState(onReadyToRemoveSystemSplash)
@@ -244,7 +254,12 @@ fun OnyxKineticSplashOverlay(
     val overlayAlpha = (1f - dissolvePhase).coerceIn(0f, 1f)
     val dissolveScale = 1.0f + 0.03f * dissolvePhase
 
+    val splashBackgroundColor = remember(selectedAppIcon, isPureOnyxIcon) {
+        if (isPureOnyxIcon) Color(0xFF000000) else Color(selectedAppIcon.splashBgArgb)
+    }
+
     Box(
+        contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxSize()
             .onGloballyPositioned { coords ->
@@ -256,13 +271,72 @@ fun OnyxKineticSplashOverlay(
                 scaleY = dissolveScale
                 clip = false
             }
-            .background(Color(0xFF000000))
+            .background(splashBackgroundColor)
             .pointerInput(Unit) {
                 detectTapGestures { /* Absorb touches during startup animation */ }
             }
             .testTag("onyx_precision_splash_overlay")
     ) {
-        if (effectiveReady) {
+        if (effectiveReady && !isPureOnyxIcon) {
+            val fullRes = selectedAppIcon.fullPreviewDrawableRes!!
+            val iconScale = if (elapsedMs < scaledMs(320)) {
+                0.93f + 0.07f * FastOutSlowInEasing.transform((elapsedMs / scaledMs(320).toFloat()).coerceIn(0f, 1f))
+            } else {
+                1f
+            }
+            val iconShape = RoundedCornerShape(30.dp)
+            // Subtle orbiting luminous halo strictly behind the studio icon
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { clip = false }
+            ) {
+                if (ringAlphaEnvelope > 0.002f) {
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val iconPx = 128.dp.toPx()
+                    val ringSize = iconPx * 1.11f
+                    val cornerRadiusPx = ringSize * 0.25f
+                    val ringTopLeft = Offset(center.x - ringSize / 2f, center.y - ringSize / 2f)
+                    val cometColors = listOf(
+                        Color.Transparent,
+                        Color.Transparent,
+                        Color(0xFF1F2430).copy(alpha = 0.08f * ringAlphaEnvelope),
+                        Color(0xFF1F2430).copy(alpha = 0.22f * ringAlphaEnvelope),
+                        Color(0xFFFFFFFF).copy(alpha = 0.78f * ringAlphaEnvelope),
+                        Color(0xFF1F2430).copy(alpha = 0.14f * ringAlphaEnvelope),
+                        Color.Transparent
+                    )
+                    withTransform({
+                        rotate(degrees = ringAngleDeg, pivot = center)
+                    }) {
+                        drawRoundRect(
+                            brush = Brush.sweepGradient(colors = cometColors, center = center),
+                            topLeft = ringTopLeft,
+                            size = Size(ringSize, ringSize),
+                            cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
+                            style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .size(128.dp)
+                    .graphicsLayer {
+                        scaleX = iconScale
+                        scaleY = iconScale
+                    }
+                    .shadow(elevation = 16.dp, shape = iconShape, clip = false)
+                    .clip(iconShape)
+            ) {
+                Image(
+                    painter = painterResource(id = fullRes),
+                    contentDescription = selectedAppIcon.defaultLabel,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        } else if (effectiveReady) {
             // LAYER 0 (STRICTLY BEHIND ICON): Full-Screen Unclipped Perimeter-Hugging Rotating Squircle Ring
             Canvas(
                 modifier = Modifier

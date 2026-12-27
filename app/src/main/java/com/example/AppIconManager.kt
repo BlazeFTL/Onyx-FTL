@@ -1,18 +1,33 @@
 package com.example
 
+import android.app.Activity
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.os.Build
+import androidx.core.content.ContextCompat
 import com.example.model.AppIconStyle
 
 /**
- * Safely applies launcher `<activity-alias>` switches strictly when the app stops (`onStop()`),
- * so browsing icons in Settings never kicks the user out of the app mid-tap.
+ * Manages immediate system-wide app icon switching across:
+ * 1. Home screen / launcher `<activity-alias>` entries
+ * 2. Recent Apps (`ActivityManager.TaskDescription`)
  *
  * Always enables the target alias FIRST and verifies before disabling the other 5 aliases
  * so the app can never be left without a visible launcher entry.
  */
 object AppIconManager {
+
+    tailrec fun findActivity(context: Context): Activity? = when (context) {
+        is Activity -> context
+        is ContextWrapper -> findActivity(context.baseContext)
+        else -> null
+    }
 
     fun resolveCurrentlyAppliedIcon(context: Context): AppIconStyle {
         val pm = context.packageManager
@@ -28,10 +43,11 @@ object AppIconManager {
         return AppIconStyle.PURE_ONYX
     }
 
-    fun applyIconIfNeeded(context: Context, desired: AppIconStyle): Boolean {
-        val pm = context.packageManager
-        val pkg = context.packageName
-        val applied = resolveCurrentlyAppliedIcon(context)
+    fun applyIconImmediately(context: Context, desired: AppIconStyle): Boolean {
+        val appContext = context.applicationContext
+        val pm = appContext.packageManager
+        val pkg = appContext.packageName
+        val applied = resolveCurrentlyAppliedIcon(appContext)
         if (applied == desired) {
             return false
         }
@@ -69,5 +85,59 @@ object AppIconManager {
             }
         }
         return true
+    }
+
+    fun updateTaskDescription(activity: Activity, style: AppIconStyle) {
+        runCatching {
+            val label = activity.getString(R.string.app_name).ifBlank { "Onyx" }
+            val primaryColor = style.splashBgArgb
+            val fullRes = style.fullPreviewDrawableRes
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val iconRes = fullRes ?: R.mipmap.ic_launcher_pure_onyx
+                val desc = ActivityManager.TaskDescription.Builder()
+                    .setLabel(label)
+                    .setIcon(iconRes)
+                    .setPrimaryColor(primaryColor)
+                    .build()
+                activity.setTaskDescription(desc)
+                return@runCatching
+            }
+
+            val iconBitmap = decodeIconBitmap(activity, style, sizePx = 192) ?: return@runCatching
+            @Suppress("DEPRECATION")
+            activity.setTaskDescription(
+                ActivityManager.TaskDescription(label, iconBitmap, primaryColor)
+            )
+        }
+    }
+
+    private fun decodeIconBitmap(context: Context, style: AppIconStyle, sizePx: Int): Bitmap? {
+        return runCatching {
+            val fullRes = style.fullPreviewDrawableRes
+            if (fullRes != null) {
+                val opts = BitmapFactory.Options().apply {
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                }
+                val raw = BitmapFactory.decodeResource(context.resources, fullRes, opts)
+                    ?: return@runCatching null
+                if (raw.width == sizePx && raw.height == sizePx) raw
+                else Bitmap.createScaledBitmap(raw, sizePx, sizePx, true).also {
+                    if (it !== raw) raw.recycle()
+                }
+            } else {
+                val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bitmap)
+                ContextCompat.getDrawable(context, style.backgroundDrawableRes)?.apply {
+                    setBounds(0, 0, sizePx, sizePx)
+                    draw(canvas)
+                }
+                ContextCompat.getDrawable(context, style.foregroundDrawableRes)?.apply {
+                    setBounds(0, 0, sizePx, sizePx)
+                    draw(canvas)
+                }
+                bitmap
+            }
+        }.getOrNull()
     }
 }

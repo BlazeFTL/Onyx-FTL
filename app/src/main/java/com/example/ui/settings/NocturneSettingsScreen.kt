@@ -1002,6 +1002,7 @@ fun NocturneSettingsScreen(
                     val isCheckingForUpdates by viewModel.isCheckingForUpdates.collectAsState()
                     val manualUpdateStatusMessage by viewModel.manualUpdateStatusMessage.collectAsState()
                     AboutSettingsSubScreen(
+                        selectedAppIcon = globalSettings.selectedAppIcon,
                         isSyncEnabled = !isPreview && activeCategory == SettingsCategory.ABOUT,
                         highlightedSettingId = highlightedSettingId,
                         highlightScrollToken = highlightScrollToken,
@@ -2159,8 +2160,9 @@ internal fun UiAndThemesSettingsSubScreen(
             }
         }
 
-        // 4d. APP ICON PICKER (3x2 grid of live adaptive XML icon previews)
+        // 4d. APP ICON PICKER (3x2 grid of live studio raster & Pure Onyx previews)
         item(key = "app_icon_picker_card") {
+            val iconContext = LocalContext.current
             SettingsSectionCard(
                 title = stringResource(R.string.settings_app_icon_title),
                 isHighlighted = false
@@ -2170,6 +2172,11 @@ internal fun UiAndThemesSettingsSubScreen(
                     accentColor = accentColor,
                     onSelectIcon = { iconStyle ->
                         onUpdate { it.copy(selectedAppIcon = iconStyle) }
+                        com.example.data.NocturnePrefs.setSelectedAppIconSync(iconContext, iconStyle)
+                        com.example.AppIconManager.findActivity(iconContext)?.let { activity ->
+                            com.example.AppIconManager.updateTaskDescription(activity, iconStyle)
+                        }
+                        com.example.AppIconManager.applyIconImmediately(iconContext, iconStyle)
                     }
                 )
             }
@@ -2758,6 +2765,7 @@ private fun AppIconPreviewTile(
             .padding(vertical = 4.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
+            val fullPreviewRes = iconStyle.fullPreviewDrawableRes
             Box(
                 modifier = Modifier
                     .size(64.dp)
@@ -2768,28 +2776,37 @@ private fun AppIconPreviewTile(
                         shape = squircleShape
                     )
             ) {
-                Image(
-                    painter = painterResource(iconStyle.backgroundDrawableRes),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = layerScale
-                            scaleY = layerScale
-                        }
-                )
-                Image(
-                    painter = painterResource(iconStyle.foregroundDrawableRes),
-                    contentDescription = iconStyle.localizedLabel(),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = layerScale
-                            scaleY = layerScale
-                        }
-                )
+                if (fullPreviewRes != null) {
+                    Image(
+                        painter = painterResource(fullPreviewRes),
+                        contentDescription = iconStyle.localizedLabel(),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(iconStyle.backgroundDrawableRes),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = layerScale
+                                scaleY = layerScale
+                            }
+                    )
+                    Image(
+                        painter = painterResource(iconStyle.foregroundDrawableRes),
+                        contentDescription = iconStyle.localizedLabel(),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = layerScale
+                                scaleY = layerScale
+                            }
+                    )
+                }
             }
             if (selected) {
                 Box(
@@ -7744,6 +7761,7 @@ private fun VisualStylingSettingsSubScreen(
 
 @Composable
 private fun AboutSettingsSubScreen(
+    selectedAppIcon: AppIconStyle = AppIconStyle.PURE_ONYX,
     isSyncEnabled: Boolean = true,
     highlightedSettingId: String? = null,
     highlightScrollToken: Int = 0,
@@ -7834,27 +7852,54 @@ private fun AboutSettingsSubScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    val aboutIconFullRes = selectedAppIcon.fullPreviewDrawableRes
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(54.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(
-                                        accentColor.copy(alpha = 0.28f),
-                                        onyxTheme.glassElevatedColor
-                                    )
-                                )
+                            .background(Color(selectedAppIcon.splashBgArgb))
+                            .border(
+                                width = 1.dp,
+                                color = if (selectedAppIcon.isLightSurface) {
+                                    Color.Black.copy(alpha = 0.10f)
+                                } else {
+                                    accentColor.copy(alpha = 0.45f)
+                                },
+                                shape = RoundedCornerShape(16.dp)
                             )
-                            .border(1.dp, accentColor.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.PlayArrow,
-                            contentDescription = stringResource(R.string.about_app_title),
-                            tint = accentColor,
-                            modifier = Modifier.size(30.dp)
-                        )
+                        if (aboutIconFullRes != null) {
+                            Image(
+                                painter = painterResource(aboutIconFullRes),
+                                contentDescription = stringResource(R.string.about_app_title),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Image(
+                                painter = painterResource(selectedAppIcon.backgroundDrawableRes),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        scaleX = 1.54f
+                                        scaleY = 1.54f
+                                    }
+                            )
+                            Image(
+                                painter = painterResource(selectedAppIcon.foregroundDrawableRes),
+                                contentDescription = stringResource(R.string.about_app_title),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        scaleX = 1.54f
+                                        scaleY = 1.54f
+                                    }
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {

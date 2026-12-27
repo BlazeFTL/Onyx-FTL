@@ -3123,11 +3123,11 @@ We need to move now.</string>
     <!-- Settings: App Icon Picker -->
     <string name="settings_app_icon_title">App Icon</string>
     <string name="settings_app_icon_subtitle">Choose your home screen launcher icon</string>
-    <string name="settings_app_icon_hint">Home screen icon updates automatically when you return to the launcher.</string>
+    <string name="settings_app_icon_hint">Switching icons applies immediately. Onyx may briefly restart to refresh your launcher.</string>
     <string name="app_icon_pure_onyx_name" translatable="false">Pure Onyx</string>
-    <string name="app_icon_material_expressive_name" translatable="false">Material Expressive</string>
-    <string name="app_icon_pure_glass_name" translatable="false">Pure Glass</string>
-    <string name="app_icon_obsidian_wireframe_name" translatable="false">Obsidian Wireframe</string>
-    <string name="app_icon_tungsten_noir_name" translatable="false">Tungsten Noir</string>
     <string name="app_icon_aureole_name" translatable="false">Aureole</string>
+    <string name="app_icon_expressive_mint_name" translatable="false">Expressive Mint</string>
+    <string name="app_icon_expressive_plum_name" translatable="false">Expressive Plum</string>
+    <string name="app_icon_warm_ceramic_name" translatable="false">Warm Ceramic</string>
+    <string name="app_icon_studio_hardware_name" translatable="false">Studio Hardware</string>
 </resources>
