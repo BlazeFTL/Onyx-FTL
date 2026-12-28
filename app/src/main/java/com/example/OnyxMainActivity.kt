@@ -48,12 +48,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -82,6 +84,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 private const val TEMP_ALLOW_VAULT_SCREENSHOTS = false
@@ -216,6 +220,7 @@ open class OnyxMainActivity : ComponentActivity() {
     val deviceRefreshRateHz: StateFlow<Float> = _deviceRefreshRateHz.asStateFlow()
     private var displayManager: DisplayManager? = null
     private var displayListener: DisplayManager.DisplayListener? = null
+    private var liveOrientationState by mutableIntStateOf(Configuration.ORIENTATION_PORTRAIT)
     private var hasSystemSplashHandedOff by mutableStateOf(true)
     private var isSplashFinishedState by mutableStateOf(true)
     private var hasSplashDissolveStartedState by mutableStateOf(true)
@@ -225,6 +230,17 @@ open class OnyxMainActivity : ComponentActivity() {
     private val splashFailSafeHandler = Handler(Looper.getMainLooper())
     private var pendingSystemSplashFailSafeRunnable: Runnable? = null
     private var pendingOverlayWatchdogRunnable: Runnable? = null
+
+    private fun setWindowRotationAnimation(mode: Int) {
+        if (isFinishing || isDestroyed) return
+        runCatching {
+            val lp = window.attributes
+            if (lp.rotationAnimation != mode) {
+                lp.rotationAnimation = mode
+                window.attributes = lp
+            }
+        }
+    }
 
     private fun getActiveDisplayCompat(): android.view.Display? {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -449,6 +465,7 @@ open class OnyxMainActivity : ComponentActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        liveOrientationState = newConfig.orientation
         activeConfigurationState = Configuration(newConfig)
         localeRevisionState++
     }
@@ -470,6 +487,7 @@ open class OnyxMainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         OnyxCrashLogger.install(applicationContext)
+        liveOrientationState = resources.configuration.orientation
         activeConfigurationState = Configuration(resources.configuration)
         com.example.locale.OnyxLocaleManager.onLocaleAppliedListener = { lang ->
             runOnUiThread {
@@ -697,19 +715,59 @@ open class OnyxMainActivity : ComponentActivity() {
 
             // Release peak refresh-rate lock while VideoPlayerScreen is open; restore orientation & system bars
             // ONLY after the player SurfaceView has completely exited composition so WindowManager's rotation
-            // snapshot captures the clean, fully opaque Library UI (zero cropped video stub or white flash).
+            // snapshot captures a clean surface. On landscape exit, raise a Frame-0 opaque black veil and use
+            // ROTATION_ANIMATION_JUMPCUT so landscape folders never flash before portrait layout completes.
+            val isCurrentlyLandscape = liveOrientationState == Configuration.ORIENTATION_LANDSCAPE
             var wasPlayerOpen by remember { mutableStateOf(isPlayerOpen) }
+            var awaitingPortraitExit by remember { mutableStateOf(false) }
+            val isLandscapeExitVeilActive =
+                !isPlayerOpen && (awaitingPortraitExit || (wasPlayerOpen && isCurrentlyLandscape))
             LaunchedEffect(isPlayerOpen) {
                 applyAdaptivePeakRefreshRate(isPlayerOpen = isPlayerOpen)
                 if (isPlayerOpen) {
+                    awaitingPortraitExit = false
                     wasPlayerOpen = true
+                    setWindowRotationAnimation(WindowManager.LayoutParams.ROTATION_ANIMATION_ROTATE)
                 } else {
                     if (wasPlayerOpen) {
-                        wasPlayerOpen = false
-                        withFrameNanos { }
-                        withFrameNanos { }
-                    }
-                    if (!viewModel.isPlayerFullScreenOpen.value && !isFinishing && !isDestroyed) {
+                        val exitedFromLandscape =
+                            resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                        if (exitedFromLandscape) {
+                            awaitingPortraitExit = true
+                            wasPlayerOpen = false
+                            try {
+                                withFrameNanos { }
+                                withFrameNanos { }
+                                if (!viewModel.isPlayerFullScreenOpen.value && !isFinishing && !isDestroyed) {
+                                    setWindowRotationAnimation(WindowManager.LayoutParams.ROTATION_ANIMATION_JUMPCUT)
+                                    requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                                    WindowInsetsControllerCompat(window, window.decorView)
+                                        .show(WindowInsetsCompat.Type.systemBars())
+                                }
+                                withTimeoutOrNull(260L) {
+                                    snapshotFlow {
+                                        liveOrientationState == Configuration.ORIENTATION_PORTRAIT
+                                    }.first { it }
+                                }
+                                withFrameNanos { }
+                                awaitingPortraitExit = false
+                                withFrameNanos { }
+                            } finally {
+                                awaitingPortraitExit = false
+                                setWindowRotationAnimation(WindowManager.LayoutParams.ROTATION_ANIMATION_ROTATE)
+                            }
+                        } else {
+                            wasPlayerOpen = false
+                            awaitingPortraitExit = false
+                            withFrameNanos { }
+                            withFrameNanos { }
+                            if (!viewModel.isPlayerFullScreenOpen.value && !isFinishing && !isDestroyed) {
+                                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                                WindowInsetsControllerCompat(window, window.decorView)
+                                    .show(WindowInsetsCompat.Type.systemBars())
+                            }
+                        }
+                    } else if (!viewModel.isPlayerFullScreenOpen.value && !isFinishing && !isDestroyed) {
                         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                         WindowInsetsControllerCompat(window, window.decorView)
                             .show(WindowInsetsCompat.Type.systemBars())
@@ -816,10 +874,10 @@ open class OnyxMainActivity : ComponentActivity() {
                 ) {
                     val rootOnyxTheme = LocalOnyxThemeState.current
                     val rootBackingColor = if (isPlayerOpen) Color(0xFF000000) else rootOnyxTheme.backgroundCanvasColor
-                    // Keep native Android window surface matched to active theme polarity to prevent black flash
-                    LaunchedEffect(isPlayerOpen, isSplashFinished, rootBackingColor, _localeRev) {
-                        if (isPlayerOpen || isSplashFinished) {
-                            val targetArgb = if (isPlayerOpen) {
+                    // Keep native Android window surface matched to active theme polarity to prevent flashes
+                    LaunchedEffect(isPlayerOpen, isLandscapeExitVeilActive, isSplashFinished, rootBackingColor, _localeRev) {
+                        if (isPlayerOpen || isLandscapeExitVeilActive || isSplashFinished) {
+                            val targetArgb = if (isPlayerOpen || isLandscapeExitVeilActive) {
                                 android.graphics.Color.BLACK
                             } else {
                                 rootBackingColor.toArgb()
@@ -828,11 +886,14 @@ open class OnyxMainActivity : ComponentActivity() {
                             window.decorView.setBackgroundColor(targetArgb)
                         }
                     }
-                    // Root container background matches active theme polarity outside the player (pure #000000 inside player)
+                    // Root container background matches active theme polarity outside the player (pure #000000 inside player / exit veil)
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(if (isPlayerOpen || !isSplashFinished) Color(0xFF000000) else rootBackingColor)
+                            .background(
+                                if (isPlayerOpen || isLandscapeExitVeilActive || !isSplashFinished) Color(0xFF000000)
+                                else rootBackingColor
+                            )
                     ) {
                     // Plain Compose Box (never a Material Surface wrapper) so SurfaceView punch-through is never blocked
                     Box(
@@ -851,7 +912,7 @@ open class OnyxMainActivity : ComponentActivity() {
                                 }
                             }
                             .then(
-                                if (isPlayerOpen) Modifier.background(Color(0xFF000000))
+                                if (isPlayerOpen || isLandscapeExitVeilActive) Modifier.background(Color(0xFF000000))
                                 else if (isSplashFinished) Modifier.background(rootBackingColor)
                                 else Modifier.background(rootOnyxTheme.canvasBackgroundBrush)
                             )
@@ -884,6 +945,20 @@ open class OnyxMainActivity : ComponentActivity() {
                                 )
                             }
                         }
+                    }
+
+                    // Frame-0 solid #000000 exit veil masking landscape-to-portrait return until Library lays out in portrait
+                    if (isLandscapeExitVeilActive) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(0xFF000000))
+                                .pointerInput(Unit) {
+                                    awaitPointerEventScope {
+                                        while (true) { awaitPointerEvent() }
+                                    }
+                                }
+                        )
                     }
 
                     // Point 3C: Solid #000000 privacy shield when Vault or Vault playback is backgrounded
