@@ -36,7 +36,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -55,6 +58,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -137,6 +141,9 @@ internal fun NavigationBarSettingsSubScreen(
         settings.navBarScrollSensitivity == NavBarScrollSensitivity.BALANCED &&
         settings.navBarShowLabels &&
         !settings.pinFirstShortcutToHomeTopBar &&
+        settings.showTopMenuVault &&
+        settings.showTopMenuLibrary &&
+        settings.showTopMenuNetworkStream &&
         currentHeightPercent == 100 &&
         currentMaxWidthPercent == 100 &&
         currentButtonSpacingDp == 8
@@ -503,6 +510,9 @@ internal fun NavigationBarSettingsSubScreen(
                                         navBarScrollSensitivity = NavBarScrollSensitivity.BALANCED,
                                         navBarShowLabels = true,
                                         pinFirstShortcutToHomeTopBar = false,
+                                        showTopMenuVault = true,
+                                        showTopMenuLibrary = true,
+                                        showTopMenuNetworkStream = true,
                                         navBarHeightPercent = 100,
                                         navBarMaxWidthPercent = 100,
                                         navBarButtonSpacingDp = 8
@@ -685,7 +695,12 @@ internal fun NavigationBarSettingsSubScreen(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onUpdateSettings {
                                     val next = sanitizedTabs.filterNot { t -> t == tab }
-                                    it.copy(bottomNavTabs = BottomTab.sanitizeTabs(next.map { t -> t.name }))
+                                    val updated = it.copy(bottomNavTabs = BottomTab.sanitizeTabs(next.map { t -> t.name }))
+                                    if (tab == BottomTab.VAULT) {
+                                        updated.copy(showTopMenuVault = true)
+                                    } else {
+                                        updated
+                                    }
                                 }
                             },
                             modifier = Modifier.testTag("nav_bar_remove_${tab.name.lowercase(java.util.Locale.ROOT)}")
@@ -853,7 +868,12 @@ internal fun NavigationBarSettingsSubScreen(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onUpdateSettings {
                                     val next = sanitizedTabs + tab
-                                    it.copy(bottomNavTabs = BottomTab.sanitizeTabs(next.map { t -> t.name }))
+                                    val updated = it.copy(bottomNavTabs = BottomTab.sanitizeTabs(next.map { t -> t.name }))
+                                    if (tab == BottomTab.VAULT) {
+                                        updated.copy(showTopMenuVault = false)
+                                    } else {
+                                        updated
+                                    }
                                 }
                             }
                         },
@@ -879,6 +899,100 @@ internal fun NavigationBarSettingsSubScreen(
                         }
                     }
                 }
+            }
+
+            // 5. TOP-RIGHT MENU (⋮) SECTION
+            item {
+                val allTopMenuExtrasHidden = !isHiddenMode &&
+                    !settings.showTopMenuVault &&
+                    !settings.showTopMenuLibrary &&
+                    !settings.showTopMenuNetworkStream
+                val helperText = when {
+                    allTopMenuExtrasHidden -> stringResource(R.string.nav_top_menu_all_hidden_hint)
+                    isHiddenMode -> stringResource(R.string.nav_top_menu_hidden_mode_hint)
+                    else -> stringResource(R.string.nav_top_menu_default_hint)
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.nav_top_menu_header),
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        letterSpacing = 1.sp,
+                        color = TextSecondary
+                    )
+                    Text(
+                        text = helperText,
+                        fontSize = 11.sp,
+                        color = if (allTopMenuExtrasHidden) accentColor else TextSecondary,
+                        modifier = Modifier.testTag("nav_bar_top_menu_helper_text")
+                    )
+                }
+            }
+
+            item {
+                val isVaultInTabs = BottomTab.VAULT in sanitizedTabs
+                val isVaultLockedInHiddenShortcuts = isHiddenMode && isVaultInTabs
+                val vaultSubtitle = when {
+                    isVaultLockedInHiddenShortcuts -> stringResource(R.string.nav_top_menu_vault_in_shortcuts_desc)
+                    isVaultInTabs && settings.showTopMenuVault -> stringResource(R.string.nav_top_menu_vault_also_in_bar_desc)
+                    isVaultInTabs && !settings.showTopMenuVault -> stringResource(R.string.nav_top_menu_vault_hidden_in_bar_desc)
+                    else -> BottomTab.VAULT.localizedDescription()
+                }
+                TopMenuToggleCard(
+                    title = stringResource(R.string.tab_vault),
+                    subtitle = vaultSubtitle,
+                    icon = Icons.Default.Lock,
+                    checked = if (isVaultLockedInHiddenShortcuts) true else settings.showTopMenuVault,
+                    enabled = !isVaultLockedInHiddenShortcuts,
+                    accentColor = accentColor,
+                    rowTag = "nav_bar_top_menu_vault_row",
+                    toggleTag = "nav_bar_top_menu_vault_toggle",
+                    onCheckedChange = { checked ->
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onUpdateSettings { it.copy(showTopMenuVault = checked) }
+                    }
+                )
+            }
+
+            item {
+                TopMenuToggleCard(
+                    title = stringResource(R.string.screen_title_library),
+                    subtitle = stringResource(R.string.nav_top_menu_library_desc),
+                    icon = Icons.Default.VideoLibrary,
+                    checked = settings.showTopMenuLibrary,
+                    enabled = true,
+                    accentColor = accentColor,
+                    rowTag = "nav_bar_top_menu_library_row",
+                    toggleTag = "nav_bar_top_menu_library_toggle",
+                    onCheckedChange = { checked ->
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onUpdateSettings { it.copy(showTopMenuLibrary = checked) }
+                    }
+                )
+            }
+
+            item {
+                TopMenuToggleCard(
+                    title = stringResource(R.string.screen_title_network_stream),
+                    subtitle = stringResource(R.string.nav_top_menu_network_stream_desc),
+                    icon = Icons.Outlined.Language,
+                    checked = settings.showTopMenuNetworkStream,
+                    enabled = true,
+                    accentColor = accentColor,
+                    rowTag = "nav_bar_top_menu_network_stream_row",
+                    toggleTag = "nav_bar_top_menu_network_stream_toggle",
+                    onCheckedChange = { checked ->
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onUpdateSettings { it.copy(showTopMenuNetworkStream = checked) }
+                    }
+                )
             }
         }
 
@@ -1145,6 +1259,77 @@ private fun BarSizePillButton(
             color = textColor,
             maxLines = 1,
             softWrap = false
+        )
+    }
+}
+
+@Composable
+private fun TopMenuToggleCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    checked: Boolean,
+    enabled: Boolean,
+    accentColor: Color,
+    rowTag: String,
+    toggleTag: String,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val onyxTheme = LocalOnyxThemeState.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .alpha(if (enabled) 1f else 0.55f)
+            .onyxGlassSurface(
+                shape = RoundedCornerShape(16.dp),
+                theme = onyxTheme,
+                useLiveBackdropBlur = false
+            )
+            .clickable(enabled = enabled) { onCheckedChange(!checked) }
+            .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp)
+            .testTag(rowTag)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(if (checked) OnyxActivePill else onyxTheme.glassElevatedColor)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = if (checked) accentColor else TextSecondary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontFamily = SpaceGroteskFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.5.sp,
+                color = TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                fontSize = 11.sp,
+                color = TextSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        OnyxSwitch(
+            checked = checked,
+            enabled = enabled,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.testTag(toggleTag)
         )
     }
 }

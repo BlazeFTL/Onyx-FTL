@@ -1893,6 +1893,15 @@ class NocturnePrefs(context: Context) {
                 prefs.getStringSet(KEY_HIDDEN_PLAYER_TOOL_IDS, emptySet())
             )
 
+            val sanitizedBottomTabs = BottomTab.sanitizeTabs(
+                prefs.getString("onyx_bottom_nav_tabs_v1", null)?.split(",")
+            )
+            val showTopMenuVault = if (prefs.contains(KEY_TOP_MENU_SHOW_VAULT)) {
+                prefs.getBoolean(KEY_TOP_MENU_SHOW_VAULT, true)
+            } else {
+                BottomTab.VAULT !in sanitizedBottomTabs
+            }
+
             return NocturneGlobalSettings(
                 appUiTheme = com.example.model.AppUiTheme.entries.find { it.name == appUiThemeRaw }
                     ?: com.example.model.AppUiTheme.PURE_ONYX,
@@ -1917,9 +1926,7 @@ class NocturnePrefs(context: Context) {
                 selectThumbnailToMultiSelect = prefs.getBoolean("stage3_set_select_thumb", false),
                 showFloatingResumeMiniBar = prefs.getBoolean("stage3_set_show_mini_bar", true),
                 smartContextResume = prefs.getBoolean(KEY_SMART_CONTEXT_RESUME, true),
-                bottomNavTabs = BottomTab.sanitizeTabs(
-                    prefs.getString("onyx_bottom_nav_tabs_v1", null)?.split(",")
-                ),
+                bottomNavTabs = sanitizedBottomTabs,
                 navBarMode = NavigationBarMode.fromStorageName(
                     prefs.getString("onyx_nav_bar_mode_v1", NavigationBarMode.FIXED.name)
                 ),
@@ -1928,6 +1935,9 @@ class NocturnePrefs(context: Context) {
                 ),
                 navBarShowLabels = prefs.getBoolean("onyx_nav_bar_show_labels_v1", true),
                 pinFirstShortcutToHomeTopBar = prefs.getBoolean("onyx_nav_bar_pin_first_shortcut_v1", false),
+                showTopMenuVault = showTopMenuVault,
+                showTopMenuLibrary = prefs.getBoolean(KEY_TOP_MENU_SHOW_LIBRARY, true),
+                showTopMenuNetworkStream = prefs.getBoolean(KEY_TOP_MENU_SHOW_NETWORK_STREAM, true),
                 navBarHeightPercent = run {
                     if (prefs.contains("onyx_nav_bar_height_percent_v1")) {
                         prefs.getInt("onyx_nav_bar_height_percent_v1", 100).coerceIn(75, 130)
@@ -2103,6 +2113,9 @@ class NocturnePrefs(context: Context) {
                 .putString("onyx_nav_bar_scroll_sensitivity_v1", value.navBarScrollSensitivity.name)
                 .putBoolean("onyx_nav_bar_show_labels_v1", value.navBarShowLabels)
                 .putBoolean("onyx_nav_bar_pin_first_shortcut_v1", value.pinFirstShortcutToHomeTopBar)
+                .putBoolean(KEY_TOP_MENU_SHOW_VAULT, value.showTopMenuVault)
+                .putBoolean(KEY_TOP_MENU_SHOW_LIBRARY, value.showTopMenuLibrary)
+                .putBoolean(KEY_TOP_MENU_SHOW_NETWORK_STREAM, value.showTopMenuNetworkStream)
                 .putInt("onyx_nav_bar_height_percent_v1", value.navBarHeightPercent.coerceIn(75, 130))
                 .putInt("onyx_nav_bar_max_width_percent_v1", value.navBarMaxWidthPercent.coerceIn(65, 100))
                 .putInt("onyx_nav_bar_button_spacing_dp_v1", value.navBarButtonSpacingDp.coerceIn(0, 32))
@@ -3079,6 +3092,9 @@ class NocturnePrefs(context: Context) {
         internal const val KEY_MANUAL_ZOOM_GLOBAL_SCALE = "manual_zoom_scale_global"
         internal const val KEY_MANUAL_ZOOM_VIDEO_SCALES = "onyx_manual_zoom_video_scales_v1"
         internal const val KEY_SMART_CONTEXT_RESUME = "stage3_set_smart_context_resume"
+        internal const val KEY_TOP_MENU_SHOW_VAULT = "onyx_top_menu_show_vault_v1"
+        internal const val KEY_TOP_MENU_SHOW_LIBRARY = "onyx_top_menu_show_library_v1"
+        internal const val KEY_TOP_MENU_SHOW_NETWORK_STREAM = "onyx_top_menu_show_network_stream_v1"
         internal const val KEY_HIDDEN_PLAYER_TOOL_IDS = "stage3_set_hidden_player_tool_ids"
         internal const val KEY_APP_LANGUAGE_TAG = "stage3_set_app_language_tag"
         internal const val KEY_FOLDER_LAST_PLAYED_MAP = "folder_last_played_map_json"

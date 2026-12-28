@@ -73,6 +73,10 @@ object NocturneBackupManager {
         "opensubtitlesusername"
     )
 
+    private val EXPLICIT_ALLOWED_BACKUP_KEYS: Set<String> = setOf(
+        NocturnePrefs.KEY_TOP_MENU_SHOW_VAULT
+    )
+
     private val DENYLISTED_SUBSTRINGS: List<String> = listOf(
         "vault",
         "recovery",
@@ -143,6 +147,7 @@ object NocturneBackupManager {
         if (key.isEmpty() || key.length > 512) return true
         val lower = key.lowercase(Locale.US)
 
+        if (lower in EXPLICIT_ALLOWED_BACKUP_KEYS) return false
         if (lower in EXPLICIT_DENYLISTED_KEYS) return true
         if (lower.startsWith("stage3_vault_") ||
             lower.startsWith("vault_") ||
@@ -353,6 +358,15 @@ object NocturneBackupManager {
         }
         if (NocturnePrefs.KEY_APP_LANGUAGE_TAG !in backup.settingsEntries) {
             editor.remove(NocturnePrefs.KEY_APP_LANGUAGE_TAG)
+        }
+        if (NocturnePrefs.KEY_TOP_MENU_SHOW_VAULT !in backup.settingsEntries) {
+            editor.remove(NocturnePrefs.KEY_TOP_MENU_SHOW_VAULT)
+        }
+        if (NocturnePrefs.KEY_TOP_MENU_SHOW_LIBRARY !in backup.settingsEntries) {
+            editor.remove(NocturnePrefs.KEY_TOP_MENU_SHOW_LIBRARY)
+        }
+        if (NocturnePrefs.KEY_TOP_MENU_SHOW_NETWORK_STREAM !in backup.settingsEntries) {
+            editor.remove(NocturnePrefs.KEY_TOP_MENU_SHOW_NETWORK_STREAM)
         }
         backup.settingsEntries.forEach { (key, typedVal) ->
             if (!isDenylistedBackupKey(key)) {

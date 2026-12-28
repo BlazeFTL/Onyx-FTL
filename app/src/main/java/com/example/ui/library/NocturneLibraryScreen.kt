@@ -948,6 +948,35 @@ fun NocturneLibraryScreen(
             null
         }
     }
+    val isPromotedShortcutDisplayedOnCurrentHeader = promotedHomeShortcut != null &&
+        activeSubScreen == LibrarySubScreen.NONE &&
+        activeTab == BottomTab.HOME &&
+        selectedFolder == null
+    val homeRootOverflowVisibility = remember(globalSettings, activeBottomTabs) {
+        resolveTopOverflowMenuVisibility(
+            settings = globalSettings,
+            activeBottomTabs = activeBottomTabs,
+            isPromotedShortcutDisplayedOnHeader = true
+        )
+    }
+    val nonHomeOverflowVisibility = remember(globalSettings, activeBottomTabs) {
+        resolveTopOverflowMenuVisibility(
+            settings = globalSettings,
+            activeBottomTabs = activeBottomTabs,
+            isPromotedShortcutDisplayedOnHeader = false
+        )
+    }
+    val currentHeaderOverflowVisibility = if (isPromotedShortcutDisplayedOnCurrentHeader) {
+        homeRootOverflowVisibility
+    } else {
+        nonHomeOverflowVisibility
+    }
+    val hasOverflowMenuItemsForHeader = currentHeaderOverflowVisibility.hasAnyItems
+    LaunchedEffect(hasOverflowMenuItemsForHeader) {
+        if (!hasOverflowMenuItemsForHeader && topOverflowMenuState.expanded) {
+            topOverflowMenuState.close()
+        }
+    }
     val isAutoHideNavMode = navBarMode == NavigationBarMode.AUTO_HIDE
     val effectiveNavBarHeightPercent = if (navBarSizePreview.isOpen) {
         navBarSizePreview.heightPercent
@@ -1376,6 +1405,7 @@ fun NocturneLibraryScreen(
                                 }
                             },
                             showSortAndViewAction = false,
+                            showOverflowAction = nonHomeOverflowVisibility.hasAnyItems,
                             onSortAndViewClick = { sortSheetProgressController.open() },
                             onMoreClick = { topOverflowMenuState.toggle() }
                         )
@@ -1495,6 +1525,8 @@ fun NocturneLibraryScreen(
                                     onCloseFolder = stableCloseFolder,
                                     onSortAndViewClick = stableSortAndViewClick,
                                     onMoreClick = stableMoreClick,
+                                    showOverflowAction = homeRootOverflowVisibility.hasAnyItems,
+                                    showFolderOverflowAction = nonHomeOverflowVisibility.hasAnyItems,
                                     promotedShortcut = promotedHomeShortcut,
                                     onPromotedShortcutClick = {
                                         promotedHomeShortcut?.let { viewModel.onBottomTabClicked(it) }
@@ -1686,6 +1718,7 @@ fun NocturneLibraryScreen(
                                             },
                                             showSortAndViewAction = false,
                                             showSearchAction = false,
+                                            showOverflowAction = nonHomeOverflowVisibility.hasAnyItems,
                                             onSortAndViewClick = { sortSheetProgressController.open() },
                                             onMoreClick = { topOverflowMenuState.toggle() }
                                         )
@@ -2122,6 +2155,7 @@ fun NocturneLibraryScreen(
                                     title = stringResource(R.string.tab_playlists),
                                     showBackArrow = true,
                                     onBackClick = { viewModel.openSubScreen(LibrarySubScreen.NONE) },
+                                    showOverflowAction = nonHomeOverflowVisibility.hasAnyItems,
                                     onSortAndViewClick = { sortSheetProgressController.open() },
                                     onMoreClick = { topOverflowMenuState.toggle() }
                                 )
@@ -2189,6 +2223,7 @@ fun NocturneLibraryScreen(
                                     title = stringResource(R.string.screen_title_media_manager),
                                     showBackArrow = true,
                                     onBackClick = { viewModel.openSubScreen(LibrarySubScreen.NONE) },
+                                    showOverflowAction = nonHomeOverflowVisibility.hasAnyItems,
                                     onSortAndViewClick = { sortSheetProgressController.open() },
                                     onMoreClick = { topOverflowMenuState.toggle() }
                                 )
@@ -2210,7 +2245,8 @@ fun NocturneLibraryScreen(
                                     onBackClick = { viewModel.openSubScreen(LibrarySubScreen.NONE) },
                                     onSortAndViewClick = { sortSheetProgressController.open() },
                                     onMoreClick = { topOverflowMenuState.toggle() },
-                                    showSortAndViewAction = false
+                                    showSortAndViewAction = false,
+                                    showOverflowAction = nonHomeOverflowVisibility.hasAnyItems
                                 )
                                 NetworkStreamHubScreen(
                                     recentStreams = customStreamEntries,
@@ -2238,6 +2274,7 @@ fun NocturneLibraryScreen(
                                     title = stringResource(R.string.screen_title_music_mode),
                                     showBackArrow = true,
                                     onBackClick = { viewModel.openSubScreen(LibrarySubScreen.NONE) },
+                                    showOverflowAction = nonHomeOverflowVisibility.hasAnyItems,
                                     onSortAndViewClick = { sortSheetProgressController.open() },
                                     onMoreClick = { topOverflowMenuState.toggle() }
                                 )
@@ -2280,6 +2317,7 @@ fun NocturneLibraryScreen(
                                     title = "Onyx",
                                     showBackArrow = true,
                                     onBackClick = { viewModel.openSubScreen(LibrarySubScreen.NONE) },
+                                    showOverflowAction = nonHomeOverflowVisibility.hasAnyItems,
                                     onSortAndViewClick = { sortSheetProgressController.open() },
                                     onMoreClick = { topOverflowMenuState.toggle() }
                                 )
@@ -3451,9 +3489,12 @@ fun NocturneLibraryScreen(
             state = topOverflowMenuState,
             isHiddenNavMode = isHiddenNavMode,
             navShortcutTabs = hiddenNavShortcutTabs,
-            promotedShortcut = promotedHomeShortcut,
+            effectivePromotedShortcut = if (isPromotedShortcutDisplayedOnCurrentHeader) promotedHomeShortcut else null,
             activeTab = activeTab,
-            showSettingsOverflowItem = !isSettingsInBottomBar && !isHiddenNavMode,
+            showVaultOverflowRow = currentHeaderOverflowVisibility.showVaultRow,
+            showLibraryOverflowRow = currentHeaderOverflowVisibility.showLibraryRow,
+            showNetworkStreamOverflowRow = currentHeaderOverflowVisibility.showNetworkStreamRow,
+            showSettingsOverflowItem = currentHeaderOverflowVisibility.showSettingsRow,
             onSelectNavTab = { tab -> viewModel.onBottomTabClicked(tab) },
             onOpenVaultClick = { viewModel.openSubScreen(LibrarySubScreen.PRIVATE_VAULT) },
             onOpenLibraryClick = { viewModel.openSubScreen(LibrarySubScreen.LIBRARY_HUB) },
@@ -3616,13 +3657,75 @@ private fun OnyxLiveResumeFabHost(
     )
 }
 
+@androidx.compose.runtime.Immutable
+internal data class TopOverflowMenuVisibility(
+    val displayedShortcutTabs: List<BottomTab>,
+    val showVaultRow: Boolean,
+    val showLibraryRow: Boolean,
+    val showNetworkStreamRow: Boolean,
+    val showSettingsRow: Boolean
+) {
+    val otherOverflowItemCount: Int
+        get() = (if (showVaultRow) 1 else 0) +
+            (if (showLibraryRow) 1 else 0) +
+            (if (showNetworkStreamRow) 1 else 0) +
+            (if (showSettingsRow) 1 else 0)
+
+    val showDivider: Boolean
+        get() = displayedShortcutTabs.isNotEmpty() && otherOverflowItemCount > 0
+
+    val hasAnyItems: Boolean
+        get() = displayedShortcutTabs.isNotEmpty() || otherOverflowItemCount > 0
+}
+
+internal fun resolveTopOverflowMenuVisibility(
+    settings: NocturneGlobalSettings,
+    activeBottomTabs: List<BottomTab>,
+    isPromotedShortcutDisplayedOnHeader: Boolean
+): TopOverflowMenuVisibility {
+    val sanitizedTabs = BottomTab.sanitizeTabs(activeBottomTabs.map { it.name })
+    val isHiddenNavMode = settings.navBarMode == NavigationBarMode.HIDDEN
+    val isSettingsInBottomBar = BottomTab.SETTINGS in sanitizedTabs
+    val hiddenNavShortcutTabs = if (isHiddenNavMode) {
+        sanitizedTabs.filter { it != BottomTab.HOME }
+    } else {
+        emptyList()
+    }
+    val promotedShortcut = if (isHiddenNavMode && settings.pinFirstShortcutToHomeTopBar) {
+        hiddenNavShortcutTabs.firstOrNull()
+    } else {
+        null
+    }
+    val effectivePromotedShortcut = if (isPromotedShortcutDisplayedOnHeader) promotedShortcut else null
+    val displayedShortcutTabs = if (effectivePromotedShortcut != null) {
+        hiddenNavShortcutTabs.filterNot { it == effectivePromotedShortcut }
+    } else {
+        hiddenNavShortcutTabs
+    }
+    val showVaultRow = settings.showTopMenuVault &&
+        !(isHiddenNavMode && BottomTab.VAULT in hiddenNavShortcutTabs)
+    val showLibraryRow = settings.showTopMenuLibrary
+    val showNetworkStreamRow = settings.showTopMenuNetworkStream
+    val showSettingsRow = !isSettingsInBottomBar && !isHiddenNavMode
+    return TopOverflowMenuVisibility(
+        displayedShortcutTabs = displayedShortcutTabs,
+        showVaultRow = showVaultRow,
+        showLibraryRow = showLibraryRow,
+        showNetworkStreamRow = showNetworkStreamRow,
+        showSettingsRow = showSettingsRow
+    )
+}
+
 @Composable
 private fun OnyxTopOverflowMenuOverlay(
     state: OnyxTopOverflowMenuState,
     isHiddenNavMode: Boolean,
     navShortcutTabs: List<BottomTab>,
-    promotedShortcut: BottomTab? = null,
+    effectivePromotedShortcut: BottomTab? = null,
     activeTab: BottomTab,
+    showVaultOverflowRow: Boolean,
+    showLibraryOverflowRow: Boolean,
+    showNetworkStreamOverflowRow: Boolean,
     showSettingsOverflowItem: Boolean,
     onSelectNavTab: (BottomTab) -> Unit,
     onOpenVaultClick: () -> Unit,
@@ -3706,24 +3809,14 @@ private fun OnyxTopOverflowMenuOverlay(
                 .padding(vertical = 6.dp)
                 .testTag("top_overflow_menu_card")
         ) {
-            val hasVaultOverflowRow = !(isHiddenNavMode && BottomTab.VAULT in navShortcutTabs)
-            val otherMenuItemCount = (if (hasVaultOverflowRow) 1 else 0) +
-                2 + // Library + Network Stream
+            val otherMenuItemCount = (if (showVaultOverflowRow) 1 else 0) +
+                (if (showLibraryOverflowRow) 1 else 0) +
+                (if (showNetworkStreamOverflowRow) 1 else 0) +
                 (if (showSettingsOverflowItem) 1 else 0)
-            val filteredShortcutTabs = if (promotedShortcut != null) {
-                navShortcutTabs.filterNot { it == promotedShortcut }
+            val displayedShortcutTabs = if (effectivePromotedShortcut != null) {
+                navShortcutTabs.filterNot { it == effectivePromotedShortcut }
             } else {
                 navShortcutTabs
-            }
-            // Safety guard: never allow omitting the promoted shortcut to produce an empty menu
-            val displayedShortcutTabs = if (
-                promotedShortcut != null &&
-                filteredShortcutTabs.isEmpty() &&
-                otherMenuItemCount == 0
-            ) {
-                navShortcutTabs
-            } else {
-                filteredShortcutTabs
             }
             if (isHiddenNavMode && displayedShortcutTabs.isNotEmpty()) {
                 displayedShortcutTabs.forEach { tab ->
@@ -3747,7 +3840,7 @@ private fun OnyxTopOverflowMenuOverlay(
                     )
                 }
             }
-            if (hasVaultOverflowRow) {
+            if (showVaultOverflowRow) {
                 OnyxOverflowMenuRow(
                     label = stringResource(R.string.tab_vault),
                     icon = Icons.Default.Lock,
@@ -3758,24 +3851,28 @@ private fun OnyxTopOverflowMenuOverlay(
                     modifier = Modifier.testTag("capsule_menu_vault")
                 )
             }
-            OnyxOverflowMenuRow(
-                label = stringResource(R.string.screen_title_library),
-                icon = Icons.Default.VideoLibrary,
-                onClick = {
-                    state.close()
-                    onOpenLibraryClick()
-                },
-                modifier = Modifier.testTag("capsule_menu_library")
-            )
-            OnyxOverflowMenuRow(
-                label = stringResource(R.string.screen_title_network_stream),
-                icon = Icons.Outlined.Language,
-                onClick = {
-                    state.close()
-                    onOpenNetworkStreamClick()
-                },
-                modifier = Modifier.testTag("capsule_menu_network_stream")
-            )
+            if (showLibraryOverflowRow) {
+                OnyxOverflowMenuRow(
+                    label = stringResource(R.string.screen_title_library),
+                    icon = Icons.Default.VideoLibrary,
+                    onClick = {
+                        state.close()
+                        onOpenLibraryClick()
+                    },
+                    modifier = Modifier.testTag("capsule_menu_library")
+                )
+            }
+            if (showNetworkStreamOverflowRow) {
+                OnyxOverflowMenuRow(
+                    label = stringResource(R.string.screen_title_network_stream),
+                    icon = Icons.Outlined.Language,
+                    onClick = {
+                        state.close()
+                        onOpenNetworkStreamClick()
+                    },
+                    modifier = Modifier.testTag("capsule_menu_network_stream")
+                )
+            }
             if (showSettingsOverflowItem) {
                 OnyxOverflowMenuRow(
                     label = stringResource(R.string.tab_settings),
@@ -3836,6 +3933,7 @@ private fun OnyxCleanHeaderBar(
     onMoreClick: () -> Unit,
     showSortAndViewAction: Boolean = true,
     showSearchAction: Boolean = false,
+    showOverflowAction: Boolean = true,
     onSearchClick: () -> Unit = {},
     promotedShortcut: BottomTab? = null,
     onPromotedShortcutClick: () -> Unit = {}
@@ -4055,9 +4153,14 @@ private fun OnyxCleanHeaderBar(
             }
         }
 
-        Spacer(modifier = Modifier.width(12.dp))
+        val hasAnyTopRightAction = showSearchAction || showSortAndViewAction || showOverflowAction
+        if (hasAnyTopRightAction) {
+            Spacer(modifier = Modifier.width(12.dp))
+        }
 
-        if (onyxTheme.isMaterialExpressive) {
+        if (!hasAnyTopRightAction) {
+            // All top-right actions hidden — omit the capsule/row cleanly with zero empty space
+        } else if (onyxTheme.isMaterialExpressive) {
             // Pass 6 M3E playful dual-tone circular top-right buttons (zero combined pill divider)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -4128,25 +4231,29 @@ private fun OnyxCleanHeaderBar(
                     }
                 }
 
-                IconButton(
-                    onClick = onMoreClick,
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(onyxTheme.m3SecondaryContainer)
-                        .testTag("top_capsule_more_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = stringResource(R.string.cd_more_options),
-                        tint = onyxTheme.m3OnSecondaryContainer,
-                        modifier = Modifier.size(20.dp)
-                    )
+                if (showOverflowAction) {
+                    IconButton(
+                        onClick = onMoreClick,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(onyxTheme.m3SecondaryContainer)
+                            .testTag("top_capsule_more_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = stringResource(R.string.cd_more_options),
+                            tint = onyxTheme.m3OnSecondaryContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         } else {
-            // Top-Right Smoked Capsule: Context-aware leading action (Home: Sort & View, Settings/History: single circular 3-dots button)
-            val isSingleOverflowButton = !showSearchAction && !showSortAndViewAction
+            // Top-Right Smoked Capsule: Context-aware actions with symmetrical circle padding when count == 1
+            val actionCount = (if (showSearchAction) 1 else 0) +
+                (if (showSortAndViewAction) (1 + if (promotedShortcut != null) 1 else 0) else 0) +
+                (if (showOverflowAction) 1 else 0)
             val capsuleIconTint = TextPrimary
             val capsuleDividerColor = onyxTheme.glassBorderColor
             Row(
@@ -4175,7 +4282,7 @@ private fun OnyxCleanHeaderBar(
                         }
                     )
                     .padding(
-                        horizontal = if (isSingleOverflowButton) 4.dp else 6.dp,
+                        horizontal = if (actionCount == 1) 4.dp else 6.dp,
                         vertical = 4.dp
                     )
                     .testTag("top_right_smoked_capsule")
@@ -4195,12 +4302,14 @@ private fun OnyxCleanHeaderBar(
                         )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .width(0.8.dp)
-                            .height(18.dp)
-                            .background(capsuleDividerColor)
-                    )
+                    if (showOverflowAction) {
+                        Box(
+                            modifier = Modifier
+                                .width(0.8.dp)
+                                .height(18.dp)
+                                .background(capsuleDividerColor)
+                        )
+                    }
                 } else if (showSortAndViewAction) {
                     if (promotedShortcut != null) {
                         val promotedInteractionSource = remember { MutableInteractionSource() }
@@ -4253,28 +4362,32 @@ private fun OnyxCleanHeaderBar(
                         )
                     }
 
-                    // Subtle vertical separator inside capsule
-                    Box(
-                        modifier = Modifier
-                            .width(0.8.dp)
-                            .height(18.dp)
-                            .background(capsuleDividerColor)
-                    )
+                    if (showOverflowAction) {
+                        // Subtle vertical separator inside capsule
+                        Box(
+                            modifier = Modifier
+                                .width(0.8.dp)
+                                .height(18.dp)
+                                .background(capsuleDividerColor)
+                        )
+                    }
                 }
 
                 // Overflow Menu Icon (⋮) — triggers isolated GPU overlay with zero PopupWindow delay
-                IconButton(
-                    onClick = onMoreClick,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .testTag("top_capsule_more_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = stringResource(R.string.cd_more_options),
-                        tint = capsuleIconTint,
-                        modifier = Modifier.size(19.dp)
-                    )
+                if (showOverflowAction) {
+                    IconButton(
+                        onClick = onMoreClick,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .testTag("top_capsule_more_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = stringResource(R.string.cd_more_options),
+                            tint = capsuleIconTint,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
                 }
             }
         }
@@ -5008,6 +5121,8 @@ internal fun OnyxHomeTabContent(
     onCloseFolder: () -> Unit = {},
     onSortAndViewClick: () -> Unit = {},
     onMoreClick: () -> Unit = {},
+    showOverflowAction: Boolean = true,
+    showFolderOverflowAction: Boolean = true,
     promotedShortcut: BottomTab? = null,
     onPromotedShortcutClick: () -> Unit = {},
     resumeFabOverlay: (@Composable BoxScope.() -> Unit)? = null,
@@ -5087,6 +5202,7 @@ internal fun OnyxHomeTabContent(
             showBackArrow = false,
             onBackClick = onCloseFolder,
             showSortAndViewAction = true,
+            showOverflowAction = showOverflowAction,
             onSortAndViewClick = onSortAndViewClick,
             onMoreClick = onMoreClick,
             promotedShortcut = promotedShortcut,
@@ -5174,6 +5290,7 @@ internal fun OnyxHomeTabContent(
                     showBackArrow = true,
                     onBackClick = onCloseFolder,
                     showSortAndViewAction = true,
+                    showOverflowAction = showFolderOverflowAction,
                     onSortAndViewClick = onSortAndViewClick,
                     onMoreClick = onMoreClick
                 )
