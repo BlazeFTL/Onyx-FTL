@@ -715,62 +715,98 @@ open class OnyxMainActivity : ComponentActivity() {
 
             // Release peak refresh-rate lock while VideoPlayerScreen is open; restore orientation & system bars
             // ONLY after the player SurfaceView has completely exited composition so WindowManager's rotation
-            // snapshot captures a clean surface. On landscape exit, raise a Frame-0 opaque black veil and use
-            // ROTATION_ANIMATION_JUMPCUT so landscape folders never flash before portrait layout completes.
+            // snapshot captures a clean surface. On landscape exit, raise a Frame-0 opaque black veil,
+            // suppress Library composition until portrait lands, and commit ROTATION_ANIMATION_JUMPCUT early
+            // so landscape folders never flash, slide in from off-screen, or spin 90 degrees.
             val isCurrentlyLandscape = liveOrientationState == Configuration.ORIENTATION_LANDSCAPE
             var wasPlayerOpen by remember { mutableStateOf(isPlayerOpen) }
             var awaitingPortraitExit by remember { mutableStateOf(false) }
+            var revealPortraitLibraryBehindVeil by remember { mutableStateOf(false) }
             val isLandscapeExitVeilActive =
                 !isPlayerOpen && (awaitingPortraitExit || (wasPlayerOpen && isCurrentlyLandscape))
+            val suppressLibraryDuringLandscapeFlip =
+                isLandscapeExitVeilActive && !revealPortraitLibraryBehindVeil
             LaunchedEffect(isPlayerOpen) {
                 applyAdaptivePeakRefreshRate(isPlayerOpen = isPlayerOpen)
                 if (isPlayerOpen) {
                     awaitingPortraitExit = false
+                    revealPortraitLibraryBehindVeil = false
                     wasPlayerOpen = true
-                    setWindowRotationAnimation(WindowManager.LayoutParams.ROTATION_ANIMATION_ROTATE)
+                    // Commit JUMPCUT while the player is open so WMS already has it active before Back is pressed.
+                    setWindowRotationAnimation(WindowManager.LayoutParams.ROTATION_ANIMATION_JUMPCUT)
                 } else {
                     if (wasPlayerOpen) {
                         val exitedFromLandscape =
                             resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                         if (exitedFromLandscape) {
                             awaitingPortraitExit = true
+                            revealPortraitLibraryBehindVeil = false
                             wasPlayerOpen = false
                             try {
-                                withFrameNanos { }
-                                withFrameNanos { }
+                                // Step A: Commit fullscreen JUMPCUT & hidden system bars (~1 frame) before flipping.
                                 if (!viewModel.isPlayerFullScreenOpen.value && !isFinishing && !isDestroyed) {
                                     setWindowRotationAnimation(WindowManager.LayoutParams.ROTATION_ANIMATION_JUMPCUT)
-                                    requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                                     WindowInsetsControllerCompat(window, window.decorView)
-                                        .show(WindowInsetsCompat.Type.systemBars())
+                                        .hide(WindowInsetsCompat.Type.systemBars())
                                 }
-                                withTimeoutOrNull(260L) {
+                                withFrameNanos { }
+
+                                // Step B: Trigger orientation flip cleanly without competing system-bar animation.
+                                if (!viewModel.isPlayerFullScreenOpen.value && !isFinishing && !isDestroyed) {
+                                    requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                                }
+
+                                // Step C: Wait for portrait config (360ms fail-safe for tablets / Auto-Rotate sideways).
+                                withTimeoutOrNull(360L) {
                                     snapshotFlow {
                                         liveOrientationState == Configuration.ORIENTATION_PORTRAIT
                                     }.first { it }
                                 }
+
+                                // Step D: Mount Library directly in portrait behind the veil & wait 2 layout/draw frames.
+                                revealPortraitLibraryBehindVeil = true
                                 withFrameNanos { }
+                                withFrameNanos { }
+
+                                // Step E: Reveal the laid-out portrait Library and restore system bars.
                                 awaitingPortraitExit = false
-                                withFrameNanos { }
+                                if (!viewModel.isPlayerFullScreenOpen.value && !isFinishing && !isDestroyed) {
+                                    WindowInsetsControllerCompat(window, window.decorView)
+                                        .show(WindowInsetsCompat.Type.systemBars())
+                                }
+
+                                // Step F: Non-blocking cleanup so we never cancel JUMPCUT mid-transition.
+                                delay(220L)
+                                if (!viewModel.isPlayerFullScreenOpen.value && !isFinishing && !isDestroyed) {
+                                    setWindowRotationAnimation(WindowManager.LayoutParams.ROTATION_ANIMATION_ROTATE)
+                                }
                             } finally {
                                 awaitingPortraitExit = false
-                                setWindowRotationAnimation(WindowManager.LayoutParams.ROTATION_ANIMATION_ROTATE)
+                                revealPortraitLibraryBehindVeil = false
+                                if (!viewModel.isPlayerFullScreenOpen.value && !isFinishing && !isDestroyed) {
+                                    WindowInsetsControllerCompat(window, window.decorView)
+                                        .show(WindowInsetsCompat.Type.systemBars())
+                                    setWindowRotationAnimation(WindowManager.LayoutParams.ROTATION_ANIMATION_ROTATE)
+                                }
                             }
                         } else {
                             wasPlayerOpen = false
                             awaitingPortraitExit = false
+                            revealPortraitLibraryBehindVeil = false
                             withFrameNanos { }
                             withFrameNanos { }
                             if (!viewModel.isPlayerFullScreenOpen.value && !isFinishing && !isDestroyed) {
                                 requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                                 WindowInsetsControllerCompat(window, window.decorView)
                                     .show(WindowInsetsCompat.Type.systemBars())
+                                setWindowRotationAnimation(WindowManager.LayoutParams.ROTATION_ANIMATION_ROTATE)
                             }
                         }
                     } else if (!viewModel.isPlayerFullScreenOpen.value && !isFinishing && !isDestroyed) {
                         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                         WindowInsetsControllerCompat(window, window.decorView)
                             .show(WindowInsetsCompat.Type.systemBars())
+                        setWindowRotationAnimation(WindowManager.LayoutParams.ROTATION_ANIMATION_ROTATE)
                     }
                 }
             }
@@ -938,6 +974,12 @@ open class OnyxMainActivity : ComponentActivity() {
                                     onBackToLibrary = {
                                         viewModel.closeFullScreenPlayer()
                                     }
+                                )
+                            } else if (suppressLibraryDuringLandscapeFlip) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Color(0xFF000000))
                                 )
                             } else {
                                 NocturneLibraryScreen(
