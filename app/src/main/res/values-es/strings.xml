@@ -834,6 +834,15 @@
     <string name="nav_available_tabs_header">PESTAÑAS DISPONIBLES</string>
     <string name="nav_max_shortcuts_reached">Máximo de 4 atajos alcanzado</string>
     <string name="nav_max_tabs_reached">Máximo de 5 pestañas activas</string>
+    <string name="nav_top_menu_header">MENÚ SUPERIOR (⋮)</string>
+    <string name="nav_top_menu_all_hidden_hint">Todo oculto: el botón ⋮ se oculta automáticamente.</string>
+    <string name="nav_top_menu_hidden_mode_hint">Accesos directos adicionales bajo tus pestañas activas.</string>
+    <string name="nav_top_menu_default_hint">Elige qué accesos directos aparecen en el menú ⋮.</string>
+    <string name="nav_top_menu_vault_in_shortcuts_desc">Ya en accesos directos del menú superior</string>
+    <string name="nav_top_menu_vault_also_in_bar_desc">También en la barra de navegación</string>
+    <string name="nav_top_menu_vault_hidden_in_bar_desc">Oculto del menú ⋮ (en la barra de navegación)</string>
+    <string name="nav_top_menu_library_desc">Listas, favoritos y colecciones recientes</string>
+    <string name="nav_top_menu_network_stream_desc">Reproduce URL remotas y transmisiones de red</string>
     <string name="list_header_media_multiselect">LISTA Y SELECCIÓN MÚLTIPLE</string>
     <string name="list_last_media_title">Último vídeo por carpeta</string>
     <string name="list_last_media_desc">Resalta el último vídeo reproducido en cada carpeta con una insignia</string>

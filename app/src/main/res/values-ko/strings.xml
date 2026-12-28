@@ -817,6 +817,15 @@
     <string name="nav_available_tabs_header">사용 가능한 탭</string>
     <string name="nav_max_shortcuts_reached">최대 4개의 메뉴 바로가기에 도달했습니다</string>
     <string name="nav_max_tabs_reached">최대 5개의 활성 탭에 도달했습니다</string>
+    <string name="nav_top_menu_header">우측 상단 메뉴 (⋮)</string>
+    <string name="nav_top_menu_all_hidden_hint">모든 항목이 숨겨졌습니다. ⋮ 버튼이 자동으로 숨겨집니다.</string>
+    <string name="nav_top_menu_hidden_mode_hint">활성 상단 메뉴 탭 아래에 추가 바로가기가 표시됩니다.</string>
+    <string name="nav_top_menu_default_hint">우측 상단 ⋮ 메뉴에 표시할 바로가기를 선택하세요.</string>
+    <string name="nav_top_menu_vault_in_shortcuts_desc">이미 상단 메뉴 바로가기에 있음</string>
+    <string name="nav_top_menu_vault_also_in_bar_desc">탐색 바에도 표시됨</string>
+    <string name="nav_top_menu_vault_hidden_in_bar_desc">⋮ 메뉴에서 숨김 (탐색 바에 표시)</string>
+    <string name="nav_top_menu_library_desc">재생목록, 즐겨찾기 및 최근 모음</string>
+    <string name="nav_top_menu_network_stream_desc">원격 URL 및 네트워크 스트림 재생</string>
     <string name="list_header_media_multiselect">미디어 목록 및 다중 선택</string>
     <string name="list_last_media_title">폴더의 마지막 재생 미디어</string>
     <string name="list_last_media_desc">각 폴더에서 마지막으로 재생한 항목을 강조 배지로 구분</string>

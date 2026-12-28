@@ -817,6 +817,15 @@
     <string name="nav_available_tabs_header">可用标签</string>
     <string name="nav_max_shortcuts_reached">已达 4 个菜单快捷项上限</string>
     <string name="nav_max_tabs_reached">已达 5 个活动标签上限</string>
+    <string name="nav_top_menu_header">右上角菜单 (⋮)</string>
+    <string name="nav_top_menu_all_hidden_hint">所有项目均已隐藏 — ⋮ 按钮将自动隐藏。</string>
+    <string name="nav_top_menu_hidden_mode_hint">在活动顶部菜单标签页下方显示的可选额外快捷方式。</string>
+    <string name="nav_top_menu_default_hint">选择哪些快捷方式显示在右上角的 ⋮ 菜单中。</string>
+    <string name="nav_top_menu_vault_in_shortcuts_desc">已在上面的顶部菜单快捷方式中</string>
+    <string name="nav_top_menu_vault_also_in_bar_desc">同时也在导航栏中</string>
+    <string name="nav_top_menu_vault_hidden_in_bar_desc">已从 ⋮ 菜单中隐藏（在导航栏中）</string>
+    <string name="nav_top_menu_library_desc">播放列表、收藏夹与最近的合集</string>
+    <string name="nav_top_menu_network_stream_desc">播放远程网址与网络流</string>
     <string name="list_header_media_multiselect">媒体列表与多选</string>
     <string name="list_last_media_title">文件夹内上次播放</string>
     <string name="list_last_media_desc">在每个文件夹中高亮标记上次播放的视频</string>

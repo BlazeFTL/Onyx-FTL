@@ -834,6 +834,15 @@
     <string name="nav_available_tabs_header">उपलब्ध टैब</string>
     <string name="nav_max_shortcuts_reached">अधिकतम 4 मेनू शॉर्टकट पहुँचे</string>
     <string name="nav_max_tabs_reached">अधिकतम 5 सक्रिय टैब पहुँचे</string>
+    <string name="nav_top_menu_header">ऊपर-दायाँ मेनू (⋮)</string>
+    <string name="nav_top_menu_all_hidden_hint">सभी आइटम छिपे हैं — ⋮ बटन अपने आप छिप जाता है।</string>
+    <string name="nav_top_menu_hidden_mode_hint">आपके सक्रिय टॉप मेनू टैब के नीचे वैकल्पिक अतिरिक्त शॉर्टकट दिखाए गए हैं।</string>
+    <string name="nav_top_menu_default_hint">चुनें कि ऊपर-दाएँ ⋮ मेनू में कौन से शॉर्टकट दिखाई दें।</string>
+    <string name="nav_top_menu_vault_in_shortcuts_desc">ऊपर दिए गए टॉप मेनू शॉर्टकट में पहले से है</string>
+    <string name="nav_top_menu_vault_also_in_bar_desc">नेविगेशन बार में भी</string>
+    <string name="nav_top_menu_vault_hidden_in_bar_desc">⋮ मेनू से छिपा हुआ (नेविगेशन बार में)</string>
+    <string name="nav_top_menu_library_desc">प्लेलिस्ट, पसंदीदा और हालिया संग्रह</string>
+    <string name="nav_top_menu_network_stream_desc">रिमोट URL और नेटवर्क स्ट्रीम चलाएं</string>
     <string name="list_header_media_multiselect">मीडिया सूची और बहु-चयन</string>
     <string name="list_last_media_title">हर फ़ोल्डर का अंतिम मीडिया</string>
     <string name="list_last_media_desc">हर फ़ोल्डर में अंतिम चलाए गए वीडियो को बैज से अलग दिखाएँ</string>

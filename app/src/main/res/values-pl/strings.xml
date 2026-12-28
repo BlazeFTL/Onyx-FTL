@@ -868,6 +868,15 @@
     <string name="nav_available_tabs_header">DOSTĘPNE KARTY</string>
     <string name="nav_max_shortcuts_reached">Osiągnięto limit 4 skrótów menu</string>
     <string name="nav_max_tabs_reached">Osiągnięto limit 5 aktywnych kart</string>
+    <string name="nav_top_menu_header">MENU GÓRNO-PRAWE (⋮)</string>
+    <string name="nav_top_menu_all_hidden_hint">Wszystkie elementy ukryte — przycisk ⋮ znika automatycznie.</string>
+    <string name="nav_top_menu_hidden_mode_hint">Dodatkowe skróty widoczne pod aktywnymi kartami menu.</string>
+    <string name="nav_top_menu_default_hint">Wybierz skróty widoczne w prawym górnym menu ⋮.</string>
+    <string name="nav_top_menu_vault_in_shortcuts_desc">Już w skrótach górnego menu powyżej</string>
+    <string name="nav_top_menu_vault_also_in_bar_desc">Również na pasku nawigacji</string>
+    <string name="nav_top_menu_vault_hidden_in_bar_desc">Ukryte w menu ⋮ (na pasku nawigacji)</string>
+    <string name="nav_top_menu_library_desc">Listy, ulubione i ostatnie kolekcje</string>
+    <string name="nav_top_menu_network_stream_desc">Odtwarzaj adresy URL i strumienie</string>
     <string name="list_header_media_multiselect">LISTA MEDIÓW I ZAZNACZANIE</string>
     <string name="list_last_media_title">Ostatnie wideo w folderze</string>
     <string name="list_last_media_desc">Wyróżnij ostatnio odtwarzane wideo w każdym folderze</string>

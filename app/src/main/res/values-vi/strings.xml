@@ -817,6 +817,15 @@
     <string name="nav_available_tabs_header">TAB CÓ SẴN</string>
     <string name="nav_max_shortcuts_reached">Tối đa 4 lối tắt menu</string>
     <string name="nav_max_tabs_reached">Tối đa 5 tab hoạt động</string>
+    <string name="nav_top_menu_header">MENU GÓC PHẢI (⋮)</string>
+    <string name="nav_top_menu_all_hidden_hint">Tất cả mục đã ẩn — nút ⋮ sẽ tự động ẩn.</string>
+    <string name="nav_top_menu_hidden_mode_hint">Các phím tắt bổ sung tùy chọn hiển thị bên dưới tab menu chính.</string>
+    <string name="nav_top_menu_default_hint">Chọn phím tắt xuất hiện trong menu ⋮ ở góc trên bên phải.</string>
+    <string name="nav_top_menu_vault_in_shortcuts_desc">Đã có trong Phím tắt Menu trên</string>
+    <string name="nav_top_menu_vault_also_in_bar_desc">Cũng có trong Thanh điều hướng</string>
+    <string name="nav_top_menu_vault_hidden_in_bar_desc">Ẩn khỏi menu ⋮ (trong Thanh điều hướng)</string>
+    <string name="nav_top_menu_library_desc">Danh sách phát, mục yêu thích &amp; bộ sưu tập gần đây</string>
+    <string name="nav_top_menu_network_stream_desc">Phát URL từ xa &amp; luồng mạng</string>
     <string name="list_header_media_multiselect">DANH SÁCH &amp; CHỌN NHIỀU</string>
     <string name="list_last_media_title">Video cuối mỗi thư mục</string>
     <string name="list_last_media_desc">Đánh dấu video xem gần nhất trong từng thư mục</string>

@@ -834,6 +834,15 @@
     <string name="nav_available_tabs_header">SCHEDE DISPONIBILI</string>
     <string name="nav_max_shortcuts_reached">Massimo 4 scorciatoie raggiunte</string>
     <string name="nav_max_tabs_reached">Massimo 5 schede attive raggiunte</string>
+    <string name="nav_top_menu_header">MENU IN ALTO A DESTRA (⋮)</string>
+    <string name="nav_top_menu_all_hidden_hint">Tutti gli elementi nascosti — il pulsante ⋮ si nasconde automaticamente.</string>
+    <string name="nav_top_menu_hidden_mode_hint">Scorciatoie extra opzionali mostrate sotto le schede del menu attivo.</string>
+    <string name="nav_top_menu_default_hint">Scegli quali scorciatoie mostrare nel menu in alto a destra ⋮.</string>
+    <string name="nav_top_menu_vault_in_shortcuts_desc">Già tra le scorciatoie in alto</string>
+    <string name="nav_top_menu_vault_also_in_bar_desc">Anche nella barra di navigazione</string>
+    <string name="nav_top_menu_vault_hidden_in_bar_desc">Nascosto dal menu ⋮ (nella barra di navigazione)</string>
+    <string name="nav_top_menu_library_desc">Playlist, preferiti e raccolte recenti</string>
+    <string name="nav_top_menu_network_stream_desc">Riproduci URL remoti e flussi di rete</string>
     <string name="list_header_media_multiselect">LISTA E SELEZIONE MULTIPLA</string>
     <string name="list_last_media_title">Ultimo media per cartella</string>
     <string name="list_last_media_desc">Evidenzia l\'ultimo video visto in ogni cartella</string>

@@ -817,6 +817,15 @@
     <string name="nav_available_tabs_header">TAB TERSEDIA</string>
     <string name="nav_max_shortcuts_reached">Maksimum 4 pintasan menu tercapai</string>
     <string name="nav_max_tabs_reached">Maksimum 5 tab aktif tercapai</string>
+    <string name="nav_top_menu_header">MENU KANAN ATAS (⋮)</string>
+    <string name="nav_top_menu_all_hidden_hint">Semua item disembunyikan — tombol ⋮ otomatis disembunyikan.</string>
+    <string name="nav_top_menu_hidden_mode_hint">Pintasan ekstra opsional yang ditampilkan di bawah tab menu aktif.</string>
+    <string name="nav_top_menu_default_hint">Pilih pintasan yang muncul di menu kanan atas ⋮.</string>
+    <string name="nav_top_menu_vault_in_shortcuts_desc">Sudah ada di Pintasan Menu Atas di atas</string>
+    <string name="nav_top_menu_vault_also_in_bar_desc">Juga di Bilah Navigasi</string>
+    <string name="nav_top_menu_vault_hidden_in_bar_desc">Disembunyikan dari menu ⋮ (di Bilah Navigasi)</string>
+    <string name="nav_top_menu_library_desc">Daftar putar, favorit &amp; koleksi terbaru</string>
+    <string name="nav_top_menu_network_stream_desc">Putar URL jarak jauh &amp; aliran jaringan</string>
     <string name="list_header_media_multiselect">DAFTAR MEDIA &amp; MULTI-PILIH</string>
     <string name="list_last_media_title">Media terakhir tiap folder</string>
     <string name="list_last_media_desc">Bedakan video terakhir diputar di tiap folder dengan lencana sorotan</string>

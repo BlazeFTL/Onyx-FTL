@@ -868,6 +868,15 @@
     <string name="nav_available_tabs_header">ДОСТУПНЫЕ ВКЛАДКИ</string>
     <string name="nav_max_shortcuts_reached">Достигнут предел: 4 ярлыка меню</string>
     <string name="nav_max_tabs_reached">Достигнут предел: 5 активных вкладок</string>
+    <string name="nav_top_menu_header">МЕНЮ В УГОЛКЕ (⋮)</string>
+    <string name="nav_top_menu_all_hidden_hint">Все элементы скрыты — кнопка ⋮ исчезает автоматически.</string>
+    <string name="nav_top_menu_hidden_mode_hint">Дополнительные ярлыки под активными вкладками меню.</string>
+    <string name="nav_top_menu_default_hint">Выберите ярлыки для меню ⋮ в правом верхнем углу.</string>
+    <string name="nav_top_menu_vault_in_shortcuts_desc">Уже в быстрых ярлыках выше</string>
+    <string name="nav_top_menu_vault_also_in_bar_desc">Также в панели навигации</string>
+    <string name="nav_top_menu_vault_hidden_in_bar_desc">Скрыто из меню ⋮ (в панели навигации)</string>
+    <string name="nav_top_menu_library_desc">Плейлисты, избранное и недавнее</string>
+    <string name="nav_top_menu_network_stream_desc">Воспроизведение URL и потоков</string>
     <string name="list_header_media_multiselect">СПИСОК И МУЛЬТИВЫБОР</string>
     <string name="list_last_media_title">Последнее видео в папке</string>
     <string name="list_last_media_desc">Отмечать значком последнее воспроизведённое видео в каждой папке</string>
