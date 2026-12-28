@@ -1,0 +1,23 @@
+{
+  "active": false,
+  "id": "onyx_notice_test_01",
+  "size": "standard",
+  "maxHeightFraction": 0.0,
+  "icon": "sparkles",
+  "badge": "NOTE",
+  "title": "Hello from Onyx",
+  "body": "Built solo and free forever—no ads, nothing locked. Pitch in if you want to and if you can, and if not, just enjoy the app.",
+  "bullets": [],
+  "footerNote": "",
+  "primaryButton": {
+    "label": "Open GitHub",
+    "action": "open_url",
+    "url": "https://github.com/groversam1211-ux/Onyx"
+  },
+  "secondaryButton": null,
+  "ignoreLabel": "Ignore",
+  "minVersionCode": 1,
+  "maxVersionCode": 999999,
+  "minDaysInstalled": 0,
+  "expiresAt": ""
+}
