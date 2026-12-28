@@ -3,8 +3,11 @@ package com.example.ui
 import android.Manifest
 import android.app.Application
 import android.app.RecoverableSecurityException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.content.IntentSender
 import android.content.pm.PackageManager
 import android.database.ContentObserver
@@ -87,6 +90,11 @@ import com.example.model.formatFileSize
 import com.example.player.OnlineSubtitleManager
 import com.example.player.OnyxMediaSessionBridge
 import com.example.player.PlayerEngineManager
+import com.example.BuildConfig
+import com.example.notice.HomepageNoticeActionType
+import com.example.notice.HomepageNoticeButton
+import com.example.notice.HomepageNoticeManager
+import com.example.notice.HomepageNoticeManifest
 import com.example.update.ENABLE_IN_APP_UPDATER
 import com.example.update.UpdateCheckOutcome
 import com.example.update.UpdateDownloadState
@@ -835,6 +843,11 @@ class NocturneViewModel @JvmOverloads constructor(
     private val hasRunStartupUpdateCheckThisSession = AtomicBoolean(false)
     private var updateDownloadJob: Job? = null
 
+    // Isolated on-will GitHub JSON Homepage Notice state (separate from update.json)
+    private val _activeHomepageNotice = MutableStateFlow<HomepageNoticeManifest?>(null)
+    val activeHomepageNotice: StateFlow<HomepageNoticeManifest?> = _activeHomepageNotice.asStateFlow()
+    private val hasRunStartupHomepageNoticeCheck = AtomicBoolean(false)
+
     private val _playbackSessionId = MutableStateFlow(0)
     val playbackSessionId: StateFlow<Int> = _playbackSessionId.asStateFlow()
 
@@ -1540,6 +1553,9 @@ class NocturneViewModel @JvmOverloads constructor(
             // Instant once-per-cold-session update & notice check in app-root viewModelScope (never cancelled by tab switches)
             viewModelScope.launch(Dispatchers.IO) {
                 checkForUpdatesOnStartupIfEligible()
+            }
+            viewModelScope.launch(Dispatchers.IO) {
+                checkHomepageNoticeOnStartupIfEligible()
             }
             // Observe active video changes (including Auto-Play Next) to keep per-folder / per-playlist
             // last-played maps updated and cache whether explicitWatched needs clearing on rewatch.
@@ -7729,6 +7745,86 @@ class NocturneViewModel @JvmOverloads constructor(
                 message = localizedString(R.string.update_launch_installer_failed),
                 fallbackUrl = fallback
             )
+        }
+    }
+
+    private suspend fun checkHomepageNoticeOnStartupIfEligible() {
+        if (isExternalPlayerOnly || _isExternalIntentSession.value) return
+        if (!hasRunStartupHomepageNoticeCheck.compareAndSet(false, true)) return
+
+        val manifest = HomepageNoticeManager.fetchManifest(prefs) ?: return
+        val app = getApplication<Application>()
+        val firstInstallTimeMs = runCatching {
+            val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                app.packageManager.getPackageInfo(
+                    app.packageName,
+                    PackageManager.PackageInfoFlags.of(0L)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                app.packageManager.getPackageInfo(app.packageName, 0)
+            }
+            pkgInfo.firstInstallTime
+        }.getOrDefault(0L)
+
+        val eligible = HomepageNoticeManager.isNoticeEligible(
+            manifest = manifest,
+            currentVersionCode = BuildConfig.VERSION_CODE,
+            firstInstallTimeMs = firstInstallTimeMs,
+            dismissedIds = prefs.dismissedHomepageNoticeIds
+        )
+        if (eligible) {
+            _activeHomepageNotice.value = manifest
+        }
+    }
+
+    fun dismissActiveHomepageNoticePermanently() {
+        val currentId = _activeHomepageNotice.value?.id
+        if (!currentId.isNullOrBlank()) {
+            prefs.addDismissedHomepageNoticeId(currentId)
+        }
+        _activeHomepageNotice.value = null
+    }
+
+    fun handleHomepageNoticeButton(
+        button: HomepageNoticeButton,
+        onOpenSupportSheet: (() -> Unit)? = null
+    ) {
+        dismissActiveHomepageNoticePermanently()
+        val app = getApplication<Application>()
+        when (button.action) {
+            HomepageNoticeActionType.OPEN_URL -> {
+                openHomepageNoticeUrlSafely(app, button.url)
+            }
+
+            HomepageNoticeActionType.COPY_TEXT -> {
+                val textToCopy = button.copyValue.ifBlank { button.url }.trim()
+                if (textToCopy.isNotEmpty()) {
+                    runCatching {
+                        val clipboard = app.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        clipboard?.setPrimaryClip(ClipData.newPlainText("Onyx", textToCopy))
+                        Toast.makeText(app, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+
+            HomepageNoticeActionType.OPEN_SUPPORT_SHEET -> {
+                if (onOpenSupportSheet != null) {
+                    onOpenSupportSheet()
+                } else {
+                    openHomepageNoticeUrlSafely(app, button.url)
+                }
+            }
+        }
+    }
+
+    private fun openHomepageNoticeUrlSafely(context: Context, rawUrl: String) {
+        val trimmed = rawUrl.trim()
+        if (!HomepageNoticeManager.isValidHttpsUrl(trimmed)) return
+        runCatching {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(trimmed))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
         }
     }
 

@@ -337,6 +337,7 @@ import com.example.ui.components.rememberFolderSelectionProgress
 import com.example.ui.components.rememberSelectionModeProgress
 import com.example.ui.components.rememberSelectionProgress
 import com.example.ui.components.rememberUnselectedDimAlpha
+import com.example.ui.notice.OnyxHomepageNoticeOverlay
 import com.example.ui.player.ControlsAndGesturesDialog
 import com.example.ui.playlists.AddVideosToPlaylistDialog
 import com.example.ui.playlists.VideoPlaylistsScreen
@@ -641,6 +642,8 @@ fun NocturneLibraryScreen(
     val isPlayerFullScreenOpen by viewModel.isPlayerFullScreenOpen.collectAsState()
     val activeUpdateNotice by viewModel.activeUpdateNotice.collectAsState()
     val updateDownloadState by viewModel.updateDownloadState.collectAsState()
+    val isCheckingForUpdates by viewModel.isCheckingForUpdates.collectAsState()
+    val activeHomepageNotice by viewModel.activeHomepageNotice.collectAsState()
 
     val currentEngineVideo by viewModel.playerEngine.currentVideo.collectAsState()
     val isEnginePlaying by viewModel.playerEngine.isPlaying.collectAsState()
@@ -3211,6 +3214,44 @@ fun NocturneLibraryScreen(
                 onOpenInstallPermissionSettings = { viewModel.openInstallPermissionSettings() },
                 onInstallNow = { viewModel.installDownloadedUpdateApk() },
                 onRefreshInstallPermission = { viewModel.refreshInstallPermissionState() }
+            )
+        }
+
+        val isEligibleForHomepageNotice =
+            activeHomepageNotice != null &&
+                pendingUpdateNotice == null &&
+                !isCheckingForUpdates &&
+                !isPlayerFullScreenOpen &&
+                !isExternalIntentSession &&
+                activeSubScreen == LibrarySubScreen.NONE &&
+                activeTab == BottomTab.HOME &&
+                selectedFolder == null &&
+                hasStoragePermission &&
+                !showManageStoragePermissionDialog &&
+                !showVaultAllFilesAccessDialog &&
+                !showHiddenFoldersPermissionDialog
+
+        var homepageNoticeSettledId by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(isEligibleForHomepageNotice, activeHomepageNotice?.id) {
+            val targetId = activeHomepageNotice?.id
+            if (isEligibleForHomepageNotice && !targetId.isNullOrBlank()) {
+                delay(450L)
+                homepageNoticeSettledId = targetId
+            } else {
+                homepageNoticeSettledId = null
+            }
+        }
+
+        val settledHomepageNotice = activeHomepageNotice
+        if (isEligibleForHomepageNotice &&
+            settledHomepageNotice != null &&
+            homepageNoticeSettledId == settledHomepageNotice.id
+        ) {
+            OnyxHomepageNoticeOverlay(
+                manifest = settledHomepageNotice,
+                onIgnore = { viewModel.dismissActiveHomepageNoticePermanently() },
+                onDismiss = { viewModel.dismissActiveHomepageNoticePermanently() },
+                onButtonClick = { button -> viewModel.handleHomepageNoticeButton(button) }
             )
         }
 

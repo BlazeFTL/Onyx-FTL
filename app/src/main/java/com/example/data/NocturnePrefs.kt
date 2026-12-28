@@ -2947,6 +2947,39 @@ class NocturnePrefs(context: Context) {
         ignoredNoticeIds = updated
     }
 
+    var dismissedHomepageNoticeIds: Set<String>
+        get() = prefs.getStringSet(KEY_DISMISSED_HOMEPAGE_NOTICE_IDS, emptySet())?.toSet() ?: emptySet()
+        set(value) {
+            prefs.edit().putStringSet(KEY_DISMISSED_HOMEPAGE_NOTICE_IDS, value.toSet()).apply()
+        }
+
+    fun addDismissedHomepageNoticeId(noticeId: String) {
+        val trimmed = noticeId.trim()
+        if (trimmed.isEmpty()) return
+        val updated = LinkedHashSet<String>(dismissedHomepageNoticeIds).apply {
+            remove(trimmed)
+            add(trimmed)
+        }
+        val bounded = if (updated.size > MAX_DISMISSED_HOMEPAGE_NOTICE_IDS) {
+            updated.toList().takeLast(MAX_DISMISSED_HOMEPAGE_NOTICE_IDS).toSet()
+        } else {
+            updated.toSet()
+        }
+        dismissedHomepageNoticeIds = bounded
+    }
+
+    var homepageNoticeEtag: String
+        get() = prefs.getString(KEY_HOMEPAGE_NOTICE_ETAG, "") ?: ""
+        set(value) {
+            prefs.edit().putString(KEY_HOMEPAGE_NOTICE_ETAG, value).apply()
+        }
+
+    var homepageNoticeCachedJson: String
+        get() = prefs.getString(KEY_HOMEPAGE_NOTICE_CACHED_JSON, "") ?: ""
+        set(value) {
+            prefs.edit().putString(KEY_HOMEPAGE_NOTICE_CACHED_JSON, value).apply()
+        }
+
     fun getRecentSettingsSearches(): List<String> {
         val raw = prefs.getString(KEY_RECENT_SETTINGS_SEARCHES, null) ?: return emptyList()
         return try {
@@ -3030,6 +3063,10 @@ class NocturnePrefs(context: Context) {
         private const val KEY_EXTERNAL_POS_LRU_ORDER = "onyx_ext_pos_lru_order_v1"
         private const val KEY_AUTO_CHECK_UPDATES = "onyx_auto_check_updates_v1"
         private const val KEY_IGNORED_NOTICE_IDS = "onyx_ignored_notice_ids_v1"
+        private const val KEY_DISMISSED_HOMEPAGE_NOTICE_IDS = "onyx_dismissed_homepage_notice_ids_v1"
+        private const val KEY_HOMEPAGE_NOTICE_ETAG = "onyx_homepage_notice_etag_v1"
+        private const val KEY_HOMEPAGE_NOTICE_CACHED_JSON = "onyx_homepage_notice_cached_json_v1"
+        private const val MAX_DISMISSED_HOMEPAGE_NOTICE_IDS = 60
         private const val KEY_RECENT_SETTINGS_SEARCHES = "onyx_recent_settings_searches_v1"
         private const val KEY_VAULT_LAYOUT_MODE = "onyx_vault_layout_mode_v1"
         private const val KEY_VAULT_LAYOUT_MODE_V2 = "onyx_vault_layout_mode_v2"
