@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import android.view.Surface
 import android.view.SurfaceView
 import android.webkit.CookieManager
 import androidx.annotation.OptIn
@@ -55,6 +56,7 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
 import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
@@ -145,9 +147,20 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
+internal const val ULTRA_SLOW_FRAME_RATE_THRESHOLD = 0.25f
+internal const val AUDIO_TRACK_TARGET_PCM_BUFFER_DURATION_US = 250_000
+
 internal fun quantizePlaybackSpeed(speed: Float): Float {
     if (!speed.isFinite()) return 1.0f
     return ((speed * 20f).roundToInt() / 20f).coerceIn(0.1f, 5.0f)
+}
+
+internal fun resolveVideoChangeFrameRateStrategy(speed: Float): Int {
+    return if (speed <= ULTRA_SLOW_FRAME_RATE_THRESHOLD) {
+        C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
+    } else {
+        C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
+    }
 }
 
 internal fun isolateScopedQueue(
@@ -2543,9 +2556,17 @@ class PlayerEngineManager(
             }
             activeAudioProcessor = processor
             syncEqualizerProcessorState()
+            // Always use Media3's software SonicAudioProcessor instead of hardware AudioTrack.setPlaybackParams
+            // so speeds below 0.5x (0.1x, 0.2x, 0.3x) stay strictly wall-clock accurate without HAL clamping/stalling.
+            // Keep target PCM buffer at Media3's safe 250ms minimum to cut speed-switch latency in half.
             return DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(enableFloatOutput)
-                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                .setEnableAudioOutputPlaybackParameters(false)
+                .setAudioTrackBufferSizeProvider(
+                    DefaultAudioTrackBufferSizeProvider.Builder()
+                        .setTargetPcmBufferDurationUs(AUDIO_TRACK_TARGET_PCM_BUFFER_DURATION_US)
+                        .build()
+                )
                 .setAudioProcessors(arrayOf(processor, equalizerProcessor))
                 .build()
         }
@@ -3006,7 +3027,7 @@ class PlayerEngineManager(
             }
         }
 
-        val frameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
+        val frameRateStrategy = resolveVideoChangeFrameRateStrategy(_playbackSpeed.value)
 
         val player = ExoPlayer.Builder(context)
             .setRenderersFactory(renderersFactory)
@@ -3029,7 +3050,7 @@ class PlayerEngineManager(
         lastAppliedScrubbingPlayer = null
         applyScrubbingModeParametersIfChanged(player, activeScrubbingToleranceFraction)
 
-        player.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
+        player.videoChangeFrameRateStrategy = frameRateStrategy
 
         // Spec 4: Gapless, Zero-Jitter Video Looping (Repeat Mode)
         player.pauseAtEndOfMediaItems = false
@@ -3925,7 +3946,7 @@ class PlayerEngineManager(
         }
 
         _currentPositionMs.value = startPosMs
-        player.setPlaybackParameters(PlaybackParameters(_playbackSpeed.value))
+        applyPlaybackParametersAndFrameRateStrategy(player, PlaybackParameters(_playbackSpeed.value))
         applyVolumeAndUltraSlowAudioGuard()
 
         if (isRemoteHttpUrl) {
@@ -4160,7 +4181,7 @@ class PlayerEngineManager(
         } else {
             Player.REPEAT_MODE_OFF
         }
-        player.setPlaybackParameters(PlaybackParameters(_playbackSpeed.value))
+        applyPlaybackParametersAndFrameRateStrategy(player, PlaybackParameters(_playbackSpeed.value))
         applyVolumeAndUltraSlowAudioGuard()
         syncEqualizerProcessorState()
         val pos = player.currentPosition.coerceAtLeast(0L)
@@ -4394,7 +4415,7 @@ class PlayerEngineManager(
         } else {
             Player.REPEAT_MODE_OFF
         }
-        player.setPlaybackParameters(PlaybackParameters(_playbackSpeed.value))
+        applyPlaybackParametersAndFrameRateStrategy(player, PlaybackParameters(_playbackSpeed.value))
         applyVolumeAndUltraSlowAudioGuard()
 
         clearPartialMkvTrackingState()
@@ -4925,7 +4946,7 @@ class PlayerEngineManager(
         warmLoadedVideoUri = video.uri
         _currentPositionMs.value = safePos
         _playbackSpeed.value = preservedPlaybackParameters.speed
-        player.setPlaybackParameters(preservedPlaybackParameters)
+        applyPlaybackParametersAndFrameRateStrategy(player, preservedPlaybackParameters)
         applyVolumeAndUltraSlowAudioGuard()
         OnyxPlayerCoordinator.registerActivePlayer(owner = this) {
             releaseForCoordinatorHandoff()
@@ -5594,6 +5615,37 @@ class PlayerEngineManager(
         }
     }
 
+    private fun applyPlaybackParametersAndFrameRateStrategy(
+        player: ExoPlayer,
+        playbackParameters: PlaybackParameters
+    ) {
+        val targetStrategy = resolveVideoChangeFrameRateStrategy(playbackParameters.speed)
+        if (player.videoChangeFrameRateStrategy != targetStrategy) {
+            player.videoChangeFrameRateStrategy = targetStrategy
+            if (targetStrategy == C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF) {
+                clearSurfaceFrameRateHint()
+            }
+        }
+        player.setPlaybackParameters(playbackParameters)
+    }
+
+    private fun clearSurfaceFrameRateHint() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val surface = boundSurfaceViewRef?.get()?.holder?.surface ?: return
+        if (!surface.isValid) return
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                surface.setFrameRate(
+                    0f,
+                    Surface.FRAME_RATE_COMPATIBILITY_DEFAULT,
+                    Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS
+                )
+            } else {
+                surface.setFrameRate(0f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+            }
+        }
+    }
+
     fun setPlaybackSpeed(speed: Float) {
         val rounded = quantizePlaybackSpeed(speed)
         baseUserPlaybackSpeed = rounded
@@ -5613,7 +5665,9 @@ class PlayerEngineManager(
         }
         if (!isSpeedHoldActive) {
             _playbackSpeed.value = rounded
-            _exoPlayerFlow.value?.setPlaybackParameters(PlaybackParameters(rounded))
+            _exoPlayerFlow.value?.let { player ->
+                applyPlaybackParametersAndFrameRateStrategy(player, PlaybackParameters(rounded))
+            }
             applyVolumeAndUltraSlowAudioGuard()
         }
     }
@@ -5622,7 +5676,9 @@ class PlayerEngineManager(
         isSpeedHoldActive = active
         val target = if (active) multiplier.coerceIn(0.1f, 5.0f) else baseUserPlaybackSpeed
         _playbackSpeed.value = target
-        _exoPlayerFlow.value?.setPlaybackParameters(PlaybackParameters(target))
+        _exoPlayerFlow.value?.let { player ->
+            applyPlaybackParametersAndFrameRateStrategy(player, PlaybackParameters(target))
+        }
         applyVolumeAndUltraSlowAudioGuard()
     }
 
@@ -8055,7 +8111,7 @@ class PlayerEngineManager(
      * without spamming StateFlow emissions while TimelineClockState handles isolated bottom timeline UI polling.
      */
     fun syncFramePositionFromUi() {
-        if (isUserScrubbing || isOverlayMenuOpen) return
+        if (isUserScrubbing) return
 
         val player = _exoPlayerFlow.value ?: return
         val pos = player.currentPosition.coerceAtLeast(0L)
@@ -8080,7 +8136,7 @@ class PlayerEngineManager(
                 val hasExternalSubtitles = parsedExternalSubtitles.isNotEmpty() && _subtitlesEnabled.value
                 val telemetryEnabled = prefs.globalSettings.liveDecoderDebugOverlay
 
-                if (playing && !isUserScrubbing && !isOverlayMenuOpen) {
+                if (playing && !isUserScrubbing) {
                     if (hasExternalSubtitles || exoNativeCueText != null) {
                         syncFramePositionFromUi()
                     }
@@ -8107,7 +8163,7 @@ class PlayerEngineManager(
                 }
 
                 val nextDelayMs = when {
-                    !playing || isUserScrubbing || isOverlayMenuOpen -> 500L
+                    !playing || isUserScrubbing -> 500L
                     hasExternalSubtitles -> 66L
                     telemetryEnabled -> 1_000L
                     else -> 8_000L

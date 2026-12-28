@@ -1272,18 +1272,14 @@ fun NocturnePlayerScreen(
 
     val isAspectRatioSheetOpen = false
     val isSpeedSheetOpen = activeModal == ActivePlayerModal.PLAYBACK_SPEED
-    val shouldPollTimeline = isPlaying &&
-        isHudVisible &&
-        !isLocked &&
-        !isSystemPipMode &&
-        !isInAppPipActive &&
-        !isAnyScrubbing &&
-        !isAudioMenuOpen &&
-        !isSubtitleMenuOpen &&
-        !isToolsMenuOpen &&
-        !isAspectRatioSheetOpen &&
-        !isSpeedSheetOpen &&
-        activeRightDrawer == ActiveRightDrawer.NONE
+    val shouldPollTimeline = shouldPollPlayerTimeline(
+        isPlaying = isPlaying,
+        isHudVisible = isHudVisible,
+        isLocked = isLocked,
+        isSystemPipMode = isSystemPipMode,
+        isInAppPipActive = isInAppPipActive,
+        isAnyScrubbing = isAnyScrubbing
+    )
 
     // Instant one-shot timeline sync whenever HUD wakes up (covers paused/idle HUD-hidden transitions)
     LaunchedEffect(isHudVisible, exoPlayer) {
@@ -5618,9 +5614,9 @@ fun NocturnePlayerScreen(
                 }
 
                 ActiveRightDrawer.CHAPTERS -> {
-                    ChaptersRightDrawer(
+                    ChaptersDrawerSlot(
                         chapters = chapters,
-                        currentPositionMs = timelineClock.positionMs,
+                        timelineClock = timelineClock,
                         accentColor = onyxTheme.cinemaSafeAccent,
                         onSelectChapter = { chapter ->
                             lockTimelineSeek(chapter.startMs)
@@ -7452,6 +7448,37 @@ private fun ThemedTransportCluster(
     }
     }
 }
+
+@Composable
+private fun ChaptersDrawerSlot(
+    chapters: List<VideoChapter>,
+    timelineClock: TimelineClockState,
+    accentColor: Color,
+    onSelectChapter: (VideoChapter) -> Unit,
+    onClose: () -> Unit
+) {
+    ChaptersRightDrawer(
+        chapters = chapters,
+        currentPositionMs = timelineClock.positionMs,
+        accentColor = accentColor,
+        onSelectChapter = onSelectChapter,
+        onClose = onClose
+    )
+}
+
+internal fun shouldPollPlayerTimeline(
+    isPlaying: Boolean,
+    isHudVisible: Boolean,
+    isLocked: Boolean,
+    isSystemPipMode: Boolean,
+    isInAppPipActive: Boolean,
+    isAnyScrubbing: Boolean
+): Boolean = isPlaying &&
+    isHudVisible &&
+    !isLocked &&
+    !isSystemPipMode &&
+    !isInAppPipActive &&
+    !isAnyScrubbing
 
 internal fun adaptiveTimelinePollIntervalMs(refreshRateHz: Float): Long {
     return if (refreshRateHz >= 120f) 32L else 50L
