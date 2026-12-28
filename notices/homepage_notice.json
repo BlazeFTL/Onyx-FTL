@@ -1,20 +1,29 @@
 {
-  "active": false,
-  "id": "onyx_notice_test_01",
-  "size": "standard",
-  "maxHeightFraction": 0.0,
+  "active": true,
+  "id": "onyx_test_full_01",
+  "size": "expanded",
+  "maxHeightFraction": 0.88,
   "icon": "sparkles",
-  "badge": "NOTE",
-  "title": "Hello from Onyx",
-  "body": "Built solo and free forever—no ads, nothing locked. Pitch in if you want to and if you can, and if not, just enjoy the app.",
-  "bullets": [],
-  "footerNote": "",
+  "badge": "FROM THE DEV",
+  "title": "Welcome to the Next Chapter of Onyx",
+  "body": "Onyx is built solo with one goal: a fast, distraction-free offline player that stays completely free—zero ads, zero trackers, and nothing locked behind paywalls.\n\nThis is a live test of Onyx's new homepage notice sheet. You'll only ever see messages like this on rare occasions for major updates, community polls, or optional ways to support the project—never in your phone's notification bar.",
+  "bullets": [
+    "Adapts automatically to all 10 Onyx themes and Light, Dark, and AMOLED modes",
+    "Scrolls cleanly on any screen size or system font scale with sticky action buttons",
+    "Tap Ignore once and this exact notice stays gone permanently",
+    "Zero Firebase, zero background trackers, and zero impact on offline playback"
+  ],
+  "footerNote": "Test ID: onyx_test_full_01 • Built solo, free forever",
   "primaryButton": {
     "label": "Open GitHub",
     "action": "open_url",
     "url": "https://github.com/groversam1211-ux/Onyx"
   },
-  "secondaryButton": null,
+  "secondaryButton": {
+    "label": "Copy Repo Link",
+    "action": "copy_text",
+    "copyValue": "https://github.com/groversam1211-ux/Onyx"
+  },
   "ignoreLabel": "Ignore",
   "minVersionCode": 1,
   "maxVersionCode": 999999,
