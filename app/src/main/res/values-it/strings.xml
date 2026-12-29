@@ -990,6 +990,8 @@
     <string name="audio_preferred_lang_desc">Selezione auto (Ricorda stato ha priorità)</string>
     <string name="audio_header_boost_decoding">BOOST VOLUME E DECODIFICA</string>
     <string name="audio_volume_boost_limit_title">Limite boost volume (200% boost)</string>
+    <string name="audio_extended_volume_boost_title">Amplificazione volume estesa (300%)</string>
+    <string name="audio_extended_volume_boost_desc">Consente di amplificare fino al 300% i video silenziosi. Potrebbe distorcere l\'audio alto.</string>
     <string name="audio_header_output_channels">CANALI USCITA AUDIO</string>
     <string name="audio_header_focus_headphones">FOCUS E CUFFIE</string>
     <string name="audio_focus_loss_title">Pausa su perdita focus audio</string>
@@ -1403,6 +1405,8 @@
     <string name="search_item_audio_preferred_language_subtitle">Selezione auto tracce (inglese, giapponese, hindi, ecc.)</string>
     <string name="search_item_audio_volume_boost_title">Limite boost volume (200% boost)</string>
     <string name="search_item_audio_volume_boost_subtitle">Attiva amplificazione software fino al 200%</string>
+    <string name="search_item_audio_extended_volume_boost_title">Amplificazione volume estesa (300%)</string>
+    <string name="search_item_audio_extended_volume_boost_subtitle">Consente di amplificare fino al 300% i video silenziosi. Potrebbe distorcere l\'audio alto.</string>
     <string name="search_item_audio_output_channels_title">Canali uscita audio</string>
     <string name="search_item_audio_output_channels_subtitle">Scegli Stereo, Mono o layout originale</string>
     <string name="search_item_audio_focus_loss_title">Pausa su perdita focus audio</string>

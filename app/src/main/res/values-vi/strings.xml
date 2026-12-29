@@ -973,6 +973,8 @@
     <string name="audio_preferred_lang_desc">Tự chọn kênh khớp (Ghi nhớ trạng thái ưu tiên hơn)</string>
     <string name="audio_header_boost_decoding">TĂNG ÂM &amp; GIẢI MÃ</string>
     <string name="audio_volume_boost_limit_title">Giới hạn tăng âm mặc định (200%)</string>
+    <string name="audio_extended_volume_boost_title">Tăng âm lượng tối đa (300%)</string>
+    <string name="audio_extended_volume_boost_desc">Cho phép tăng đến 300% cho video quá nhỏ. Có thể làm rè âm lượng lớn trên loa.</string>
     <string name="audio_header_output_channels">KÊNH ĐẦU RA ÂM THANH</string>
     <string name="audio_header_focus_headphones">TIÊU ĐIỂM &amp; TAI NGHE</string>
     <string name="audio_focus_loss_title">Dừng khi mất tiêu điểm âm</string>
@@ -1381,6 +1383,8 @@
     <string name="search_item_audio_preferred_language_subtitle">Tự chọn kênh khớp (Anh, Nhật, Hindi, Tây Ban Nha…)</string>
     <string name="search_item_audio_volume_boost_title">Giới hạn tăng âm (200%)</string>
     <string name="search_item_audio_volume_boost_subtitle">Cho phép khuếch đại âm thanh phần mềm tối đa 200%</string>
+    <string name="search_item_audio_extended_volume_boost_title">Tăng âm lượng tối đa (300%)</string>
+    <string name="search_item_audio_extended_volume_boost_subtitle">Cho phép tăng đến 300% cho video quá nhỏ. Có thể làm rè âm lượng lớn trên loa.</string>
     <string name="search_item_audio_output_channels_title">Kênh đầu ra âm thanh</string>
     <string name="search_item_audio_output_channels_subtitle">Chọn trộn Stereo, Mono hoặc bố cục kênh gốc</string>
     <string name="search_item_audio_focus_loss_title">Dừng khi mất tiêu điểm âm</string>

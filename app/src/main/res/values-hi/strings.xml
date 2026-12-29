@@ -990,6 +990,8 @@
     <string name="audio_preferred_lang_desc">मेल खाने वाले ऑडियो ट्रैक स्वतः चुनता है (प्रति-वीडियो स्थिति प्राथमिकता पाती है)</string>
     <string name="audio_header_boost_decoding">वॉल्यूम बूस्ट और डिकोडिंग</string>
     <string name="audio_volume_boost_limit_title">डिफ़ॉल्ट वॉल्यूम बूस्ट सीमा (200% बूस्ट)</string>
+    <string name="audio_extended_volume_boost_title">विस्तृत वॉल्यूम बूस्ट (300%)</string>
+    <string name="audio_extended_volume_boost_desc">बहुत धीमी आवाज़ वाले वीडियो के लिए 300% तक बूस्ट की अनुमति दें। स्पीकर पर तेज़ आवाज़ फट सकती है।</string>
     <string name="audio_header_output_channels">ऑडियो आउटपुट चैनल</string>
     <string name="audio_header_focus_headphones">फ़ोकस और हेडफ़ोन व्यवहार</string>
     <string name="audio_focus_loss_title">ऑडियो फ़ोकस खोने पर पॉज़ करें</string>
@@ -1403,6 +1405,8 @@
     <string name="search_item_audio_preferred_language_subtitle">मेल खाने वाले ऑडियो ट्रैक स्वतः चुनें (अंग्रेज़ी, जापानी, हिंदी आदि)</string>
     <string name="search_item_audio_volume_boost_title">डिफ़ॉल्ट वॉल्यूम बूस्ट सीमा (200% बूस्ट)</string>
     <string name="search_item_audio_volume_boost_subtitle">200% तक तेज़ सॉफ़्टवेयर ऑडियो बूस्ट सक्षम करें</string>
+    <string name="search_item_audio_extended_volume_boost_title">विस्तृत वॉल्यूम बूस्ट (300%)</string>
+    <string name="search_item_audio_extended_volume_boost_subtitle">बहुत धीमी आवाज़ वाले वीडियो के लिए 300% तक बूस्ट की अनुमति दें। स्पीकर पर तेज़ आवाज़ फट सकती है।</string>
     <string name="search_item_audio_output_channels_title">ऑडियो आउटपुट चैनल</string>
     <string name="search_item_audio_output_channels_subtitle">स्टीरियो डाउनमिक्स, मोनो या मूल चैनल लेआउट चुनें</string>
     <string name="search_item_audio_focus_loss_title">ऑडियो फ़ोकस खोने पर पॉज़ करें</string>

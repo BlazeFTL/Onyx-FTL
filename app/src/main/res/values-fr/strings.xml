@@ -990,6 +990,8 @@
     <string name="audio_preferred_lang_desc">Sélection auto (Mémoriser l\'état par vidéo prioritaire)</string>
     <string name="audio_header_boost_decoding">AMPLIFICATION &amp; DÉCODAGE</string>
     <string name="audio_volume_boost_limit_title">Limite d\'amplification (200% boost)</string>
+    <string name="audio_extended_volume_boost_title">Amplification de volume (300 %)</string>
+    <string name="audio_extended_volume_boost_desc">Permet d\'amplifier jusqu\'à 300 % les vidéos très calmes. Peut saturer le son sur les haut-parleurs.</string>
     <string name="audio_header_output_channels">CANAUX DE SORTIE AUDIO</string>
     <string name="audio_header_focus_headphones">FOCUS &amp; CASQUE</string>
     <string name="audio_focus_loss_title">Pause si perte focus audio</string>
@@ -1403,6 +1405,8 @@
     <string name="search_item_audio_preferred_language_subtitle">Sélection auto des pistes audio (anglais, japonais, hindi, etc.)</string>
     <string name="search_item_audio_volume_boost_title">Limite amplification (200% boost)</string>
     <string name="search_item_audio_volume_boost_subtitle">Activer l\'amplification logicielle jusqu\'à 200%</string>
+    <string name="search_item_audio_extended_volume_boost_title">Amplification de volume (300 %)</string>
+    <string name="search_item_audio_extended_volume_boost_subtitle">Permet d\'amplifier jusqu\'à 300 % les vidéos très calmes. Peut saturer le son sur les haut-parleurs.</string>
     <string name="search_item_audio_output_channels_title">Canaux de sortie audio</string>
     <string name="search_item_audio_output_channels_subtitle">Choisir mixage stéréo, mono ou disposition originale</string>
     <string name="search_item_audio_focus_loss_title">Pause perte focus audio</string>

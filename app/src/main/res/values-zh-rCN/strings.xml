@@ -973,6 +973,8 @@
     <string name="audio_preferred_lang_desc">自动选择匹配音轨（单视频记住状态优先）</string>
     <string name="audio_header_boost_decoding">音量增强与解码</string>
     <string name="audio_volume_boost_limit_title">默认音量增强上限 (200% 增强)</string>
+    <string name="audio_extended_volume_boost_title">超级音量增强（300%）</string>
+    <string name="audio_extended_volume_boost_desc">允许将极安静视频的音量增强至 300%。使用外放时可能会导致音质失真。</string>
     <string name="audio_header_output_channels">音频输出声道</string>
     <string name="audio_header_focus_headphones">音频焦点与耳机规则</string>
     <string name="audio_focus_loss_title">失去音频焦点时暂停</string>
@@ -1381,6 +1383,8 @@
     <string name="search_item_audio_preferred_language_subtitle">自动选择匹配音轨（英语、日语、印地语、西班牙语等）</string>
     <string name="search_item_audio_volume_boost_title">默认音量增强上限 (200% 增强)</string>
     <string name="search_item_audio_volume_boost_subtitle">启用高达 200% 的软件音量放大</string>
+    <string name="search_item_audio_extended_volume_boost_title">超级音量增强（300%）</string>
+    <string name="search_item_audio_extended_volume_boost_subtitle">允许将极安静视频的音量增强至 300%。使用外放时可能会导致音质失真。</string>
     <string name="search_item_audio_output_channels_title">音频输出声道</string>
     <string name="search_item_audio_output_channels_subtitle">选择立体声混缩、单声道或原始声道布局</string>
     <string name="search_item_audio_focus_loss_title">失去音频焦点时暂停</string>

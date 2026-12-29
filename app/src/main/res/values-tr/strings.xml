@@ -990,6 +990,8 @@
     <string name="audio_preferred_lang_desc">Eşleşen sesi otomatik seçer (Durumu Hatırla önceliklidir)</string>
     <string name="audio_header_boost_decoding">SES YÜKSELTME VE ÇÖZME</string>
     <string name="audio_volume_boost_limit_title">Varsayılan Ses Yükseltme (200% Boost)</string>
+    <string name="audio_extended_volume_boost_title">Genişletilmiş Ses Artırma (%300)</string>
+    <string name="audio_extended_volume_boost_desc">Çok sessiz videolar için %300\'e kadar artışa izin verin. Hoparlörde sesi boize edebilir.</string>
     <string name="audio_header_output_channels">SES ÇIKIŞ KANALLARI</string>
     <string name="audio_header_focus_headphones">ODAK VE KULAKLIK</string>
     <string name="audio_focus_loss_title">Ses Odağı Kaybında Duraklat</string>
@@ -1403,6 +1405,8 @@
     <string name="search_item_audio_preferred_language_subtitle">Eşleşen sesleri oto seç (İngilizce, Japonca, Hintçe vb.)</string>
     <string name="search_item_audio_volume_boost_title">Ses Yükseltme Limiti (200% Boost)</string>
     <string name="search_item_audio_volume_boost_subtitle">200% seviyesine kadar yazılım ses yükseltmeyi etkinleştir</string>
+    <string name="search_item_audio_extended_volume_boost_title">Genişletilmiş Ses Artırma (%300)</string>
+    <string name="search_item_audio_extended_volume_boost_subtitle">Çok sessiz videolar için %300\'e kadar artışa izin verin. Hoparlörde sesi boize edebilir.</string>
     <string name="search_item_audio_output_channels_title">Ses Çıkış Kanalları</string>
     <string name="search_item_audio_output_channels_subtitle">Stereo, Mono veya Orijinal kanal düzenini seçin</string>
     <string name="search_item_audio_focus_loss_title">Ses Odağı Kaybında Duraklat</string>

@@ -973,6 +973,8 @@
     <string name="audio_preferred_lang_desc">일치하는 오디오 트랙 자동 선택 (동영상별 상태 기억 우선)</string>
     <string name="audio_header_boost_decoding">볼륨 증폭 및 디코딩</string>
     <string name="audio_volume_boost_limit_title">기본 볼륨 증폭 한도 (200% 증폭)</string>
+    <string name="audio_extended_volume_boost_title">확대 볼륨 부스트 (300%)</string>
+    <string name="audio_extended_volume_boost_desc">소리가 매우 작은 동영상을 위해 최대 300%까지 볼륨을 높입니다. 스피커로 재생 시 소리가 찢어질 수 있습니다.</string>
     <string name="audio_header_output_channels">오디오 출력 채널</string>
     <string name="audio_header_focus_headphones">포커스 및 헤드폰 동작</string>
     <string name="audio_focus_loss_title">오디오 포커스 손실 시 일시중지</string>
@@ -1381,6 +1383,8 @@
     <string name="search_item_audio_preferred_language_subtitle">일치하는 오디오 트랙 자동 선택 (영어, 일본어, 힌디어 등)</string>
     <string name="search_item_audio_volume_boost_title">기본 볼륨 증폭 한도 (200% 증폭)</string>
     <string name="search_item_audio_volume_boost_subtitle">최대 200% 소프트웨어 음량 증폭 활성화</string>
+    <string name="search_item_audio_extended_volume_boost_title">확대 볼륨 부스트 (300%)</string>
+    <string name="search_item_audio_extended_volume_boost_subtitle">소리가 매우 작은 동영상을 위해 최대 300%까지 볼륨을 높입니다. 스피커로 재생 시 소리가 찢어질 수 있습니다.</string>
     <string name="search_item_audio_output_channels_title">오디오 출력 채널</string>
     <string name="search_item_audio_output_channels_subtitle">스테레오 다운믹스, 모노 또는 원본 채널 구성 선택</string>
     <string name="search_item_audio_focus_loss_title">오디오 포커스 손실 시 일시중지</string>
