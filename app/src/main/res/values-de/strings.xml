@@ -925,8 +925,7 @@
     <string name="rem_zoom_all_videos">Manueller Zoom (alle)</string>
     <string name="rem_zoom_per_video">Manueller Zoom (je Video)</string>
     <string name="rem_header_display">ANZEIGE</string>
-    <string name="rem_display_adjustments_all_videos">Farbe &amp; Spiegeln (Alle Videos)</string>
-    <string name="rem_display_adjustments_helper">Aus speichert Farbe, Spiegelung &amp; Drehung nur pro Video</string>
+    <string name="rem_display_adjustments_all_videos">Display &amp; Farbe (Alle Videos)</string>
     <string name="rem_screen_brightness">Bildschirmhelligkeit</string>
     <string name="rem_night_mode">Nachtmodus</string>
     <string name="rem_header_audio">AUDIO</string>
@@ -1366,7 +1365,7 @@
     <string name="search_item_remember_state_manual_zoom_per_video_subtitle">Zoomstufe individuell je Video (außer Tresor) merken</string>
     <string name="search_item_remember_state_aspect_ratio_title">Seitenverhältnis merken</string>
     <string name="search_item_remember_state_aspect_ratio_subtitle">Seitenverhältnis getrennt für Hoch- und Querformat merken</string>
-    <string name="search_item_remember_state_display_adjustments_all_videos_title">Farbe &amp; Spiegeln (Alle Videos)</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_title">Display &amp; Farbe (Alle Videos)</string>
     <string name="search_item_remember_state_display_adjustments_all_videos_subtitle">Aus speichert Farbe, Spiegelung &amp; Drehung nur pro Video</string>
     <string name="search_item_remember_state_screen_brightness_title">Helligkeit merken</string>
     <string name="search_item_remember_state_screen_brightness_subtitle">Eigene Player-Helligkeit zwischen Starts beibehalten</string>

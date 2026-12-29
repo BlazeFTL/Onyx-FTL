@@ -925,8 +925,7 @@
     <string name="rem_zoom_all_videos">Zoom manuel (toutes)</string>
     <string name="rem_zoom_per_video">Zoom manuel (par vidéo)</string>
     <string name="rem_header_display">AFFICHAGE</string>
-    <string name="rem_display_adjustments_all_videos">Couleur et miroir (tous)</string>
-    <string name="rem_display_adjustments_helper">Désactivé : mémorise les réglages par vidéo uniquement</string>
+    <string name="rem_display_adjustments_all_videos">Affichage et couleur (Tous)</string>
     <string name="rem_screen_brightness">Luminosité écran</string>
     <string name="rem_night_mode">Mode nuit</string>
     <string name="rem_header_audio">AUDIO</string>
@@ -1366,7 +1365,7 @@
     <string name="search_item_remember_state_manual_zoom_per_video_subtitle">Mémoriser le zoom par vidéo hors Coffre privé</string>
     <string name="search_item_remember_state_aspect_ratio_title">Mémoriser le format</string>
     <string name="search_item_remember_state_aspect_ratio_subtitle">Mémoriser le dernier format séparément en paysage et portrait</string>
-    <string name="search_item_remember_state_display_adjustments_all_videos_title">Couleur et miroir (tous)</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_title">Affichage et couleur (Tous)</string>
     <string name="search_item_remember_state_display_adjustments_all_videos_subtitle">Désactivé : mémorise les réglages par vidéo uniquement</string>
     <string name="search_item_remember_state_screen_brightness_title">Mémoriser la luminosité</string>
     <string name="search_item_remember_state_screen_brightness_subtitle">Conserver le niveau de luminosité du lecteur entre lancements</string>

@@ -925,8 +925,7 @@
     <string name="rem_zoom_all_videos">Manuel Zoom (Tümü)</string>
     <string name="rem_zoom_per_video">Manuel Zoom (Video)</string>
     <string name="rem_header_display">EKRAN</string>
-    <string name="rem_display_adjustments_all_videos">Renk ve Ayna (Tüm Videolar)</string>
-    <string name="rem_display_adjustments_helper">Kapalıyken renk, ayna ve döndürme sadece videoya özel hatırla</string>
+    <string name="rem_display_adjustments_all_videos">Ekran ve Renk (Tüm Videolar)</string>
     <string name="rem_screen_brightness">Ekran Parlaklığı</string>
     <string name="rem_night_mode">Gece Modu</string>
     <string name="rem_header_audio">SES</string>
@@ -1366,7 +1365,7 @@
     <string name="search_item_remember_state_manual_zoom_per_video_subtitle">Kasa dışı her video için zoom ölçeğini ayrı hatırla</string>
     <string name="search_item_remember_state_aspect_ratio_title">En-Boy Oranını Hatırla</string>
     <string name="search_item_remember_state_aspect_ratio_subtitle">Yatay ve dikey için son kullanılan oranı ayrı hatırla</string>
-    <string name="search_item_remember_state_display_adjustments_all_videos_title">Renk ve Ayna (Tüm Videolar)</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_title">Ekran ve Renk (Tüm Videolar)</string>
     <string name="search_item_remember_state_display_adjustments_all_videos_subtitle">Kapalıyken renk, ayna ve döndürme sadece videoya özel hatırla</string>
     <string name="search_item_remember_state_screen_brightness_title">Ekran Parlaklığını Hatırla</string>
     <string name="search_item_remember_state_screen_brightness_subtitle">Özel oynatıcı parlaklık düzeyini koru</string>

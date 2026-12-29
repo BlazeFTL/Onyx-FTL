@@ -925,8 +925,7 @@
     <string name="rem_zoom_all_videos">Zoom manuale (tutti)</string>
     <string name="rem_zoom_per_video">Zoom manuale (per video)</string>
     <string name="rem_header_display">DISPLAY</string>
-    <string name="rem_display_adjustments_all_videos">Colore e specchio (Tutti i video)</string>
-    <string name="rem_display_adjustments_helper">Disattivato: ricorda colore, specchio e rotazione per video</string>
+    <string name="rem_display_adjustments_all_videos">Schermo e colore (Tutti i video)</string>
     <string name="rem_screen_brightness">Luminosità schermo</string>
     <string name="rem_night_mode">Modalità notte</string>
     <string name="rem_header_audio">AUDIO</string>
@@ -1366,7 +1365,7 @@
     <string name="search_item_remember_state_manual_zoom_per_video_subtitle">Ricorda lo zoom per ogni singolo video fuori dal Vault</string>
     <string name="search_item_remember_state_aspect_ratio_title">Ricorda proporzioni</string>
     <string name="search_item_remember_state_aspect_ratio_subtitle">Ricorda le proporzioni per orizzontale e verticale</string>
-    <string name="search_item_remember_state_display_adjustments_all_videos_title">Colore e specchio (Tutti i video)</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_title">Schermo e colore (Tutti i video)</string>
     <string name="search_item_remember_state_display_adjustments_all_videos_subtitle">Disattivato: ricorda colore, specchio e rotazione per video</string>
     <string name="search_item_remember_state_screen_brightness_title">Ricorda luminosità schermo</string>
     <string name="search_item_remember_state_screen_brightness_subtitle">Mantieni la luminosità personalizzata tra gli avvii</string>

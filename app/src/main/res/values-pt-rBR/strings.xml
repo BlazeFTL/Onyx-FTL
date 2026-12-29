@@ -925,8 +925,7 @@
     <string name="rem_zoom_all_videos">Zoom manual (todos)</string>
     <string name="rem_zoom_per_video">Zoom manual (por vídeo)</string>
     <string name="rem_header_display">TELA</string>
-    <string name="rem_display_adjustments_all_videos">Cor e Espelho (Todos os Vídeos)</string>
-    <string name="rem_display_adjustments_helper">Desativado lembra cor, espelho e rotação apenas por vídeo</string>
+    <string name="rem_display_adjustments_all_videos">Tela e cor (todos os vídeos)</string>
     <string name="rem_screen_brightness">Brilho da tela</string>
     <string name="rem_night_mode">Modo noturno</string>
     <string name="rem_header_audio">ÁUDIO</string>
@@ -1366,7 +1365,7 @@
     <string name="search_item_remember_state_manual_zoom_per_video_subtitle">Lembra o zoom por vídeo fora do Cofre</string>
     <string name="search_item_remember_state_aspect_ratio_title">Lembrar proporção</string>
     <string name="search_item_remember_state_aspect_ratio_subtitle">Lembra a última proporção em paisagem e retrato</string>
-    <string name="search_item_remember_state_display_adjustments_all_videos_title">Cor e Espelho (Todos os Vídeos)</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_title">Tela e cor (todos os vídeos)</string>
     <string name="search_item_remember_state_display_adjustments_all_videos_subtitle">Desativado lembra cor, espelho e rotação apenas por vídeo</string>
     <string name="search_item_remember_state_screen_brightness_title">Lembrar brilho da tela</string>
     <string name="search_item_remember_state_screen_brightness_subtitle">Mantém o brilho personalizado entre sessões</string>

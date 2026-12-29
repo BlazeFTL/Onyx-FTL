@@ -908,8 +908,7 @@
     <string name="rem_zoom_all_videos">Zoom Manual (Semua Video)</string>
     <string name="rem_zoom_per_video">Zoom Manual (Per Video)</string>
     <string name="rem_header_display">TAMPILAN</string>
-    <string name="rem_display_adjustments_all_videos">Warna &amp; Cermin (Semua Video)</string>
-    <string name="rem_display_adjustments_helper">Nonaktif hanya mengingat warna, cermin, dan rotasi per video</string>
+    <string name="rem_display_adjustments_all_videos">Tampilan &amp; Warna (Semua Video)</string>
     <string name="rem_screen_brightness">Kecerahan Layar</string>
     <string name="rem_night_mode">Mode Malam</string>
     <string name="rem_header_audio">AUDIO</string>
@@ -1344,7 +1343,7 @@
     <string name="search_item_remember_state_manual_zoom_per_video_subtitle">Ingat skala zoom per video non-Brankas</string>
     <string name="search_item_remember_state_aspect_ratio_title">Ingat Rasio Aspek</string>
     <string name="search_item_remember_state_aspect_ratio_subtitle">Ingat rasio aspek terakhir terpisah untuk lanskap &amp; potret</string>
-    <string name="search_item_remember_state_display_adjustments_all_videos_title">Warna &amp; Cermin (Semua Video)</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_title">Tampilan &amp; Warna (Semua Video)</string>
     <string name="search_item_remember_state_display_adjustments_all_videos_subtitle">Nonaktif hanya mengingat warna, cermin, dan rotasi per video</string>
     <string name="search_item_remember_state_screen_brightness_title">Ingat Kecerahan Layar</string>
     <string name="search_item_remember_state_screen_brightness_subtitle">Simpan tingkat kecerahan kustom pemutar</string>

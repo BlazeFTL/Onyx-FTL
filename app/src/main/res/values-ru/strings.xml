@@ -959,8 +959,7 @@
     <string name="rem_zoom_all_videos">Масштаб (все видео)</string>
     <string name="rem_zoom_per_video">Масштаб (по видео)</string>
     <string name="rem_header_display">ЭКРАН</string>
-    <string name="rem_display_adjustments_all_videos">Цвет и зеркало (все видео)</string>
-    <string name="rem_display_adjustments_helper">При отключении настройки цвета, зеркала и поворота запоминаются для каждого видео отдельно</string>
+    <string name="rem_display_adjustments_all_videos">Экран и цвет (все видео)</string>
     <string name="rem_screen_brightness">Яркость экрана</string>
     <string name="rem_night_mode">Ночной режим</string>
     <string name="rem_header_audio">АУДИО</string>
@@ -1410,7 +1409,7 @@
     <string name="search_item_remember_state_manual_zoom_per_video_subtitle">Запоминать масштаб отдельно для каждого видео</string>
     <string name="search_item_remember_state_aspect_ratio_title">Запоминать пропорции</string>
     <string name="search_item_remember_state_aspect_ratio_subtitle">Раздельно для ландшафтной и портретной ориентации</string>
-    <string name="search_item_remember_state_display_adjustments_all_videos_title">Цвет и зеркало (все видео)</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_title">Экран и цвет (все видео)</string>
     <string name="search_item_remember_state_display_adjustments_all_videos_subtitle">При отключении настройки цвета, зеркала и поворота запоминаются для каждого видео отдельно</string>
     <string name="search_item_remember_state_screen_brightness_title">Запоминать яркость экрана</string>
     <string name="search_item_remember_state_screen_brightness_subtitle">Сохранять заданную яркость плеера между запусками</string>

@@ -959,8 +959,7 @@
     <string name="rem_zoom_all_videos">Zoom ręczny (wszystkie)</string>
     <string name="rem_zoom_per_video">Zoom ręczny (na wideo)</string>
     <string name="rem_header_display">EKRAN</string>
-    <string name="rem_display_adjustments_all_videos">Kolor i odbicie (wszystkie)</string>
-    <string name="rem_display_adjustments_helper">Wyłączone pamięta ustawienia dla każdego wideo osobno</string>
+    <string name="rem_display_adjustments_all_videos">Ekran i kolor (wszystkie wideo)</string>
     <string name="rem_screen_brightness">Jasność ekranu</string>
     <string name="rem_night_mode">Tryb nocny</string>
     <string name="rem_header_audio">AUDIO</string>
@@ -1410,7 +1409,7 @@
     <string name="search_item_remember_state_manual_zoom_per_video_subtitle">Zapamiętuj skalę zoomu osobno dla każdego wideo poza skarbcem</string>
     <string name="search_item_remember_state_aspect_ratio_title">Zapamiętaj proporcje obrazu</string>
     <string name="search_item_remember_state_aspect_ratio_subtitle">Zapamiętuj ostatnie proporcje osobno dla poziomu i pionu</string>
-    <string name="search_item_remember_state_display_adjustments_all_videos_title">Kolor i odbicie (wszystkie)</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_title">Ekran i kolor (wszystkie wideo)</string>
     <string name="search_item_remember_state_display_adjustments_all_videos_subtitle">Wyłączone pamięta ustawienia dla każdego wideo osobno</string>
     <string name="search_item_remember_state_screen_brightness_title">Zapamiętaj jasność ekranu</string>
     <string name="search_item_remember_state_screen_brightness_subtitle">Zachowaj własną jasność odtwarzacza po restarcie</string>
