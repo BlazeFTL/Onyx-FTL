@@ -1836,4 +1836,22 @@
     <string name="settings_app_icon_title">Ikona aplikacji</string>
     <string name="settings_app_icon_subtitle">Wybierz ikonę ekranu głównego</string>
     <string name="settings_app_icon_hint">Zmiana ikony jest stosowana natychmiast. Onyx może na chwilę uruchomić się ponownie, aby odświeżyć ekran startowy.</string>
+    <string name="support_onyx_title">Wspomóż Onyx</string>
+    <string name="support_onyx_settings_subtitle">Pomóż utrzymać Onyx bez reklam i opłat</string>
+    <string name="support_onyx_body">Onyx jest tworzony przez jedną osobę i pozostaje całkowicie darmowy – bez reklam, bez trackerów i bez zablokowanych funkcji. Jeśli Ci się przydał, dobrowolne wsparcie jest zawsze mile widziane.</string>
+    <string name="support_onyx_upi_region_label">UPI (Indie)</string>
+    <string name="support_onyx_copy_upi_button">Kopiuj identyfikator UPI</string>
+    <string name="support_onyx_copied_button">Skopiowano</string>
+    <string name="support_onyx_copied_toast">Skopiowano identyfikator UPI</string>
+    <string name="support_onyx_save_qr_button">Zapisz kod QR</string>
+    <string name="support_onyx_saved_button">Zapisano</string>
+    <string name="support_onyx_saved_toast">Kod QR zapisany w folderze Pictures/Onyx</string>
+    <string name="support_onyx_save_failed_toast">Nie udało się zapisać obrazu kodu QR</string>
+    <string name="support_onyx_kofi_button">Wspomóż przez Ko-fi (międzynarodowe)</string>
+    <string name="support_onyx_footer_with_name">Bezpośredni napiwek UPI – Twoja aplikacja wyświetli zweryfikowaną nazwę banku (%1$s).</string>
+    <string name="support_onyx_footer_plain">Bezpośredni napiwek UPI – Twoja aplikacja wyświetli zweryfikowaną nazwę banku.</string>
+    <string name="support_onyx_close_cd">Zamknij okno wsparcia Onyx</string>
+    <string name="support_onyx_qr_cd">Kod QR płatności UPI dla Onyx</string>
+    <string name="search_item_support_onyx_title">Wspomóż Onyx</string>
+    <string name="search_item_support_onyx_subtitle">Dobrowolny napiwek UPI lub kod QR, aby utrzymać Onyx bez reklam i opłat</string>
 </resources>

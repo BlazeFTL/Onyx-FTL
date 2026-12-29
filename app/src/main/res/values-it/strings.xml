@@ -1792,4 +1792,22 @@
     <string name="settings_app_icon_title">Icona dell\'app</string>
     <string name="settings_app_icon_subtitle">Scegli l\'icona del launcher per la schermata home</string>
     <string name="settings_app_icon_hint">Il cambio dell\'icona viene applicato immediatamente. Onyx potrebbe riavviarsi brevemente per aggiornare il launcher.</string>
+    <string name="support_onyx_title">Supporta Onyx</string>
+    <string name="support_onyx_settings_subtitle">Aiuta a mantenere Onyx gratuito e senza pubblicità</string>
+    <string name="support_onyx_body">Onyx è sviluppato da una sola persona e rimane gratuito per sempre: niente pubblicità, niente tracker, nessun blocco delle funzioni. Se ti è utile, un supporto opzionale è sempre molto apprezzato.</string>
+    <string name="support_onyx_upi_region_label">UPI (India)</string>
+    <string name="support_onyx_copy_upi_button">Copia ID UPI</string>
+    <string name="support_onyx_copied_button">Copiato</string>
+    <string name="support_onyx_copied_toast">ID UPI copiato</string>
+    <string name="support_onyx_save_qr_button">Salva QR</string>
+    <string name="support_onyx_saved_button">Salvato</string>
+    <string name="support_onyx_saved_toast">QR salvato in Immagini/Onyx</string>
+    <string name="support_onyx_save_failed_toast">Impossibile salvare l\'immagine QR</string>
+    <string name="support_onyx_kofi_button">Supporta tramite Ko-fi (Internazionale)</string>
+    <string name="support_onyx_footer_with_name">Mancia UPI diretta: l\'app mostrerà il mio nome bancario verificato (%1$s).</string>
+    <string name="support_onyx_footer_plain">Mancia UPI diretta: l\'app mostrerà il mio nome bancario verificato.</string>
+    <string name="support_onyx_close_cd">Chiudi Supporta Onyx</string>
+    <string name="support_onyx_qr_cd">Codice QR per pagamento UPI per Onyx</string>
+    <string name="search_item_support_onyx_title">Supporta Onyx</string>
+    <string name="search_item_support_onyx_subtitle">Mancia UPI opzionale o codice QR per aiutare a mantenere Onyx gratuito e senza pubblicità</string>
 </resources>

@@ -1792,4 +1792,22 @@
     <string name="settings_app_icon_title">Ícone do aplicativo</string>
     <string name="settings_app_icon_subtitle">Escolha o ícone do inicializador na tela inicial</string>
     <string name="settings_app_icon_hint">A troca de ícones é aplicada imediatamente. O Onyx pode reiniciar brevemente para atualizar o inicializador.</string>
+    <string name="support_onyx_title">Apoiar o Onyx</string>
+    <string name="support_onyx_settings_subtitle">Ajude a manter o Onyx gratuito e sem anúncios</string>
+    <string name="support_onyx_body">O Onyx é desenvolvido por uma única pessoa e continuará gratuito para sempre — sem anúncios, sem rastreadores e sem recursos bloqueados. Se ele tem sido útil para você, qualquer apoio voluntário é sempre muito bem-vindo.</string>
+    <string name="support_onyx_upi_region_label">UPI (Índia)</string>
+    <string name="support_onyx_copy_upi_button">Copiar ID UPI</string>
+    <string name="support_onyx_copied_button">Copiado</string>
+    <string name="support_onyx_copied_toast">ID UPI copiado</string>
+    <string name="support_onyx_save_qr_button">Salvar QR</string>
+    <string name="support_onyx_saved_button">Salvo</string>
+    <string name="support_onyx_saved_toast">QR salvo em Imagens/Onyx</string>
+    <string name="support_onyx_save_failed_toast">Não foi possível salvar a imagem do QR</string>
+    <string name="support_onyx_kofi_button">Apoiar via Ko-fi (Internacional)</string>
+    <string name="support_onyx_footer_with_name">Gorjeta direta via UPI — seu aplicativo exibirá meu nome bancário verificado (%1$s).</string>
+    <string name="support_onyx_footer_plain">Gorjeta direta via UPI — seu aplicativo exibirá meu nome bancário verificado.</string>
+    <string name="support_onyx_close_cd">Fechar Apoiar o Onyx</string>
+    <string name="support_onyx_qr_cd">Código QR de pagamento UPI para o Onyx</string>
+    <string name="search_item_support_onyx_title">Apoiar o Onyx</string>
+    <string name="search_item_support_onyx_subtitle">Gorjeta UPI opcional ou código QR para ajudar a manter o Onyx gratuito e sem anúncios</string>
 </resources>

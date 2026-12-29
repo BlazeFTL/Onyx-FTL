@@ -1792,4 +1792,22 @@
     <string name="settings_app_icon_title">Icône de l\'application</string>
     <string name="settings_app_icon_subtitle">Choisir l\'icône de l\'écran d\'accueil</string>
     <string name="settings_app_icon_hint">Le changement d\'icône s\'applique immédiatement. Onyx peut redémarrer brièvement pour actualiser votre lanceur.</string>
+    <string name="support_onyx_title">Soutenir Onyx</string>
+    <string name="support_onyx_settings_subtitle">Aidez à garder Onyx gratuit et sans pub</string>
+    <string name="support_onyx_body">Onyx est développé par une seule personne et restera gratuit à vie : sans publicité, sans traqueurs, sans fonctions bloquées. Si l\'application vous est utile, un soutien facultatif est toujours apprécié.</string>
+    <string name="support_onyx_upi_region_label">UPI (Inde)</string>
+    <string name="support_onyx_copy_upi_button">Copier l\'identifiant UPI</string>
+    <string name="support_onyx_copied_button">Copié</string>
+    <string name="support_onyx_copied_toast">Identifiant UPI copié</string>
+    <string name="support_onyx_save_qr_button">Enregistrer le QR code</string>
+    <string name="support_onyx_saved_button">Enregistré</string>
+    <string name="support_onyx_saved_toast">QR code enregistré dans Pictures/Onyx</string>
+    <string name="support_onyx_save_failed_toast">Impossible d\'enregistrer l\'image du QR code</string>
+    <string name="support_onyx_kofi_button">Soutenir via Ko-fi (International)</string>
+    <string name="support_onyx_footer_with_name">Pourboire UPI direct — votre application affichera mon nom de banque vérifié (%1$s).</string>
+    <string name="support_onyx_footer_plain">Pourboire UPI direct — votre application affichera mon nom de banque vérifié.</string>
+    <string name="support_onyx_close_cd">Fermer Soutenir Onyx</string>
+    <string name="support_onyx_qr_cd">QR code de paiement UPI pour Onyx</string>
+    <string name="search_item_support_onyx_title">Soutenir Onyx</string>
+    <string name="search_item_support_onyx_subtitle">Pourboire UPI ou QR code facultatif pour aider à garder Onyx gratuit et sans pub</string>
 </resources>

@@ -1770,4 +1770,22 @@
     <string name="settings_app_icon_title">앱 아이콘</string>
     <string name="settings_app_icon_subtitle">홈 화면 런처 아이콘 선택</string>
     <string name="settings_app_icon_hint">아이콘을 변경하면 즉시 적용됩니다. 런처를 새로 고치기 위해 Onyx가 잠시 재시작될 수 있습니다.</string>
+    <string name="support_onyx_title">Onyx 후원하기</string>
+    <string name="support_onyx_settings_subtitle">Onyx를 무료 및 광고 없음으로 유지하도록 도와주세요</string>
+    <string name="support_onyx_body">Onyx는 1인 개발로 제작되었으며 영원히 무료로 유지됩니다. 광고도, 추적기도, 잠금 기능도 없습니다. 유용하게 사용하셨다면 자발적인 후원은 언제나 큰 힘이 됩니다.</string>
+    <string name="support_onyx_upi_region_label">UPI (인도)</string>
+    <string name="support_onyx_copy_upi_button">UPI ID 복사</string>
+    <string name="support_onyx_copied_button">복사됨</string>
+    <string name="support_onyx_copied_toast">UPI ID가 복사되었습니다</string>
+    <string name="support_onyx_save_qr_button">QR 저장</string>
+    <string name="support_onyx_saved_button">저장됨</string>
+    <string name="support_onyx_saved_toast">Pictures/Onyx에 QR이 저장되었습니다</string>
+    <string name="support_onyx_save_failed_toast">QR 이미지를 저장할 수 없습니다</string>
+    <string name="support_onyx_kofi_button">Ko-fi로 후원하기 (해외)</string>
+    <string name="support_onyx_footer_with_name">UPI 직접 팁 — 앱에 인증된 은행 이름(%1$s)이 표시됩니다.</string>
+    <string name="support_onyx_footer_plain">UPI 직접 팁 — 앱에 인증된 은행 이름이 표시됩니다.</string>
+    <string name="support_onyx_close_cd">Onyx 후원 닫기</string>
+    <string name="support_onyx_qr_cd">Onyx UPI 결제 QR 코드</string>
+    <string name="search_item_support_onyx_title">Onyx 후원하기</string>
+    <string name="search_item_support_onyx_subtitle">Onyx를 무료 및 광고 없음으로 유지하기 위한 자발적 UPI 팁 또는 QR 코드</string>
 </resources>

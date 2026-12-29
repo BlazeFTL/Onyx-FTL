@@ -1836,4 +1836,22 @@
     <string name="settings_app_icon_title">Значок приложения</string>
     <string name="settings_app_icon_subtitle">Выберите значок для главного экрана</string>
     <string name="settings_app_icon_hint">Смена иконки применяется сразу. Onyx может ненадолго перезапуститься для обновления главного экрана.</string>
+    <string name="support_onyx_title">Поддержать Onyx</string>
+    <string name="support_onyx_settings_subtitle">Помогите сохранить Onyx бесплатным и без рекламы</string>
+    <string name="support_onyx_body">Onyx создается одним разработчиком и навсегда останется бесплатным: без рекламы, трекеров и блокировок. Если приложение оказалось вам полезным, любая добровольная поддержка приветствуется.</string>
+    <string name="support_onyx_upi_region_label">UPI (Индия)</string>
+    <string name="support_onyx_copy_upi_button">Копировать UPI ID</string>
+    <string name="support_onyx_copied_button">Скопировано</string>
+    <string name="support_onyx_copied_toast">UPI ID скопирован</string>
+    <string name="support_onyx_save_qr_button">Сохранить QR-код</string>
+    <string name="support_onyx_saved_button">Сохранено</string>
+    <string name="support_onyx_saved_toast">QR-код сохранен в Pictures/Onyx</string>
+    <string name="support_onyx_save_failed_toast">Не удалось сохранить изображение QR-кода</string>
+    <string name="support_onyx_kofi_button">Поддержать через Ko-fi (международный)</string>
+    <string name="support_onyx_footer_with_name">Прямой перевод UPI — в вашем приложении отобразится мое подтвержденное имя банка (%1$s).</string>
+    <string name="support_onyx_footer_plain">Прямой перевод UPI — в вашем приложении отобразится мое подтвержденное имя банка.</string>
+    <string name="support_onyx_close_cd">Закрыть поддержку Onyx</string>
+    <string name="support_onyx_qr_cd">QR-код для оплаты Onyx через UPI</string>
+    <string name="search_item_support_onyx_title">Поддержать Onyx</string>
+    <string name="search_item_support_onyx_subtitle">Добровольный перевод UPI или QR-код, чтобы помочь сохранить Onyx бесплатным и без рекламы</string>
 </resources>

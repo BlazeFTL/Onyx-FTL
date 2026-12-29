@@ -1770,4 +1770,22 @@
     <string name="settings_app_icon_title">应用图标</string>
     <string name="settings_app_icon_subtitle">选择您的主屏幕启动器图标</string>
     <string name="settings_app_icon_hint">切换图标立即生效。Onyx 可能会短暂重启以刷新启动器。</string>
+    <string name="support_onyx_title">支持 Onyx</string>
+    <string name="support_onyx_settings_subtitle">帮助保持 Onyx 永久免费且无广告</string>
+    <string name="support_onyx_body">Onyx 由个人独立开发，将永久免费 —— 无广告、无追踪器、无任何锁定功能。如果您觉得它对您有帮助，随时欢迎进行自愿赞助。</string>
+    <string name="support_onyx_upi_region_label">UPI (印度)</string>
+    <string name="support_onyx_copy_upi_button">复制 UPI ID</string>
+    <string name="support_onyx_copied_button">已复制</string>
+    <string name="support_onyx_copied_toast">UPI ID 已复制</string>
+    <string name="support_onyx_save_qr_button">保存二维码</string>
+    <string name="support_onyx_saved_button">已保存</string>
+    <string name="support_onyx_saved_toast">二维码已保存至 Pictures/Onyx</string>
+    <string name="support_onyx_save_failed_toast">无法保存二维码图片</string>
+    <string name="support_onyx_kofi_button">通过 Ko-fi 支持（国际）</string>
+    <string name="support_onyx_footer_with_name">直接 UPI 打赏 —— 您的应用将显示我验证过的银行账户名 (%1$s)。</string>
+    <string name="support_onyx_footer_plain">直接 UPI 打赏 —— 您的应用将显示我验证过的银行账户名。</string>
+    <string name="support_onyx_close_cd">关闭支持 Onyx</string>
+    <string name="support_onyx_qr_cd">Onyx 的 UPI 支付二维码</string>
+    <string name="search_item_support_onyx_title">支持 Onyx</string>
+    <string name="search_item_support_onyx_subtitle">可选的 UPI 打赏或二维码，帮助保持 Onyx 永久免费且无广告</string>
 </resources>

@@ -1792,4 +1792,22 @@
     <string name="settings_app_icon_title">Icono de la aplicación</string>
     <string name="settings_app_icon_subtitle">Elige el icono para la pantalla de inicio</string>
     <string name="settings_app_icon_hint">El cambio de icono se aplica de inmediato. Es posible que Onyx se reinicie brevemente para actualizar el lanzador.</string>
+    <string name="support_onyx_title">Apoyar a Onyx</string>
+    <string name="support_onyx_settings_subtitle">Ayuda a mantener Onyx libre de anuncios y gratis</string>
+    <string name="support_onyx_body">Onyx está desarrollado por una sola persona y seguirá siendo gratis para siempre: sin anuncios, sin rastreadores y sin funciones bloqueadas. Si te resulta útil, siempre se agradece cualquier apoyo opcional.</string>
+    <string name="support_onyx_upi_region_label">UPI (India)</string>
+    <string name="support_onyx_copy_upi_button">Copiar ID de UPI</string>
+    <string name="support_onyx_copied_button">Copiado</string>
+    <string name="support_onyx_copied_toast">ID de UPI copiado</string>
+    <string name="support_onyx_save_qr_button">Guardar código QR</string>
+    <string name="support_onyx_saved_button">Guardado</string>
+    <string name="support_onyx_saved_toast">Código QR guardado en Imágenes/Onyx</string>
+    <string name="support_onyx_save_failed_toast">No se pudo guardar la imagen del código QR</string>
+    <string name="support_onyx_kofi_button">Apoyar mediante Ko-fi (Internacional)</string>
+    <string name="support_onyx_footer_with_name">Propina directa por UPI: tu aplicación mostrará mi nombre bancario verificado (%1$s).</string>
+    <string name="support_onyx_footer_plain">Propina directa por UPI: tu aplicación mostrará mi nombre bancario verificado.</string>
+    <string name="support_onyx_close_cd">Cerrar Apoyar a Onyx</string>
+    <string name="support_onyx_qr_cd">Código QR de pago UPI para Onyx</string>
+    <string name="search_item_support_onyx_title">Apoyar a Onyx</string>
+    <string name="search_item_support_onyx_subtitle">Propina opcional por UPI o código QR para ayudar a mantener Onyx gratis y sin anuncios</string>
 </resources>

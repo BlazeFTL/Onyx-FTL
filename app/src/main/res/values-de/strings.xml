@@ -1792,4 +1792,22 @@
     <string name="settings_app_icon_title">App-Symbol</string>
     <string name="settings_app_icon_subtitle">Wähle das Startbildschirm-Symbol aus</string>
     <string name="settings_app_icon_hint">Das Ändern des Symbols wird sofort angewendet. Onyx wird möglicherweise kurz neu gestartet, um den Launcher zu aktualisieren.</string>
+    <string name="support_onyx_title">Onyx unterstützen</string>
+    <string name="support_onyx_settings_subtitle">Hilf mit, Onyx kostenlos und werbefrei zu halten</string>
+    <string name="support_onyx_body">Onyx wird von einer einzelnen Person entwickelt und bleibt für immer kostenlos – keine Werbung, keine Tracker, keine gesperrten Funktionen. Wenn dir die App geholfen hat, ist eine freiwillige Unterstützung jederzeit willkommen.</string>
+    <string name="support_onyx_upi_region_label">UPI (Indien)</string>
+    <string name="support_onyx_copy_upi_button">UPI-ID kopieren</string>
+    <string name="support_onyx_copied_button">Kopiert</string>
+    <string name="support_onyx_copied_toast">UPI-ID kopiert</string>
+    <string name="support_onyx_save_qr_button">QR-Code speichern</string>
+    <string name="support_onyx_saved_button">Gespeichert</string>
+    <string name="support_onyx_saved_toast">QR-Code in Bilder/Onyx gespeichert</string>
+    <string name="support_onyx_save_failed_toast">QR-Code konnte nicht gespeichert werden</string>
+    <string name="support_onyx_kofi_button">Über Ko-fi unterstützen (International)</string>
+    <string name="support_onyx_footer_with_name">Direktes UPI-Trinkgeld – Deine App zeigt meinen verifizierten Banknamen (%1$s) an.</string>
+    <string name="support_onyx_footer_plain">Direktes UPI-Trinkgeld – Deine App zeigt meinen verifizierten Banknamen an.</string>
+    <string name="support_onyx_close_cd">Onyx unterstützen schließen</string>
+    <string name="support_onyx_qr_cd">UPI-Zahlungs-QR-Code für Onyx</string>
+    <string name="search_item_support_onyx_title">Onyx unterstützen</string>
+    <string name="search_item_support_onyx_subtitle">Optionales UPI-Trinkgeld oder QR-Code, um Onyx kostenlos und werbefrei zu halten</string>
 </resources>

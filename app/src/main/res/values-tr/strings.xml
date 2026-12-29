@@ -1792,4 +1792,22 @@
     <string name="settings_app_icon_title">Uygulama Simgesi</string>
     <string name="settings_app_icon_subtitle">Ana ekran başlatıcı simgenizi seçin</string>
     <string name="settings_app_icon_hint">Simge değiştirme işlemi hemen uygulanır. Başlatıcınızı yenilemek için Onyx kısa süreliğine yeniden başlayabilir.</string>
+    <string name="support_onyx_title">Onyx\'i Destekle</string>
+    <string name="support_onyx_settings_subtitle">Onyx\'in ücretsiz ve reklamsız kalmasına yardımcı olun</string>
+    <string name="support_onyx_body">Onyx tek kişi tarafından geliştirilmektedir ve sonsuza kadar ücretsiz kalacaktır; reklam yok, takipçi yok, kilitli içerik yok. Sizin için faydalı olduysa, isteğe bağlı desteğiniz her zaman takdir edilir.</string>
+    <string name="support_onyx_upi_region_label">UPI (Hindistan)</string>
+    <string name="support_onyx_copy_upi_button">UPI Kimliğini Kopyala</string>
+    <string name="support_onyx_copied_button">Kopyalandı</string>
+    <string name="support_onyx_copied_toast">UPI kimliği kopyalandı</string>
+    <string name="support_onyx_save_qr_button">QR\'ı Kaydet</string>
+    <string name="support_onyx_saved_button">Kaydedildi</string>
+    <string name="support_onyx_saved_toast">QR, Resimler/Onyx klasörüne kaydedildi</string>
+    <string name="support_onyx_save_failed_toast">QR görseli kaydedilemedi</string>
+    <string name="support_onyx_kofi_button">Ko-fi ile Destek Ol (Uluslararası)</string>
+    <string name="support_onyx_footer_with_name">Doğrudan UPI bahşişi — uygulamanız doğrulanmış banka adımı (%1$s) gösterecektir.</string>
+    <string name="support_onyx_footer_plain">Doğrudan UPI bahşişi — uygulamanız doğrulanmış banka adımı gösterecektir.</string>
+    <string name="support_onyx_close_cd">Onyx\'i Destekle Ekranını Kapat</string>
+    <string name="support_onyx_qr_cd">Onyx için UPI ödeme QR kodu</string>
+    <string name="search_item_support_onyx_title">Onyx\'i Destekle</string>
+    <string name="search_item_support_onyx_subtitle">Onyx\'in ücretsiz ve reklamsız kalmasına yardımcı olmak için isteğe bağlı UPI bahşişi veya QR kodu</string>
 </resources>

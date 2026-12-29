@@ -1770,4 +1770,22 @@
     <string name="settings_app_icon_title">Ikon Aplikasi</string>
     <string name="settings_app_icon_subtitle">Pilih ikon peluncur layar utama Anda</string>
     <string name="settings_app_icon_hint">Penggantian ikon langsung diterapkan. Onyx mungkin akan dimulai ulang sebentar untuk memperbarui peluncur Anda.</string>
+    <string name="support_onyx_title">Dukung Onyx</string>
+    <string name="support_onyx_settings_subtitle">Bantu menjaga Onyx tetap gratis &amp; bebas iklan</string>
+    <string name="support_onyx_body">Onyx dikembangkan secara mandiri dan gratis selamanya — tanpa iklan, tanpa pelacak, semuanya terbuka. Jika ini berguna bagi Anda, dukungan opsional sangat diapresiasi.</string>
+    <string name="support_onyx_upi_region_label">UPI (India)</string>
+    <string name="support_onyx_copy_upi_button">Salin ID UPI</string>
+    <string name="support_onyx_copied_button">Tersalin</string>
+    <string name="support_onyx_copied_toast">ID UPI disalin</string>
+    <string name="support_onyx_save_qr_button">Simpan QR</string>
+    <string name="support_onyx_saved_button">Tersimpan</string>
+    <string name="support_onyx_saved_toast">QR disimpan ke Pictures/Onyx</string>
+    <string name="support_onyx_save_failed_toast">Tidak dapat menyimpan gambar QR</string>
+    <string name="support_onyx_kofi_button">Dukung via Ko-fi (Internasional)</string>
+    <string name="support_onyx_footer_with_name">Tip UPI langsung — aplikasi Anda akan menampilkan nama bank terverifikasi saya (%1$s).</string>
+    <string name="support_onyx_footer_plain">Tip UPI langsung — aplikasi Anda akan menampilkan nama bank terverifikasi saya.</string>
+    <string name="support_onyx_close_cd">Tutup Dukung Onyx</string>
+    <string name="support_onyx_qr_cd">Kode QR pembayaran UPI untuk Onyx</string>
+    <string name="search_item_support_onyx_title">Dukung Onyx</string>
+    <string name="search_item_support_onyx_subtitle">Tip atau kode QR UPI opsional untuk membantu menjaga Onyx tetap gratis &amp; bebas iklan</string>
 </resources>

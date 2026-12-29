@@ -1770,4 +1770,22 @@
     <string name="settings_app_icon_title">アプリコーン</string>
     <string name="settings_app_icon_subtitle">ホーム画面のランチャーアイコンを選択</string>
     <string name="settings_app_icon_hint">アイコンの切り替えはすぐに適用されます。ランチャーを更新するため、Onyxが一時的に再起動する場合があります。</string>
+    <string name="support_onyx_title">Onyxを支援</string>
+    <string name="support_onyx_settings_subtitle">Onyxを無料・広告なしで維持するために</string>
+    <string name="support_onyx_body">Onyxは個人で開発されており、広告やトラッカーなし、すべての機能が無料でずっと利用できます。もしお役に立てましたら、任意でのご支援をよろしくお願いいたします。</string>
+    <string name="support_onyx_upi_region_label">UPI (インド)</string>
+    <string name="support_onyx_copy_upi_button">UPI IDをコピー</string>
+    <string name="support_onyx_copied_button">コピーしました</string>
+    <string name="support_onyx_copied_toast">UPI IDをコピーしました</string>
+    <string name="support_onyx_save_qr_button">QRコードを保存</string>
+    <string name="support_onyx_saved_button">保存しました</string>
+    <string name="support_onyx_saved_toast">QRコードを Pictures/Onyx に保存しました</string>
+    <string name="support_onyx_save_failed_toast">QRコード画像を保存できませんでした</string>
+    <string name="support_onyx_kofi_button">Ko-fiで支援 (海外)</string>
+    <string name="support_onyx_footer_with_name">ダイレクトUPIチップ — アプリに確認済みの銀行名 (%1$s) が表示されます。</string>
+    <string name="support_onyx_footer_plain">ダイレクトUPIチップ — アプリに確認済みの銀行名が表示されます。</string>
+    <string name="support_onyx_close_cd">Onyxの支援画面を閉じる</string>
+    <string name="support_onyx_qr_cd">OnyxのUPI支払い用QRコード</string>
+    <string name="search_item_support_onyx_title">Onyxを支援</string>
+    <string name="search_item_support_onyx_subtitle">Onyxを無料・広告なしで維持するための任意のUPIチップまたはQRコード</string>
 </resources>

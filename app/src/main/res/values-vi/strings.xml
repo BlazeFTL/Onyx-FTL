@@ -1770,4 +1770,22 @@
     <string name="settings_app_icon_title">Biểu tượng ứng dụng</string>
     <string name="settings_app_icon_subtitle">Chọn biểu tượng màn hình chính của bạn</string>
     <string name="settings_app_icon_hint">Việc chuyển đổi biểu tượng sẽ được áp dụng ngay lập tức. Onyx có thể khởi động lại trong giây lát để làm mới trình khởi chạy của bạn.</string>
+    <string name="support_onyx_title">Hỗ trợ Onyx</string>
+    <string name="support_onyx_settings_subtitle">Giúp Onyx duy trì miễn phí và không quảng cáo</string>
+    <string name="support_onyx_body">Onyx được phát triển bởi một lập trình viên độc lập và sẽ luôn miễn phí — không quảng cáo, không trình theo dõi, không khóa tính năng. Nếu ứng dụng hữu ích với bạn, mọi sự đóng góp tự nguyện luôn được trân trọng.</string>
+    <string name="support_onyx_upi_region_label">UPI (Ấn Độ)</string>
+    <string name="support_onyx_copy_upi_button">Sao chép ID UPI</string>
+    <string name="support_onyx_copied_button">Đã sao chép</string>
+    <string name="support_onyx_copied_toast">Đã sao chép ID UPI</string>
+    <string name="support_onyx_save_qr_button">Lưu mã QR</string>
+    <string name="support_onyx_saved_button">Đã lưu</string>
+    <string name="support_onyx_saved_toast">Đã lưu mã QR vào mục Ảnh/Onyx</string>
+    <string name="support_onyx_save_failed_toast">Không thể lưu hình ảnh mã QR</string>
+    <string name="support_onyx_kofi_button">Hỗ trợ qua Ko-fi (Quốc tế)</string>
+    <string name="support_onyx_footer_with_name">Ủng hộ trực tiếp qua UPI — ứng dụng của bạn sẽ hiển thị tên ngân hàng đã xác thực của tôi (%1$s).</string>
+    <string name="support_onyx_footer_plain">Ủng hộ trực tiếp qua UPI — ứng dụng của bạn sẽ hiển thị tên ngân hàng đã xác thực của tôi.</string>
+    <string name="support_onyx_close_cd">Đóng mục Hỗ trợ Onyx</string>
+    <string name="support_onyx_qr_cd">Mã QR thanh toán UPI cho Onyx</string>
+    <string name="search_item_support_onyx_title">Hỗ trợ Onyx</string>
+    <string name="search_item_support_onyx_subtitle">Ủng hộ UPI tự nguyện hoặc mã QR để giúp Onyx luôn miễn phí và không có quảng cáo</string>
 </resources>
