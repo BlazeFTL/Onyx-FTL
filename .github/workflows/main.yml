@@ -63,10 +63,28 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Setup Gradle 9.3.1 & Generate Wrapper
+      - name: Setup Gradle 9.4.1 & Generate Wrapper
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.3.1'
+          gradle-version: '9.4.1'
+
+      - name: Ensure Android API 37 platform is available
+        run: |
+          set -euo pipefail
+          PLATFORMS_DIR="$ANDROID_HOME/platforms"
+          if [ ! -e "$PLATFORMS_DIR/android-37" ]; then
+            if [ -d "$PLATFORMS_DIR/android-37.0" ]; then
+              ln -s "$PLATFORMS_DIR/android-37.0" "$PLATFORMS_DIR/android-37"
+            else
+              set +o pipefail
+              yes | sdkmanager "platforms;android-37.0"
+              set -o pipefail
+              if [ ! -e "$PLATFORMS_DIR/android-37" ] && [ -d "$PLATFORMS_DIR/android-37.0" ]; then
+                ln -s "$PLATFORMS_DIR/android-37.0" "$PLATFORMS_DIR/android-37"
+              fi
+            fi
+          fi
+          ls -ld "$PLATFORMS_DIR"/android-37*
 
       - name: Build Release APKs
         env:
@@ -74,7 +92,7 @@ jobs:
           OPENSUBTITLES_BASE_URL: ${{ secrets.OPENSUBTITLES_BASE_URL }}
         run: |
           set -euo pipefail
-          gradle wrapper --gradle-version 9.3.1
+          gradle wrapper --gradle-version 9.4.1
           chmod +x gradlew
           ./gradlew assembleRelease -x lintVitalRelease
 
