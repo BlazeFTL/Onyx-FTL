@@ -895,7 +895,7 @@ internal val SETTINGS_SEARCH_REGISTRY: List<SettingsSearchItem> = listOf(
     ),
     SettingsSearchItem(
         id = "remember_state_display_adjustments_all_videos",
-        title = "Color & Mirror (All Videos)",
+        title = "Display & Color (All Videos)",
         subtitle = "Off remembers color, mirror, and rotation per video only",
         breadcrumb = "Settings › Player & Gestures › Remember State",
         category = SettingsCategory.PLAYER,

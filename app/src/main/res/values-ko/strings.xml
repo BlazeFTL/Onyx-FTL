@@ -976,7 +976,6 @@
     <string name="audio_header_boost_decoding">볼륨 증폭 및 디코딩</string>
     <string name="audio_volume_boost_limit_title">기본 볼륨 증폭 한도 (200% 증폭)</string>
     <string name="audio_extended_volume_boost_title">확대 볼륨 부스트 (300%)</string>
-    <string name="audio_extended_volume_boost_desc">소리가 매우 작은 동영상을 위해 최대 300%까지 볼륨을 높입니다. 스피커로 재생 시 소리가 찢어질 수 있습니다.</string>
     <string name="audio_header_output_channels">오디오 출력 채널</string>
     <string name="audio_header_focus_headphones">포커스 및 헤드폰 동작</string>
     <string name="audio_focus_loss_title">오디오 포커스 손실 시 일시중지</string>

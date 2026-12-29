@@ -976,7 +976,6 @@
     <string name="audio_header_boost_decoding">音量ブーストとデコード</string>
     <string name="audio_volume_boost_limit_title">標準音量ブースト上限 (200% ブースト)</string>
     <string name="audio_extended_volume_boost_title">超音量ブースト（300%）</string>
-    <string name="audio_extended_volume_boost_desc">非常に静かな動画を最大300%までブーストします。スピーカーでの再生時に音が歪む場合があります。</string>
     <string name="audio_header_output_channels">音声出力チャンネル</string>
     <string name="audio_header_focus_headphones">フォーカスとイヤホン動作</string>
     <string name="audio_focus_loss_title">フォーカス喪失時に一時停止</string>

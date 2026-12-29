@@ -6024,7 +6024,7 @@ private fun AudioSettingsSubScreen(
                 AnimatedVisibility(visible = volumeBoostEnabled) {
                     SettingsCheckboxRow(
                         title = stringResource(R.string.audio_extended_volume_boost_title),
-                        subtitle = stringResource(R.string.audio_extended_volume_boost_desc),
+                        subtitle = "",
                         checked = extendedVolumeBoostEnabled,
                         accentColor = NocturneAmber,
                         isHighlighted = highlightedSettingId == "audio_extended_volume_boost",
@@ -9689,7 +9689,6 @@ private fun RememberStateSelectionDialog(
                 RememberStateToggleRow(
                     key = "display_adjustments_all_videos",
                     label = stringResource(R.string.rem_display_adjustments_all_videos),
-                    subtitle = stringResource(R.string.rem_display_adjustments_helper),
                     checked = config.displayAdjustmentsAllVideos,
                     onToggle = { cur, enabled -> cur.copy(displayAdjustmentsAllVideos = enabled) }
                 ),

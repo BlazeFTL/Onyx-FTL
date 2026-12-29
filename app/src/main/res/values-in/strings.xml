@@ -976,7 +976,6 @@
     <string name="audio_header_boost_decoding">PENINGKATAN VOLUME &amp; DEKODING</string>
     <string name="audio_volume_boost_limit_title">Batas Peningkatan Default (200% Boost)</string>
     <string name="audio_extended_volume_boost_title">Peningkatan Volume Ekstra (300%)</string>
-    <string name="audio_extended_volume_boost_desc">Izinkan peningkatan hingga 300% untuk video yang sangat pelan. Dapat mendistorsi audio keras pada speaker.</string>
     <string name="audio_header_output_channels">SALURAN OUTPUT AUDIO</string>
     <string name="audio_header_focus_headphones">FOKUS &amp; PERILAKU HEADPHONE</string>
     <string name="audio_focus_loss_title">Jeda saat Kehilangan Fokus</string>

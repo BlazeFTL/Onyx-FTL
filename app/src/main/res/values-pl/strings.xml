@@ -1027,7 +1027,6 @@
     <string name="audio_header_boost_decoding">WZMOCNIENIE I DEKODOWANIE</string>
     <string name="audio_volume_boost_limit_title">Limit wzmocnienia głośności (200%)</string>
     <string name="audio_extended_volume_boost_title">Zwiększone wzmocnienie głośności (300%)</string>
-    <string name="audio_extended_volume_boost_desc">Zezwól na wzmocnienie do 300% dla cichych filmów. Może powodować zniekształcenia dźwięku w głośnikach.</string>
     <string name="audio_header_output_channels">KANAŁY WYJŚCIOWE AUDIO</string>
     <string name="audio_header_focus_headphones">FOKUS I SŁUCHAWKI</string>
     <string name="audio_focus_loss_title">Wstrzymaj przy utracie fokusu</string>

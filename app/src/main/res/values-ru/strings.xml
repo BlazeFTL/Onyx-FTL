@@ -1027,7 +1027,6 @@
     <string name="audio_header_boost_decoding">УСИЛЕНИЕ ГРОМКОСТИ И ДЕКОД.</string>
     <string name="audio_volume_boost_limit_title">Лимит усиления (200% Boost)</string>
     <string name="audio_extended_volume_boost_title">Суперусиление звука (300%)</string>
-    <string name="audio_extended_volume_boost_desc">Разрешить усиление до 300% для тихих видео. Может искажать громкий звук в динамиках.</string>
     <string name="audio_header_output_channels">КАНАЛЫ ВЫВОДА АУДИО</string>
     <string name="audio_header_focus_headphones">ФОКУС И НАУШНИКИ</string>
     <string name="audio_focus_loss_title">Пауза при потере фокуса</string>

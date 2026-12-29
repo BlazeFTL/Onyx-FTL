@@ -993,7 +993,6 @@
     <string name="audio_header_boost_decoding">SES YÜKSELTME VE ÇÖZME</string>
     <string name="audio_volume_boost_limit_title">Varsayılan Ses Yükseltme (200% Boost)</string>
     <string name="audio_extended_volume_boost_title">Genişletilmiş Ses Artırma (%300)</string>
-    <string name="audio_extended_volume_boost_desc">Çok sessiz videolar için %300\'e kadar artışa izin verin. Hoparlörde sesi boize edebilir.</string>
     <string name="audio_header_output_channels">SES ÇIKIŞ KANALLARI</string>
     <string name="audio_header_focus_headphones">ODAK VE KULAKLIK</string>
     <string name="audio_focus_loss_title">Ses Odağı Kaybında Duraklat</string>

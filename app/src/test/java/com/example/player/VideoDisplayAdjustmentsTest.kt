@@ -236,7 +236,7 @@ class VideoDisplayAdjustmentsTest {
 
     @Test
     fun `settings search indexes remember_state_display_adjustments_all_videos toggle`() {
-        val results = searchSettingsRegistry("Color & Mirror")
+        val results = searchSettingsRegistry("Display & Color")
         val match = results.firstOrNull { it.id == "remember_state_display_adjustments_all_videos" }
         assertTrue("Expected remember_state_display_adjustments_all_videos in search results", match != null)
         assertTrue(match!!.isToggle)

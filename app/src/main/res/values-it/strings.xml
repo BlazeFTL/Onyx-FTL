@@ -993,7 +993,6 @@
     <string name="audio_header_boost_decoding">BOOST VOLUME E DECODIFICA</string>
     <string name="audio_volume_boost_limit_title">Limite boost volume (200% boost)</string>
     <string name="audio_extended_volume_boost_title">Amplificazione volume estesa (300%)</string>
-    <string name="audio_extended_volume_boost_desc">Consente di amplificare fino al 300% i video silenziosi. Potrebbe distorcere l\'audio alto.</string>
     <string name="audio_header_output_channels">CANALI USCITA AUDIO</string>
     <string name="audio_header_focus_headphones">FOCUS E CUFFIE</string>
     <string name="audio_focus_loss_title">Pausa su perdita focus audio</string>

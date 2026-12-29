@@ -993,7 +993,6 @@
     <string name="audio_header_boost_decoding">वॉल्यूम बूस्ट और डिकोडिंग</string>
     <string name="audio_volume_boost_limit_title">डिफ़ॉल्ट वॉल्यूम बूस्ट सीमा (200% बूस्ट)</string>
     <string name="audio_extended_volume_boost_title">विस्तृत वॉल्यूम बूस्ट (300%)</string>
-    <string name="audio_extended_volume_boost_desc">बहुत धीमी आवाज़ वाले वीडियो के लिए 300% तक बूस्ट की अनुमति दें। स्पीकर पर तेज़ आवाज़ फट सकती है।</string>
     <string name="audio_header_output_channels">ऑडियो आउटपुट चैनल</string>
     <string name="audio_header_focus_headphones">फ़ोकस और हेडफ़ोन व्यवहार</string>
     <string name="audio_focus_loss_title">ऑडियो फ़ोकस खोने पर पॉज़ करें</string>
