@@ -225,6 +225,7 @@ fun CrossScreenGestureLayer(
     durationMs: Long,
     virtualVolume: Float,
     isBoostEnabled: Boolean,
+    isExtendedBoostEnabled: Boolean = false,
     virtualBrightness: Float,
     applyWindowBrightnessOverride: Boolean = true,
     gestureConfig: GestureCustomizationConfig,
@@ -273,6 +274,7 @@ fun CrossScreenGestureLayer(
     val virtualVolState by rememberUpdatedState(virtualVolume)
     val virtualBrightState by rememberUpdatedState(virtualBrightness)
     val isBoostState by rememberUpdatedState(isBoostEnabled)
+    val isExtendedBoostState by rememberUpdatedState(isExtendedBoostEnabled)
     val configState by rememberUpdatedState(gestureConfig)
     val viewportWidthPxState by rememberUpdatedState(viewportWidthPx)
     val viewportHeightPxState by rememberUpdatedState(viewportHeightPx)
@@ -730,9 +732,21 @@ fun CrossScreenGestureLayer(
                                     change.consume()
                                     // Point 5 & Point 6: Continuous unquantized 144Hz float volume driven directly by drag delta
                                     val volumeSensitivity = cfg.volumeSwipeSensitivity.coerceIn(0.5f, 2.5f)
-                                    val maxVol = if (isBoostState) 2.0f else 1.0f
+                                    val maxVol = com.example.player.resolveMaxVolumeMultiplier(
+                                        boostEnabled = isBoostState,
+                                        extendedBoostEnabled = isExtendedBoostState
+                                    )
                                     val prevOver100 = localVirtualVol > 1.0f
-                                    val deltaVol = (-delta.y / (screenH * 0.65f)) * volumeSensitivity
+                                    val inBoostZone = maxVol > 1.0f && (
+                                        localVirtualVol > 1.0f ||
+                                            (localVirtualVol >= 1.0f && delta.y < 0f)
+                                    )
+                                    val baseRatePerPx = if (inBoostZone) {
+                                        (maxVol - 1.0f) / (screenH * 0.38f)
+                                    } else {
+                                        1.0f / (screenH * 0.55f)
+                                    }
+                                    val deltaVol = -delta.y * baseRatePerPx * volumeSensitivity
                                     localVirtualVol = (localVirtualVol + deltaVol).coerceIn(0f, maxVol)
                                     continuousVolumeFloat = localVirtualVol
                                     val nowOver100 = localVirtualVol > 1.0f
@@ -1038,13 +1052,17 @@ fun CrossScreenGestureLayer(
                 )
         ) {
             val liveVolume = continuousVolumeFloat
-            val volPercent = (liveVolume * 100f).roundToInt().coerceIn(0, 200)
+            val maxVol = com.example.player.resolveMaxVolumeMultiplier(
+                boostEnabled = isBoostEnabled,
+                extendedBoostEnabled = isExtendedBoostEnabled
+            )
+            val maxVolPercent = com.example.player.resolveMaxVolumeBoostPercent(
+                boostEnabled = isBoostEnabled,
+                extendedBoostEnabled = isExtendedBoostEnabled
+            )
+            val volPercent = (liveVolume * 100f).roundToInt().coerceIn(0, maxVolPercent)
             val isBoostActive = volPercent > 100
-            val fillFraction = if (isBoostEnabled) {
-                (liveVolume / 2.0f).coerceIn(0f, 1f)
-            } else {
-                liveVolume.coerceIn(0f, 1f)
-            }
+            val fillFraction = (liveVolume / maxVol).coerceIn(0f, 1f)
             val volIcon = when {
                 volPercent == 0 -> Icons.AutoMirrored.Filled.VolumeOff
                 volPercent > 100 -> Icons.Default.Bolt

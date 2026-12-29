@@ -77,6 +77,7 @@ fun OnyxEqualizerDrawer(
     bands: List<EqBand>,
     bassBoostStrength: Int,
     virtualVolume: Float,
+    isExtendedBoostEnabled: Boolean = false,
     onToggleEnabled: (Boolean) -> Unit,
     onSelectPreset: (EqPreset) -> Unit,
     onBandChange: (Int, Int) -> Unit,
@@ -109,7 +110,8 @@ fun OnyxEqualizerDrawer(
     }
     val presetScrollState = rememberScrollState()
     val bassBoostPercent = (bassBoostStrength.coerceIn(0, 1000) / 10).coerceIn(0, 100)
-    val volumeBoostPercent = (virtualVolume * 100f).roundToInt().coerceIn(100, 200)
+    val maxVolumeBoostPercent = if (isExtendedBoostEnabled) 300 else 200
+    val volumeBoostPercent = (virtualVolume * 100f).roundToInt().coerceIn(100, maxVolumeBoostPercent)
 
     PlayerFloatingSideTile(
         title = "Equalizer",
@@ -337,13 +339,14 @@ fun OnyxEqualizerDrawer(
                         .testTag("eq_bass_boost_slider")
                 )
 
+                val boostSpanSteps = (if (isExtendedBoostEnabled) 300 else 200) - 100
                 OnyxHorizontalBoostSlider(
                     label = "Volume Boost",
                     valueText = "${volumeBoostPercent}%",
-                    fraction = (volumeBoostPercent - 100) / 100f,
+                    fraction = (volumeBoostPercent - 100) / boostSpanSteps.toFloat(),
                     enabled = true,
                     onFractionChange = { frac ->
-                        val boostSteps = (frac * 100f).roundToInt().coerceIn(0, 100)
+                        val boostSteps = (frac * boostSpanSteps).roundToInt().coerceIn(0, boostSpanSteps)
                         onVolumeBoostChange(1.0f + boostSteps / 100f)
                     },
                     modifier = Modifier
@@ -372,13 +375,14 @@ fun OnyxEqualizerDrawer(
                         .testTag("eq_bass_boost_slider")
                 )
 
+                val boostSpanSteps = (if (isExtendedBoostEnabled) 300 else 200) - 100
                 OnyxHorizontalBoostSlider(
                     label = "Volume Boost",
                     valueText = "${volumeBoostPercent}%",
-                    fraction = (volumeBoostPercent - 100) / 100f,
+                    fraction = (volumeBoostPercent - 100) / boostSpanSteps.toFloat(),
                     enabled = true,
                     onFractionChange = { frac ->
-                        val boostSteps = (frac * 100f).roundToInt().coerceIn(0, 100)
+                        val boostSteps = (frac * boostSpanSteps).roundToInt().coerceIn(0, boostSpanSteps)
                         onVolumeBoostChange(1.0f + boostSteps / 100f)
                     },
                     modifier = Modifier

@@ -94,7 +94,7 @@ class OnyxEqualizerAudioProcessor : BaseAudioProcessor() {
     var volumeBoostPercent: Int
         get() = pendingSnapshot.volumeBoostPercent
         set(value) {
-            val clamped = value.coerceIn(100, 200)
+            val clamped = value.coerceIn(100, MAX_VOLUME_BOOST_PERCENT)
             synchronized(paramLock) {
                 val cur = pendingSnapshot
                 if (cur.volumeBoostPercent != clamped) {
@@ -156,7 +156,7 @@ class OnyxEqualizerAudioProcessor : BaseAudioProcessor() {
         val g3 = bandGainsDb.getOrElse(3) { 0f }.coerceIn(MIN_BAND_DB, MAX_BAND_DB)
         val g4 = bandGainsDb.getOrElse(4) { 0f }.coerceIn(MIN_BAND_DB, MAX_BAND_DB)
         val clampedBass = bassBoostPercent.coerceIn(0, 100)
-        val clampedVol = volumeBoostPercent.coerceIn(100, 200)
+        val clampedVol = volumeBoostPercent.coerceIn(100, MAX_VOLUME_BOOST_PERCENT)
         synchronized(paramLock) {
             val cur = pendingSnapshot
             if (cur.eqEnabled != enabled ||
@@ -314,7 +314,7 @@ class OnyxEqualizerAudioProcessor : BaseAudioProcessor() {
         val outputBuffer = replaceOutputBuffer(processBytes)
 
         val drcActive = eqActive && snap.nightModeEnabled
-        val targetLinearGain = volBoostPercent.coerceIn(100, 200) / 100f
+        val targetLinearGain = volBoostPercent.coerceIn(100, MAX_VOLUME_BOOST_PERCENT) / 100f
         val smoothCoeff = gainSmoothCoeff
         val attackCoeff = compAttackCoeff
         val releaseCoeff = compReleaseCoeff
@@ -649,6 +649,7 @@ class OnyxEqualizerAudioProcessor : BaseAudioProcessor() {
         private const val MIN_BAND_DB = -15f
         private const val MAX_BAND_DB = 15f
         private const val MAX_BASS_BOOST_DB = 10f
+        private const val MAX_VOLUME_BOOST_PERCENT = 300
         private const val GAIN_EPSILON_DB = 0.01f
 
         private const val DRC_ATTACK_SEC = 0.005

@@ -421,6 +421,7 @@ fun AudioTrackRightDrawer(
     stereoMode: StereoMode,
     virtualVolume: Float,
     isBoostEnabled: Boolean,
+    isExtendedBoostEnabled: Boolean = false,
     dialogueDrcEnabled: Boolean,
     onSelectTrack: (TrackItem) -> Unit,
     onSetAudioDisabled: (Boolean) -> Unit,
@@ -688,8 +689,10 @@ fun AudioTrackRightDrawer(
             }
         }
 
-        // 7. Volume Boost (Up to 200%) & Dialogue Clarity (Borderless)
-        val volPct = (virtualVolume * 100f).roundToInt().coerceIn(0, 200)
+        // 7. Volume Boost (Up to 200% or 300%) & Dialogue Clarity (Borderless)
+        val maxSliderVol = if (isExtendedBoostEnabled) 3.0f else 2.0f
+        val maxSliderVolPct = if (isExtendedBoostEnabled) 300 else 200
+        val volPct = (virtualVolume * 100f).roundToInt().coerceIn(0, maxSliderVolPct)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -717,14 +720,14 @@ fun AudioTrackRightDrawer(
                 )
             }
             Slider(
-                value = virtualVolume.coerceIn(0f, 2.0f),
+                value = virtualVolume.coerceIn(0f, maxSliderVol),
                 onValueChange = { raw ->
                     if (raw > 1.0f && !isBoostEnabled) {
                         onToggleBoostEnabled(true)
                     }
                     onVolumeChange(raw)
                 },
-                valueRange = 0f..2.0f,
+                valueRange = 0f..maxSliderVol,
                 colors = SliderDefaults.colors(
                     thumbColor = Color.White,
                     activeTrackColor = if (volPct > 100) NocturneAmber else Color.White,

@@ -1665,6 +1665,7 @@ fun ProEqualizerRightDrawer(
     bands: List<EqBand>,
     bassBoostStrength: Int,
     virtualVolume: Float,
+    isExtendedBoostEnabled: Boolean = false,
     onToggleEnabled: (Boolean) -> Unit,
     onSelectPreset: (EqPreset) -> Unit,
     onBandChange: (Int, Int) -> Unit,
@@ -1811,7 +1812,9 @@ fun ProEqualizerRightDrawer(
                 colors = SliderDefaults.colors(thumbColor = NocturneAmber, activeTrackColor = NocturneAmber)
             )
 
-            val boostPct = (virtualVolume * 100f).roundToInt().coerceIn(100, 200)
+            val maxBoostVol = if (isExtendedBoostEnabled) 3.0f else 2.0f
+            val maxBoostPct = if (isExtendedBoostEnabled) 300 else 200
+            val boostPct = (virtualVolume * 100f).roundToInt().coerceIn(100, maxBoostPct)
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
@@ -1831,9 +1834,9 @@ fun ProEqualizerRightDrawer(
                 )
             }
             Slider(
-                value = virtualVolume.coerceIn(1.0f, 2.0f),
+                value = virtualVolume.coerceIn(1.0f, maxBoostVol),
                 onValueChange = { onLoudnessBoostChange(it) },
-                valueRange = 1.0f..2.0f,
+                valueRange = 1.0f..maxBoostVol,
                 colors = SliderDefaults.colors(thumbColor = NocturneCoral, activeTrackColor = NocturneCoral)
             )
         }

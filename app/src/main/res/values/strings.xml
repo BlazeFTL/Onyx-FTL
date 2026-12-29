@@ -1680,6 +1680,10 @@ We need to move now.</string>
     <string name="audio_header_boost_decoding">VOLUME BOOST &amp; DECODING</string>
     <!-- max 44 chars: setting toggle title -->
     <string name="audio_volume_boost_limit_title">Default Volume Boost Limit (200% Boost)</string>
+    <!-- max 40 chars: setting toggle title -->
+    <string name="audio_extended_volume_boost_title">Extended Volume Boost (300%)</string>
+    <!-- max 96 chars: toggle subtitle -->
+    <string name="audio_extended_volume_boost_desc">Allow boosting up to 300% for very quiet videos. May distort loud audio on speakers.</string>
     <!-- max 26 chars: section header -->
     <string name="audio_header_output_channels">AUDIO OUTPUT CHANNELS</string>
     <!-- max 30 chars: section header -->
@@ -2495,6 +2499,10 @@ We need to move now.</string>
     <string name="search_item_audio_volume_boost_title">Default Volume Boost Limit (200% Boost)</string>
     <!-- max 92 chars: settings search subtitle -->
     <string name="search_item_audio_volume_boost_subtitle">Enable louder software audio amplification up to 200%</string>
+    <!-- max 46 chars: settings search title -->
+    <string name="search_item_audio_extended_volume_boost_title">Extended Volume Boost (300%)</string>
+    <!-- max 96 chars: settings search subtitle -->
+    <string name="search_item_audio_extended_volume_boost_subtitle">Allow boosting up to 300% for very quiet videos. May distort loud audio on speakers.</string>
     <!-- max 46 chars: settings search title -->
     <string name="search_item_audio_output_channels_title">Audio Output Channels</string>
     <!-- max 92 chars: settings search subtitle -->

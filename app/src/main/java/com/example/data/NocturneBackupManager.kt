@@ -344,6 +344,9 @@ object NocturneBackupManager {
         if (NocturnePrefs.KEY_REM_MANUAL_ZOOM_PER_VIDEO !in backup.settingsEntries) {
             editor.remove(NocturnePrefs.KEY_REM_MANUAL_ZOOM_PER_VIDEO)
         }
+        if (NocturnePrefs.KEY_EXTENDED_VOLUME_BOOST !in backup.settingsEntries) {
+            editor.remove(NocturnePrefs.KEY_EXTENDED_VOLUME_BOOST)
+        }
         if (NocturnePrefs.KEY_MANUAL_ZOOM_GLOBAL_SCALE !in backup.settingsEntries) {
             editor.remove(NocturnePrefs.KEY_MANUAL_ZOOM_GLOBAL_SCALE)
         }

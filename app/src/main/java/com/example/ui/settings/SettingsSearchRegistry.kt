@@ -1146,6 +1146,18 @@ internal val SETTINGS_SEARCH_REGISTRY: List<SettingsSearchItem> = listOf(
         breadcrumbRes = R.string.search_bc_audio
     ),
     SettingsSearchItem(
+        id = "audio_extended_volume_boost",
+        title = "Extended Volume Boost (300%)",
+        subtitle = "Allow boosting up to 300% for very quiet videos. May distort loud audio on speakers.",
+        breadcrumb = "Settings › Audio & Volume Boost",
+        category = SettingsCategory.AUDIO,
+        keywords = listOf("300%", "extended volume boost", "extended", "loudness", "boost", "volume", "loud", "gain", "audio", "amplify"),
+        isToggle = true,
+        titleRes = R.string.search_item_audio_extended_volume_boost_title,
+        subtitleRes = R.string.search_item_audio_extended_volume_boost_subtitle,
+        breadcrumbRes = R.string.search_bc_audio
+    ),
+    SettingsSearchItem(
         id = "audio_output_channels",
         title = "Audio Output Channels",
         subtitle = "Choose Stereo downmix, Mono, or Original channel layout",
@@ -1690,6 +1702,7 @@ internal fun resolveSettingsSearchToggleBinding(
     gestureConfig: GestureCustomizationConfig,
     subtitleCustomization: SubtitleCustomization,
     volumeBoostEnabled: Boolean,
+    extendedVolumeBoostEnabled: Boolean = false,
     showHiddenFolders: Boolean,
     autoCheckUpdates: Boolean
 ): SettingsToggleBinding? {
@@ -1877,6 +1890,11 @@ internal fun resolveSettingsSearchToggleBinding(
         "audio_volume_boost" -> SettingsToggleBinding(volumeBoostEnabled) { enabled ->
             viewModel.playerEngine.toggleVolumeBoostEnabled(enabled)
         }
+        "audio_extended_volume_boost" -> if (volumeBoostEnabled) {
+            SettingsToggleBinding(extendedVolumeBoostEnabled) { enabled ->
+                viewModel.playerEngine.setExtendedVolumeBoostEnabled(enabled)
+            }
+        } else null
         "audio_focus_loss" -> SettingsToggleBinding(globalSettings.pauseOnAudioFocusLoss) { enabled ->
             viewModel.updateGlobalSettings { it.copy(pauseOnAudioFocusLoss = enabled) }
         }

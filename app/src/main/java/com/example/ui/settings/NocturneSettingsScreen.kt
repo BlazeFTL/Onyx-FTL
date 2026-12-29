@@ -332,6 +332,7 @@ fun NocturneSettingsScreen(
     val allDiscoveredFolders by viewModel.allDiscoveredFolders.collectAsState()
     val swAudioPreferred by viewModel.playerEngine.swAudioPreferred.collectAsState()
     val volumeBoostEnabled by viewModel.playerEngine.isVolumeBoostEnabled.collectAsState()
+    val extendedVolumeBoostEnabled by viewModel.playerEngine.isExtendedVolumeBoostEnabled.collectAsState()
     val isVaultPinConfigured by viewModel.isVaultPinConfigured.collectAsState()
     val isVaultUnlocked by viewModel.isVaultUnlocked.collectAsState()
     val isVaultBiometricEnabled by viewModel.isVaultBiometricEnabled.collectAsState()
@@ -916,6 +917,7 @@ fun NocturneSettingsScreen(
                 AudioSettingsSubScreen(
                     settings = globalSettings,
                     volumeBoostEnabled = volumeBoostEnabled,
+                    extendedVolumeBoostEnabled = extendedVolumeBoostEnabled,
                     swAudioPreferred = swAudioPreferred,
                     accentColor = accentColor,
                     isSyncEnabled = !isPreview && activeCategory == SettingsCategory.AUDIO,
@@ -923,6 +925,7 @@ fun NocturneSettingsScreen(
                     highlightScrollToken = highlightScrollToken,
                     onUpdate = { viewModel.updateGlobalSettings(it) },
                     onToggleBoostLimit = { viewModel.playerEngine.toggleVolumeBoostEnabled(it) },
+                    onToggleExtendedBoost = { viewModel.playerEngine.setExtendedVolumeBoostEnabled(it) },
                     onToggleSwAudioDefault = { viewModel.playerEngine.toggleSwAudioPreferred(it) },
                     onOpenPreferredAudioLanguage = { showPreferredAudioLangDialog = true }
                 )
@@ -5910,6 +5913,7 @@ private fun DecoderSettingsSubScreen(
 private fun AudioSettingsSubScreen(
     settings: NocturneGlobalSettings,
     volumeBoostEnabled: Boolean,
+    extendedVolumeBoostEnabled: Boolean,
     swAudioPreferred: Boolean,
     accentColor: Color,
     isSyncEnabled: Boolean = true,
@@ -5917,6 +5921,7 @@ private fun AudioSettingsSubScreen(
     highlightScrollToken: Int = 0,
     onUpdate: ((NocturneGlobalSettings) -> NocturneGlobalSettings) -> Unit,
     onToggleBoostLimit: (Boolean) -> Unit,
+    onToggleExtendedBoost: (Boolean) -> Unit,
     onToggleSwAudioDefault: (Boolean) -> Unit,
     onOpenPreferredAudioLanguage: () -> Unit
 ) {
@@ -5925,7 +5930,7 @@ private fun AudioSettingsSubScreen(
     LaunchedEffect(highlightedSettingId, highlightScrollToken) {
         val targetIndex = when (highlightedSettingId) {
             "audio_preferred_language" -> 0
-            "audio_volume_boost" -> 1
+            "audio_volume_boost", "audio_extended_volume_boost" -> 1
             "audio_output_channels" -> 2
             "audio_focus_loss", "audio_headphone_disconnect" -> 3
             else -> null
@@ -6016,6 +6021,17 @@ private fun AudioSettingsSubScreen(
                     onCheckedChange = onToggleBoostLimit,
                     testTag = "setting_volume_boost_limit"
                 )
+                AnimatedVisibility(visible = volumeBoostEnabled) {
+                    SettingsCheckboxRow(
+                        title = stringResource(R.string.audio_extended_volume_boost_title),
+                        subtitle = stringResource(R.string.audio_extended_volume_boost_desc),
+                        checked = extendedVolumeBoostEnabled,
+                        accentColor = NocturneAmber,
+                        isHighlighted = highlightedSettingId == "audio_extended_volume_boost",
+                        onCheckedChange = onToggleExtendedBoost,
+                        testTag = "setting_extended_volume_boost"
+                    )
+                }
             }
         }
 
@@ -11133,6 +11149,7 @@ fun OnyxSettingsSearchOverlay(
         val gestureConfig by viewModel.gestureConfig.collectAsState()
         val subtitleCustomization by viewModel.subtitleCustomization.collectAsState()
         val volumeBoostEnabled by viewModel.playerEngine.isVolumeBoostEnabled.collectAsState()
+        val extendedVolumeBoostEnabled by viewModel.playerEngine.isExtendedVolumeBoostEnabled.collectAsState()
         val showHiddenFolders by viewModel.showHiddenFolders.collectAsState()
         val autoCheckUpdates by viewModel.autoCheckUpdates.collectAsState()
         val onyxTheme = LocalOnyxThemeState.current
@@ -11565,6 +11582,7 @@ fun OnyxSettingsSearchOverlay(
                                     gestureConfig = gestureConfig,
                                     subtitleCustomization = subtitleCustomization,
                                     volumeBoostEnabled = volumeBoostEnabled,
+                                    extendedVolumeBoostEnabled = extendedVolumeBoostEnabled,
                                     showHiddenFolders = showHiddenFolders,
                                     autoCheckUpdates = autoCheckUpdates
                                 )

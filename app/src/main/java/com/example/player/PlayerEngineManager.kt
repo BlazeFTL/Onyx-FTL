@@ -1522,12 +1522,15 @@ class PlayerEngineManager(
     )
     val bassBoostStrength: StateFlow<Int> = _bassBoostStrength.asStateFlow()
 
-    // Virtual volume 0.0f .. 2.0f (where 1.0f = 100%, 2.0f = 200% boost)
+    // Virtual volume 0.0f .. 3.0f (where 1.0f = 100%, 2.0f = 200% boost, 3.0f = 300% extended boost)
     private val _virtualVolume = MutableStateFlow(readHardwareMusicVolumeFraction())
     val virtualVolume: StateFlow<Float> = _virtualVolume.asStateFlow()
 
     private val _isVolumeBoostEnabled = MutableStateFlow(prefs.volumeBoostEnabled)
     val isVolumeBoostEnabled: StateFlow<Boolean> = _isVolumeBoostEnabled.asStateFlow()
+
+    private val _isExtendedVolumeBoostEnabled = MutableStateFlow(prefs.extendedVolumeBoostEnabled)
+    val isExtendedVolumeBoostEnabled: StateFlow<Boolean> = _isExtendedVolumeBoostEnabled.asStateFlow()
 
     private val _liveTelemetry = MutableStateFlow(LiveDecoderTelemetry())
     val liveTelemetry: StateFlow<LiveDecoderTelemetry> = _liveTelemetry.asStateFlow()
@@ -5863,8 +5866,18 @@ class PlayerEngineManager(
         return next
     }
 
+    fun maxVolumeMultiplier(): Float = resolveMaxVolumeMultiplier(
+        boostEnabled = _isVolumeBoostEnabled.value,
+        extendedBoostEnabled = _isExtendedVolumeBoostEnabled.value
+    )
+
+    fun maxVolumeBoostPercent(): Int = resolveMaxVolumeBoostPercent(
+        boostEnabled = _isVolumeBoostEnabled.value,
+        extendedBoostEnabled = _isExtendedVolumeBoostEnabled.value
+    )
+
     fun setVirtualVolume(volume: Float) {
-        val maxAllowed = if (_isVolumeBoostEnabled.value) 2.0f else 1.0f
+        val maxAllowed = maxVolumeMultiplier()
         val clamped = volume.coerceIn(0f, maxAllowed)
         _virtualVolume.value = clamped
         val nowMuted = (clamped <= 0.001f)
@@ -5907,8 +5920,20 @@ class PlayerEngineManager(
     fun toggleVolumeBoostEnabled(enabled: Boolean) {
         _isVolumeBoostEnabled.value = enabled
         prefs.volumeBoostEnabled = enabled
-        if (!enabled && _virtualVolume.value > 1.0f) {
-            setVirtualVolume(1.0f)
+        val maxAllowed = maxVolumeMultiplier()
+        if (_virtualVolume.value > maxAllowed) {
+            setVirtualVolume(maxAllowed)
+        } else {
+            applyAudioEffectsGain()
+        }
+    }
+
+    fun setExtendedVolumeBoostEnabled(enabled: Boolean) {
+        _isExtendedVolumeBoostEnabled.value = enabled
+        prefs.extendedVolumeBoostEnabled = enabled
+        val maxAllowed = maxVolumeMultiplier()
+        if (_virtualVolume.value > maxAllowed) {
+            setVirtualVolume(maxAllowed)
         } else {
             applyAudioEffectsGain()
         }
@@ -8075,7 +8100,7 @@ class PlayerEngineManager(
             _playbackSpeed.value >= 0.25f &&
             _virtualVolume.value > 1.0f
         return if (boostActive) {
-            (_virtualVolume.value * 100f).roundToInt().coerceIn(100, 200)
+            (_virtualVolume.value * 100f).roundToInt().coerceIn(100, maxVolumeBoostPercent())
         } else {
             100
         }
@@ -8342,3 +8367,22 @@ class PlayerEngineManager(
         releasePlayerInternal()
     }
 }
+
+internal fun resolveMaxVolumeMultiplier(
+    boostEnabled: Boolean,
+    extendedBoostEnabled: Boolean
+): Float = when {
+    !boostEnabled -> 1.0f
+    extendedBoostEnabled -> 3.0f
+    else -> 2.0f
+}
+
+internal fun resolveMaxVolumeBoostPercent(
+    boostEnabled: Boolean,
+    extendedBoostEnabled: Boolean
+): Int = when {
+    !boostEnabled -> 100
+    extendedBoostEnabled -> 300
+    else -> 200
+}
+

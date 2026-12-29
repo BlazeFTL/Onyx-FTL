@@ -727,6 +727,7 @@ fun NocturnePlayerScreen(
     val bassBoostStrength by playerEngine.bassBoostStrength.collectAsState()
     val virtualVolume by playerEngine.virtualVolume.collectAsState()
     val isBoostEnabled by playerEngine.isVolumeBoostEnabled.collectAsState()
+    val isExtendedBoostEnabled by playerEngine.isExtendedVolumeBoostEnabled.collectAsState()
 
     val virtualBrightness by viewModel.virtualBrightness.collectAsState()
     val isBackgroundPlay by viewModel.isBackgroundPlayEnabled.collectAsState()
@@ -3165,6 +3166,7 @@ fun NocturnePlayerScreen(
             durationMs = durationMs,
             virtualVolume = virtualVolume,
             isBoostEnabled = isBoostEnabled,
+            isExtendedBoostEnabled = isExtendedBoostEnabled,
             virtualBrightness = activeVirtualBrightness,
             applyWindowBrightnessOverride = globalSettings.rememberState.screenBrightness || hasUserAdjustedBrightness,
             gestureConfig = gestureConfig,
@@ -5312,6 +5314,7 @@ fun NocturnePlayerScreen(
                         stereoMode = stereoMode,
                         virtualVolume = virtualVolume,
                         isBoostEnabled = isBoostEnabled,
+                        isExtendedBoostEnabled = isExtendedBoostEnabled,
                         dialogueDrcEnabled = dialogueDrcEnabled,
                         onSelectTrack = { playerEngine.selectTrack(it) },
                         onSetAudioDisabled = { playerEngine.setAudioTrackDisabled(it) },
@@ -5596,6 +5599,7 @@ fun NocturnePlayerScreen(
                         bands = eqBands,
                         bassBoostStrength = bassBoostStrength,
                         virtualVolume = virtualVolume,
+                        isExtendedBoostEnabled = isExtendedBoostEnabled,
                         onToggleEnabled = { playerEngine.setEqualizerEnabled(it) },
                         onSelectPreset = { playerEngine.applyEqPreset(it) },
                         onBandChange = { idx, mb -> playerEngine.setEqBandLevel(idx, mb) },

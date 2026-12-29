@@ -7422,6 +7422,7 @@ class NocturneViewModel @JvmOverloads constructor(
 
         playerEngine.applyGlobalSettingsToPlayer(refreshedGlobal)
         playerEngine.toggleVolumeBoostEnabled(prefs.volumeBoostEnabled)
+        playerEngine.setExtendedVolumeBoostEnabled(prefs.extendedVolumeBoostEnabled)
         playerEngine.toggleSwAudioPreferred(prefs.swAudioPreferred)
 
         if (includeHistory) {
