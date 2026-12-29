@@ -3151,4 +3151,25 @@ We need to move now.</string>
     <string name="app_icon_expressive_plum_name" translatable="false">Expressive Plum</string>
     <string name="app_icon_warm_ceramic_name" translatable="false">Warm Ceramic</string>
     <string name="app_icon_studio_hardware_name" translatable="false">Studio Hardware</string>
+
+    <!-- Support Onyx -->
+    <string name="support_onyx_title">Support Onyx</string>
+    <string name="support_onyx_settings_subtitle">Help keep Onyx free &amp; ad-free</string>
+    <string name="support_onyx_body">Onyx is built solo and stays free forever — no ads, no trackers, nothing locked. If it\'s been useful to you, optional support is always appreciated.</string>
+    <string name="support_onyx_upi_region_label">UPI (India)</string>
+    <string name="support_onyx_copy_upi_button">Copy UPI ID</string>
+    <string name="support_onyx_copied_button">Copied</string>
+    <string name="support_onyx_copied_toast">UPI ID copied</string>
+    <string name="support_onyx_save_qr_button">Save QR</string>
+    <string name="support_onyx_saved_button">Saved</string>
+    <string name="support_onyx_saved_toast">QR saved to Pictures/Onyx</string>
+    <string name="support_onyx_save_failed_toast">Could not save QR image</string>
+    <string name="support_onyx_kofi_button">Support via Ko-fi (International)</string>
+    <string name="support_onyx_footer_with_name">Direct UPI tip — your app will display my verified bank name (%1$s).</string>
+    <string name="support_onyx_footer_plain">Direct UPI tip — your app will display my verified bank name.</string>
+    <string name="support_onyx_close_cd">Close Support Onyx</string>
+    <string name="support_onyx_qr_cd">UPI payment QR code for Onyx</string>
+    <string name="search_item_support_onyx_title">Support Onyx</string>
+    <string name="search_item_support_onyx_subtitle">Optional UPI tip or QR code to help keep Onyx free &amp; ad-free</string>
 </resources>
+

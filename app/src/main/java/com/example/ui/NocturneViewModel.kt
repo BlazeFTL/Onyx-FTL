@@ -95,6 +95,8 @@ import com.example.notice.HomepageNoticeActionType
 import com.example.notice.HomepageNoticeButton
 import com.example.notice.HomepageNoticeManager
 import com.example.notice.HomepageNoticeManifest
+import com.example.support.SupportOnyxConfig
+import com.example.support.SupportOnyxManager
 import com.example.update.ENABLE_IN_APP_UPDATER
 import com.example.update.UpdateCheckOutcome
 import com.example.update.UpdateDownloadState
@@ -847,6 +849,17 @@ class NocturneViewModel @JvmOverloads constructor(
     private val _activeHomepageNotice = MutableStateFlow<HomepageNoticeManifest?>(null)
     val activeHomepageNotice: StateFlow<HomepageNoticeManifest?> = _activeHomepageNotice.asStateFlow()
     private val hasRunStartupHomepageNoticeCheck = AtomicBoolean(false)
+
+    // Offline-first Support Onyx sheet state
+    private val _supportConfig = MutableStateFlow(SupportOnyxManager.loadCachedConfig(application))
+    val supportConfig: StateFlow<SupportOnyxConfig> = _supportConfig.asStateFlow()
+    private val _supportRemoteQrFile = MutableStateFlow<File?>(
+        SupportOnyxManager.getCachedRemoteQrFile(application, _supportConfig.value)
+    )
+    val supportRemoteQrFile: StateFlow<File?> = _supportRemoteQrFile.asStateFlow()
+    private val _isSupportSheetOpen = MutableStateFlow(false)
+    val isSupportSheetOpen: StateFlow<Boolean> = _isSupportSheetOpen.asStateFlow()
+    private val isRefreshingSupportConfig = AtomicBoolean(false)
 
     private val _playbackSessionId = MutableStateFlow(0)
     val playbackSessionId: StateFlow<Int> = _playbackSessionId.asStateFlow()
@@ -7825,6 +7838,32 @@ class NocturneViewModel @JvmOverloads constructor(
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(trimmed))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
+        }
+    }
+
+    fun openSupportSheet() {
+        val app = getApplication<Application>()
+        val cachedConfig = SupportOnyxManager.loadCachedConfig(app)
+        _supportConfig.value = cachedConfig
+        _supportRemoteQrFile.value = SupportOnyxManager.getCachedRemoteQrFile(app, cachedConfig)
+        _isSupportSheetOpen.value = true
+        refreshSupportConfigSilently()
+    }
+
+    fun dismissSupportSheet() {
+        _isSupportSheetOpen.value = false
+    }
+
+    private fun refreshSupportConfigSilently() {
+        if (!isRefreshingSupportConfig.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                val (freshConfig, freshQrFile) = SupportOnyxManager.refreshConfigAndQr(getApplication())
+                _supportConfig.value = freshConfig
+                _supportRemoteQrFile.value = freshQrFile
+            } finally {
+                isRefreshingSupportConfig.set(false)
+            }
         }
     }
 

@@ -345,6 +345,7 @@ import com.example.ui.settings.NocturneSettingsScreen
 import com.example.ui.settings.OnyxSettingsSearchOverlay
 import com.example.ui.settings.SettingsSearchAction
 import com.example.ui.settings.SettingsSearchResultSelection
+import com.example.ui.support.OnyxSupportSheet
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalNocturneAccent
 import com.example.ui.theme.LocalOnyxDockBottomClearance
@@ -644,6 +645,9 @@ fun NocturneLibraryScreen(
     val updateDownloadState by viewModel.updateDownloadState.collectAsState()
     val isCheckingForUpdates by viewModel.isCheckingForUpdates.collectAsState()
     val activeHomepageNotice by viewModel.activeHomepageNotice.collectAsState()
+    val supportConfig by viewModel.supportConfig.collectAsState()
+    val supportRemoteQrFile by viewModel.supportRemoteQrFile.collectAsState()
+    val isSupportSheetOpen by viewModel.isSupportSheetOpen.collectAsState()
 
     val currentEngineVideo by viewModel.playerEngine.currentVideo.collectAsState()
     val isEnginePlaying by viewModel.playerEngine.isPlaying.collectAsState()
@@ -2484,6 +2488,9 @@ fun NocturneLibraryScreen(
                     SettingsSearchAction.OPEN_VAULT -> {
                         viewModel.openSubScreen(LibrarySubScreen.PRIVATE_VAULT)
                     }
+                    SettingsSearchAction.OPEN_SUPPORT_SHEET -> {
+                        viewModel.openSupportSheet()
+                    }
                     SettingsSearchAction.NAVIGATE -> {
                         nextSettingsSearchToken += 1
                         pendingSettingsSearchSelection = SettingsSearchResultSelection(
@@ -3289,7 +3296,20 @@ fun NocturneLibraryScreen(
                 manifest = settledHomepageNotice,
                 onIgnore = { viewModel.dismissActiveHomepageNoticePermanently() },
                 onDismiss = { viewModel.dismissActiveHomepageNoticePermanently() },
-                onButtonClick = { button -> viewModel.handleHomepageNoticeButton(button) }
+                onButtonClick = { button ->
+                    viewModel.handleHomepageNoticeButton(
+                        button = button,
+                        onOpenSupportSheet = { viewModel.openSupportSheet() }
+                    )
+                }
+            )
+        }
+
+        if (isSupportSheetOpen) {
+            OnyxSupportSheet(
+                config = supportConfig,
+                remoteQrFile = supportRemoteQrFile,
+                onDismiss = { viewModel.dismissSupportSheet() }
             )
         }
 

@@ -84,6 +84,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
@@ -741,7 +742,8 @@ fun NocturneSettingsScreen(
                 SettingsCategory.ROOT -> {
                     SettingsRootOverview(
                         isSyncEnabled = !isPreview && activeCategory == SettingsCategory.ROOT,
-                        onSelectCategory = { viewModel.openSettingsCategory(it) }
+                        onSelectCategory = { viewModel.openSettingsCategory(it) },
+                        onOpenSupportOnyx = { viewModel.openSupportSheet() }
                     )
                 }
 
@@ -1671,9 +1673,10 @@ private fun resolveM3NavTileBadgeColors(
 @Composable
 private fun SettingsRootOverview(
     isSyncEnabled: Boolean = true,
-    onSelectCategory: (SettingsCategory) -> Unit
+    onSelectCategory: (SettingsCategory) -> Unit,
+    onOpenSupportOnyx: () -> Unit
 ) {
-    // Clean Main Settings Screen: ONLY shows the vertical list of Settings Category Folders
+    // Clean Main Settings Screen: ONLY shows the vertical list of Settings Category Folders + Support Onyx
     val onyxTheme = LocalOnyxThemeState.current
     val iconTint = TextPrimary
     val categories = remember(iconTint) {
@@ -1725,6 +1728,157 @@ private fun SettingsRootOverview(
                 onClick = onCategoryClick
             )
         }
+        item(
+            key = "support_onyx_root_card",
+            contentType = "settings_support_card"
+        ) {
+            if (onyxTheme.isMaterialExpressive) {
+                Spacer(modifier = Modifier.height(9.dp))
+            }
+            SupportOnyxRootCard(
+                tint = iconTint,
+                onClick = onOpenSupportOnyx
+            )
+        }
+    }
+}
+
+@Composable
+private fun SupportOnyxRootCard(
+    tint: Color,
+    onClick: () -> Unit
+) {
+    val onyxTheme = LocalOnyxThemeState.current
+    val title = stringResource(R.string.support_onyx_title)
+    val subtitle = stringResource(R.string.support_onyx_settings_subtitle)
+    if (onyxTheme.isMaterialExpressive) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val pressScale by animateFloatAsState(
+            targetValue = if (isPressed) 0.985f else 1f,
+            animationSpec = spring(dampingRatio = 0.72f, stiffness = 550f),
+            label = "m3e_support_press_scale"
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
+                .clip(RoundedCornerShape(24.dp))
+                .background(m3eSettingsCardSurface(onyxTheme))
+                .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 15.dp)
+                .testTag("settings_support_onyx_row")
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(onyxTheme.m3PrimaryContainer)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Favorite,
+                    contentDescription = title,
+                    tint = onyxTheme.m3OnPrimaryContainer,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontFamily = SpaceGroteskFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                    color = onyxTheme.m3OnSurface
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    fontSize = 12.sp,
+                    color = onyxTheme.m3OnSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = onyxTheme.m3OnSurfaceVariant.copy(alpha = 0.72f)
+            )
+        }
+        return
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .onyxGlassSurface(
+                shape = SettingsCategoryCardShape,
+                theme = onyxTheme,
+                useLiveBackdropBlur = false
+            )
+            .clickable(onClick = onClick)
+            .padding(16.dp)
+            .testTag("settings_support_onyx_row")
+    ) {
+        val aureoleCatTint = if (onyxTheme.isAureoleTheme) {
+            resolveAureoleExtraColors(onyxTheme.isLightTheme).folderTintFor(SettingsCategory.ABOUT.ordinal + 1)
+        } else {
+            null
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(46.dp)
+                .clip(SettingsCategoryIconShape)
+                .background(
+                    if (aureoleCatTint != null) {
+                        aureoleCatTint.copy(alpha = if (onyxTheme.isLightTheme) 0.24f else 0.18f)
+                    } else {
+                        onyxTheme.glassElevatedColor
+                    }
+                )
+                .border(
+                    onyxTheme.glassBorderWidth,
+                    if (aureoleCatTint != null) {
+                        aureoleCatTint.copy(alpha = if (onyxTheme.isLightTheme) 0.56f else 0.42f)
+                    } else {
+                        onyxTheme.glassBorderColor
+                    },
+                    SettingsCategoryIconShape
+                )
+        ) {
+            Icon(
+                imageVector = Icons.Default.Favorite,
+                contentDescription = title,
+                tint = tint,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontFamily = SpaceGroteskFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = TextPrimary
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                fontSize = 12.sp,
+                color = TextSecondary
+            )
+        }
+        Icon(
+            imageVector = Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = TextMuted
+        )
     }
 }
 
@@ -10131,7 +10285,8 @@ private fun PlayerNavigationHubTile(
 
 enum class SettingsSearchAction {
     NAVIGATE,
-    OPEN_VAULT
+    OPEN_VAULT,
+    OPEN_SUPPORT_SHEET
 }
 
 private data class HiddenFolderDisplayEntry(

@@ -1504,6 +1504,18 @@ internal val SETTINGS_SEARCH_REGISTRY: List<SettingsSearchItem> = listOf(
         subtitleRes = R.string.search_item_about_diagnostics_subtitle,
         breadcrumbRes = R.string.search_bc_about_updates
     ),
+    SettingsSearchItem(
+        id = "about_support_onyx",
+        title = "Support Onyx",
+        subtitle = "Optional UPI tip or QR code to help keep Onyx free & ad-free",
+        breadcrumb = "Settings",
+        category = SettingsCategory.ROOT,
+        keywords = listOf("support", "onyx", "upi", "donate", "tip", "qr", "kofi"),
+        action = SettingsSearchAction.OPEN_SUPPORT_SHEET,
+        titleRes = R.string.search_item_support_onyx_title,
+        subtitleRes = R.string.search_item_support_onyx_subtitle,
+        breadcrumbRes = R.string.tab_settings
+    ),
 
     // ── PRIVATE VAULT ────────────────────────────────────────────────────────
     SettingsSearchItem(
