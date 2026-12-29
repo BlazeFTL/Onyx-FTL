@@ -76,6 +76,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -946,6 +947,26 @@ private fun OnyxLibraryFavoritesTab(
                 )
             }
 
+            val latestVideo by rememberUpdatedState(video)
+            val latestIndex by rememberUpdatedState(index)
+            val latestOnPlayVideo by rememberUpdatedState(onPlayVideo)
+            val latestOnRemoveFavorite by rememberUpdatedState(onRemoveFavorite)
+            val latestOnAddToPlaylist by rememberUpdatedState(onAddToPlaylist)
+            val latestOnLockInVault by rememberUpdatedState(onLockInVault)
+            val latestOnToggleWatched by rememberUpdatedState(onToggleWatched)
+            val latestOnRenameVideo by rememberUpdatedState(onRenameVideo)
+            val latestOnDeleteVideo by rememberUpdatedState(onDeleteVideo)
+            val latestOnInspectVideo by rememberUpdatedState(onInspectVideo)
+            val onPlayItem = remember(favKey) { { latestOnPlayVideo(latestVideo) } }
+            val onLongClickItem = remember(favKey) { {} }
+            val onToggleFavItem = remember(favKey) { { latestOnRemoveFavorite(latestVideo, latestIndex) } }
+            val onAddToPlaylistItem = remember(uriStr) { { latestOnAddToPlaylist(uriStr) } }
+            val onLockInVaultItem = remember(uriStr) { { latestOnLockInVault(uriStr) } }
+            val onToggleWatchedItem = remember(favKey) { { latestOnToggleWatched(latestVideo) } }
+            val onRenameVideoItem = remember(favKey) { { latestOnRenameVideo(latestVideo) } }
+            val onDeleteVideoItem = remember(favKey) { { latestOnDeleteVideo(latestVideo) } }
+            val onInspectVideoItem = remember(favKey) { { latestOnInspectVideo(latestVideo) } }
+
             Column(
                 modifier = Modifier.animateItem(
                     fadeInSpec = null,
@@ -975,17 +996,17 @@ private fun OnyxLibraryFavoritesTab(
                         } else {
                             null
                         },
-                        onClick = { onPlayVideo(video) },
-                        onLongClick = {},
-                        onThumbnailClick = { onPlayVideo(video) },
-                        onPlay = { onPlayVideo(video) },
-                        onToggleFavorite = { onRemoveFavorite(video, index) },
-                        onAddToPlaylist = { onAddToPlaylist(uriStr) },
-                        onLockInVault = { onLockInVault(uriStr) },
-                        onToggleWatched = { onToggleWatched(video) },
-                        onRenameVideo = { onRenameVideo(video) },
-                        onDeleteVideo = { onDeleteVideo(video) },
-                        onInspectVideo = { onInspectVideo(video) }
+                        onClick = onPlayItem,
+                        onLongClick = onLongClickItem,
+                        onThumbnailClick = onPlayItem,
+                        onPlay = onPlayItem,
+                        onToggleFavorite = onToggleFavItem,
+                        onAddToPlaylist = onAddToPlaylistItem,
+                        onLockInVault = onLockInVaultItem,
+                        onToggleWatched = onToggleWatchedItem,
+                        onRenameVideo = onRenameVideoItem,
+                        onDeleteVideo = onDeleteVideoItem,
+                        onInspectVideo = onInspectVideoItem
                     )
                 }
                 if (!onyxTheme.isMaterialExpressive &&
@@ -1061,13 +1082,25 @@ private fun OnyxLibraryPlaylistsTab(
             key = { it.second },
             contentType = { "playlist_card" }
         ) { (resolved, _) ->
+            val playlistId = resolved.playlist.id
+            val latestResolved by rememberUpdatedState(resolved)
+            val latestOnOpenPlaylist by rememberUpdatedState(onOpenPlaylist)
+            val latestOnPlayAll by rememberUpdatedState(onPlayAll)
+            val latestOnShuffle by rememberUpdatedState(onShuffle)
+            val latestOnRenamePlaylist by rememberUpdatedState(onRenamePlaylist)
+            val latestOnDeletePlaylist by rememberUpdatedState(onDeletePlaylist)
+            val onOpenCard = remember(playlistId) { { latestOnOpenPlaylist(latestResolved) } }
+            val onPlayAllCard = remember(playlistId) { { latestOnPlayAll(latestResolved) } }
+            val onShuffleCard = remember(playlistId) { { latestOnShuffle(latestResolved) } }
+            val onRenameCard = remember(playlistId) { { latestOnRenamePlaylist(latestResolved.playlist) } }
+            val onDeleteCard = remember(playlistId) { { latestOnDeletePlaylist(latestResolved.playlist) } }
             OnyxPlaylistCard(
                 resolved = resolved,
-                onClick = { onOpenPlaylist(resolved) },
-                onPlayAll = { onPlayAll(resolved) },
-                onShuffle = { onShuffle(resolved) },
-                onRename = { onRenamePlaylist(resolved.playlist) },
-                onDelete = { onDeletePlaylist(resolved.playlist) },
+                onClick = onOpenCard,
+                onPlayAll = onPlayAllCard,
+                onShuffle = onShuffleCard,
+                onRename = onRenameCard,
+                onDelete = onDeleteCard,
                 modifier = Modifier.animateItem(
                     fadeInSpec = null,
                     fadeOutSpec = null,
@@ -1079,6 +1112,8 @@ private fun OnyxLibraryPlaylistsTab(
 }
 
 private val PlaylistCardShape = RoundedCornerShape(18.dp)
+private val PlaylistCardM3eShape = RoundedCornerShape(22.dp)
+private val PickerThumbShape = RoundedCornerShape(8.dp)
 
 @Composable
 private fun OnyxPlaylistCard(
@@ -1093,7 +1128,7 @@ private fun OnyxPlaylistCard(
     val onyxTheme = LocalOnyxThemeState.current
     var showMenu by remember { mutableStateOf(false) }
     val isM3E = onyxTheme.isMaterialExpressive
-    val cardShape = if (isM3E) RoundedCornerShape(22.dp) else PlaylistCardShape
+    val cardShape = if (isM3E) PlaylistCardM3eShape else PlaylistCardShape
     val thumbShape = remember(onyxTheme.thumbnailCornerRadius, isM3E) {
         RoundedCornerShape(if (isM3E) 14.dp else onyxTheme.thumbnailCornerRadius)
     }
@@ -1878,7 +1913,11 @@ fun OnyxAddToPlaylistBottomSheet(
                         .fillMaxWidth()
                         .heightIn(max = 320.dp)
                 ) {
-                    items(keyedSheetPlaylists, key = { it.second }) { (pl, _) ->
+                    items(
+                        items = keyedSheetPlaylists,
+                        key = { it.second },
+                        contentType = { "sheet_playlist_row" }
+                    ) { (pl, _) ->
                         val isAllPresent = targetSet.isNotEmpty() && targetSet.all { it in pl.videoUris }
                         val countLabel = pluralStringResource(R.plurals.video_count, pl.videoUris.size, pl.videoUris.size)
                         Row(
@@ -2086,7 +2125,7 @@ private fun OnyxAddVideosToPlaylistPickerSheet(
                     ) { (video, _) ->
                         val uriStr = video.uri.toString()
                         val checked = uriStr in selectedUris
-                        val thumbShape = RoundedCornerShape(8.dp)
+                        val thumbShape = PickerThumbShape
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier

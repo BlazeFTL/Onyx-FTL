@@ -766,7 +766,8 @@ fun MorePowerGridRightDrawer(
             // 3. CLEAN BORDERLESS ACTION LIST BELOW TOGGLES WITH STABLE KEY = { it.id }
             items(
                 items = actionListItems,
-                key = { it.id }
+                key = { it.id },
+                contentType = { "power_grid_action_row" }
             ) { actionItem ->
                 PopoverActionRow(
                     icon = actionItem.icon,

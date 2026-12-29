@@ -2046,6 +2046,24 @@ fun DrawScope.drawStrahlCloakHemLip(
     )
 }
 
+private class AureoleGrimoireDrawCache {
+    val trPath = Path()
+    val brPath = Path()
+    val ribbonPath = Path()
+    var lastBracketStrokePx: Float = -1f
+    var bracketStroke: Stroke = Stroke(width = 0f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+    fun strokeFor(widthPx: Float): Stroke {
+        if (lastBracketStrokePx != widthPx) {
+            lastBracketStrokePx = widthPx
+            bracketStroke = Stroke(width = widthPx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        }
+        return bracketStroke
+    }
+}
+
+private val aureoleGrimoireDrawCache = ThreadLocal<AureoleGrimoireDrawCache>()
+
 /**
  * Draws the Bound Traveler's Journal / Grimoire surface craft directly inside a `Folio`
  * front-flap path: `7.dp` left-edge spine band, `0.75.dp` debossed vertical crease line,
@@ -2096,26 +2114,32 @@ fun DrawScope.drawAureoleGrimoireCraft(
 
     // Delicate 6.dp antique-brass corner L-brackets (top-right & bottom-right inner corners)
     val bracketLen = 6.dp.toPx()
-    val bracketStroke = 0.9.dp.toPx()
+    val bracketStrokePx = 0.9.dp.toPx()
+    val cache = aureoleGrimoireDrawCache.get() ?: AureoleGrimoireDrawCache().also {
+        aureoleGrimoireDrawCache.set(it)
+    }
+    val bracketStroke = cache.strokeFor(bracketStrokePx)
     val rightX = w - cornerInsetPx
     val topY = topRightYOffsetPx
     val botY = h - bottomInsetPx
 
     // Top-right L-bracket
-    val trPath = Path().apply {
+    val trPath = cache.trPath.apply {
+        reset()
         moveTo(rightX - bracketLen, topY)
         lineTo(rightX, topY)
         lineTo(rightX, topY + bracketLen)
     }
-    drawPath(trPath, color = brassColor, style = Stroke(width = bracketStroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(trPath, color = brassColor, style = bracketStroke)
 
     // Bottom-right L-bracket
-    val brPath = Path().apply {
+    val brPath = cache.brPath.apply {
+        reset()
         moveTo(rightX - bracketLen, botY)
         lineTo(rightX, botY)
         lineTo(rightX, botY - bracketLen)
     }
-    drawPath(brPath, color = brassColor, style = Stroke(width = bracketStroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(brPath, color = brassColor, style = bracketStroke)
 
     // Tiny notched bookmark ribbon accent for LAST (crimson) / NEW (scarf-blue)
     if (showLast || showNew) {
@@ -2127,7 +2151,8 @@ fun DrawScope.drawAureoleGrimoireCraft(
             val leftEdge = rightEdge - ribbonW
             val midX = (leftEdge + rightEdge) * 0.5f
             val ribbonTop = (topY - 2.dp.toPx()).coerceAtLeast(0f)
-            val rPath = Path().apply {
+            val rPath = cache.ribbonPath.apply {
+                reset()
                 moveTo(leftEdge, ribbonTop)
                 lineTo(rightEdge, ribbonTop)
                 lineTo(rightEdge, ribbonTop + ribbonH)

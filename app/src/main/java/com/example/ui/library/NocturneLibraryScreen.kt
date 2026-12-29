@@ -4428,103 +4428,117 @@ private fun OnyxDuneWordmark(
     val trackRatio = 0.25f
     val totalWidthRatio = oRatio + nRatio + yRatio + xRatio + 3f * trackRatio
 
-    Canvas(
+    Box(
         modifier = modifier
             .width(capHeight * totalWidthRatio)
             .height(capHeight)
             .semantics { contentDescription = "Onyx" }
-    ) {
-        val capH = size.height
-        val sw = capH * 0.095f
-        val halfSw = sw * 0.5f
-        val stroke = Stroke(width = sw, cap = StrokeCap.Butt, join = StrokeJoin.Round)
-        val tracking = capH * trackRatio
-        var cursorX = 0f
+            .drawWithCache {
+                val capH = size.height
+                val sw = capH * 0.095f
+                val halfSw = sw * 0.5f
+                val stroke = Stroke(width = sw, cap = StrokeCap.Butt, join = StrokeJoin.Round)
+                val tracking = capH * trackRatio
+                var cursorX = 0f
 
-        // O: Clean geometric circle
-        val oW = capH * oRatio
-        drawOval(
-            color = color,
-            topLeft = Offset(cursorX + halfSw, halfSw),
-            size = Size(oW - sw, capH - sw),
-            style = stroke
-        )
-        cursorX += oW + tracking
+                // O: Clean geometric circle
+                val oW = capH * oRatio
+                val oTopLeft = Offset(cursorX + halfSw, halfSw)
+                val oSize = Size(oW - sw, capH - sw)
+                cursorX += oW + tracking
 
-        // N: Iconic Dune arch — left vertical stem curving smoothly via semicircular arch into right stem
-        val nW = capH * nRatio
-        val nLeft = cursorX + halfSw
-        val nRight = cursorX + nW - halfSw
-        val nRadius = (nRight - nLeft) * 0.5f
-        val nPath = Path().apply {
-            moveTo(nLeft, capH)
-            lineTo(nLeft, halfSw + nRadius)
-            arcTo(
-                rect = Rect(nLeft, halfSw, nRight, halfSw + 2f * nRadius),
-                startAngleDegrees = 180f,
-                sweepAngleDegrees = 180f,
-                forceMoveTo = false
-            )
-            lineTo(nRight, capH)
-        }
-        drawPath(path = nPath, color = color, style = stroke)
-        cursorX += nW + tracking
+                // N: Iconic Dune arch — left vertical stem curving smoothly via semicircular arch into right stem
+                val nW = capH * nRatio
+                val nLeft = cursorX + halfSw
+                val nRight = cursorX + nW - halfSw
+                val nRadius = (nRight - nLeft) * 0.5f
+                val nPath = Path().apply {
+                    moveTo(nLeft, capH)
+                    lineTo(nLeft, halfSw + nRadius)
+                    arcTo(
+                        rect = Rect(nLeft, halfSw, nRight, halfSw + 2f * nRadius),
+                        startAngleDegrees = 180f,
+                        sweepAngleDegrees = 180f,
+                        forceMoveTo = false
+                    )
+                    lineTo(nRight, capH)
+                }
+                cursorX += nW + tracking
 
-        // Y: Iconic Dune cup — semicircular U-cup occupying upper ~48% of cap height on a centered stem
-        val yW = capH * yRatio
-        val yLeft = cursorX + halfSw
-        val yRight = cursorX + yW - halfSw
-        val yMid = (yLeft + yRight) * 0.5f
-        val yCupBottomCenter = capH * 0.48f - halfSw
-        val yCupPath = Path().apply {
-            arcTo(
-                rect = Rect(yLeft, -yCupBottomCenter, yRight, yCupBottomCenter),
-                startAngleDegrees = 180f,
-                sweepAngleDegrees = -180f,
-                forceMoveTo = true
-            )
-        }
-        drawPath(path = yCupPath, color = color, style = stroke)
-        drawLine(
-            color = color,
-            start = Offset(yMid, yCupBottomCenter),
-            end = Offset(yMid, capH),
-            strokeWidth = sw,
-            cap = StrokeCap.Butt
-        )
-        cursorX += yW + tracking
+                // Y: Iconic Dune cup — semicircular U-cup occupying upper ~48% of cap height on a centered stem
+                val yW = capH * yRatio
+                val yLeft = cursorX + halfSw
+                val yRight = cursorX + yW - halfSw
+                val yMid = (yLeft + yRight) * 0.5f
+                val yCupBottomCenter = capH * 0.48f - halfSw
+                val yCupPath = Path().apply {
+                    arcTo(
+                        rect = Rect(yLeft, -yCupBottomCenter, yRight, yCupBottomCenter),
+                        startAngleDegrees = 180f,
+                        sweepAngleDegrees = -180f,
+                        forceMoveTo = true
+                    )
+                }
+                val yStemStart = Offset(yMid, yCupBottomCenter)
+                val yStemEnd = Offset(yMid, capH)
+                cursorX += yW + tracking
 
-        // X: Clean symmetric geometric diagonals clipped flush to cap line & baseline
-        val xW = capH * xRatio
-        val diagLen = hypot(xW - sw, capH)
-        val xInset = halfSw * (diagLen / capH)
-        val xLeft = cursorX + xInset
-        val xRight = cursorX + xW - xInset
-        val dx = xRight - xLeft
-        val extY = sw
-        val extX = dx * (extY / capH)
-        clipRect(
-            left = cursorX,
-            top = 0f,
-            right = cursorX + xW,
-            bottom = capH
-        ) {
-            drawLine(
-                color = color,
-                start = Offset(xLeft - extX, -extY),
-                end = Offset(xRight + extX, capH + extY),
-                strokeWidth = sw,
-                cap = StrokeCap.Butt
-            )
-            drawLine(
-                color = color,
-                start = Offset(xRight + extX, -extY),
-                end = Offset(xLeft - extX, capH + extY),
-                strokeWidth = sw,
-                cap = StrokeCap.Butt
-            )
-        }
-    }
+                // X: Clean symmetric geometric diagonals clipped flush to cap line & baseline
+                val xW = capH * xRatio
+                val diagLen = hypot(xW - sw, capH)
+                val xInset = halfSw * (diagLen / capH)
+                val xLeft = cursorX + xInset
+                val xRight = cursorX + xW - xInset
+                val dx = xRight - xLeft
+                val extY = sw
+                val extX = dx * (extY / capH)
+                val xClipLeft = cursorX
+                val xClipRight = cursorX + xW
+                val xDiag1Start = Offset(xLeft - extX, -extY)
+                val xDiag1End = Offset(xRight + extX, capH + extY)
+                val xDiag2Start = Offset(xRight + extX, -extY)
+                val xDiag2End = Offset(xLeft - extX, capH + extY)
+
+                onDrawBehind {
+                    drawOval(
+                        color = color,
+                        topLeft = oTopLeft,
+                        size = oSize,
+                        style = stroke
+                    )
+                    drawPath(path = nPath, color = color, style = stroke)
+                    drawPath(path = yCupPath, color = color, style = stroke)
+                    drawLine(
+                        color = color,
+                        start = yStemStart,
+                        end = yStemEnd,
+                        strokeWidth = sw,
+                        cap = StrokeCap.Butt
+                    )
+                    clipRect(
+                        left = xClipLeft,
+                        top = 0f,
+                        right = xClipRight,
+                        bottom = capH
+                    ) {
+                        drawLine(
+                            color = color,
+                            start = xDiag1Start,
+                            end = xDiag1End,
+                            strokeWidth = sw,
+                            cap = StrokeCap.Butt
+                        )
+                        drawLine(
+                            color = color,
+                            start = xDiag2Start,
+                            end = xDiag2End,
+                            strokeWidth = sw,
+                            cap = StrokeCap.Butt
+                        )
+                    }
+                }
+            }
+    )
 }
 
 @Composable
@@ -4712,79 +4726,94 @@ private fun OnyxFloatingResumeFab(
                 modifier = Modifier.fillMaxSize()
             )
         } else if (!isM3E) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val baseRadius = size.minDimension / 2f - 0.5.dp.toPx()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawWithCache {
+                        val baseRadius = size.minDimension / 2f - 0.5.dp.toPx()
+                        val discBrush = if (!isBackdropGlass) {
+                            Brush.verticalGradient(
+                                colors = listOf(discTopColor, discBottomColor),
+                                startY = 0f,
+                                endY = size.height
+                            )
+                        } else {
+                            null
+                        }
+                        val rimStroke = Stroke(width = rimWidthDp.toPx())
 
-                // 1. Theme-Tinted Obsidian / Light Disc Base + Crisp Outer Rim (for the 4 original styles;
-                //    backdrop glass styles render live frosted glass disc + specular rim via onyxGlassSurface above)
-                if (!isBackdropGlass) {
-                    drawCircle(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(discTopColor, discBottomColor),
-                            startY = 0f,
-                            endY = size.height
-                        ),
-                        radius = baseRadius,
-                        center = center
-                    )
-                    drawCircle(
-                        color = rimColor,
-                        radius = baseRadius,
-                        center = center,
-                        style = Stroke(width = rimWidthDp.toPx())
-                    )
-                }
-
-                // 2. Properly Inset Ring Geometry (zero edge clipping or pixelation)
-                val strokeWidthPx = 2.2.dp.toPx()
-                val ringInset = strokeWidthPx / 2f + 2.2.dp.toPx()
-                val arcTopLeft = Offset(ringInset, ringInset)
-                val arcSize = Size(
-                    width = (size.width - ringInset * 2f).coerceAtLeast(1f),
-                    height = (size.height - ringInset * 2f).coerceAtLeast(1f)
-                )
-
-                // 3. Unified Recessed 360° Background Track
-                drawArc(
-                    color = trackColor,
-                    startAngle = 0f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = arcTopLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidthPx)
-                )
-
-                // 4. Razor-Sharp Progress Arc + Compact Micro-Sheen (contained well inside button bounds)
-                val drawProgress = animatedProgress.value.coerceIn(0f, 1f)
-                if (drawProgress > 0.005f) {
-                    val sweep = 360f * drawProgress
-                    drawArc(
-                        color = progressSheenColor,
-                        startAngle = -90f,
-                        sweepAngle = sweep,
-                        useCenter = false,
-                        topLeft = arcTopLeft,
-                        size = arcSize,
-                        style = Stroke(
+                        // 2. Properly Inset Ring Geometry (zero edge clipping or pixelation)
+                        val strokeWidthPx = 2.2.dp.toPx()
+                        val ringInset = strokeWidthPx / 2f + 2.2.dp.toPx()
+                        val arcTopLeft = Offset(ringInset, ringInset)
+                        val arcSize = Size(
+                            width = (size.width - ringInset * 2f).coerceAtLeast(1f),
+                            height = (size.height - ringInset * 2f).coerceAtLeast(1f)
+                        )
+                        val trackStroke = Stroke(width = strokeWidthPx)
+                        val sheenStroke = Stroke(
                             width = strokeWidthPx + 2.2.dp.toPx(),
                             cap = StrokeCap.Round
                         )
-                    )
-                    drawArc(
-                        color = progressArcColor,
-                        startAngle = -90f,
-                        sweepAngle = sweep,
-                        useCenter = false,
-                        topLeft = arcTopLeft,
-                        size = arcSize,
-                        style = Stroke(
+                        val progressStroke = Stroke(
                             width = strokeWidthPx,
                             cap = StrokeCap.Round
                         )
-                    )
-                }
-            }
+
+                        onDrawBehind {
+                            // 1. Theme-Tinted Obsidian / Light Disc Base + Crisp Outer Rim (for the 4 original styles;
+                            //    backdrop glass styles render live frosted glass disc + specular rim via onyxGlassSurface above)
+                            if (discBrush != null) {
+                                drawCircle(
+                                    brush = discBrush,
+                                    radius = baseRadius,
+                                    center = center
+                                )
+                                drawCircle(
+                                    color = rimColor,
+                                    radius = baseRadius,
+                                    center = center,
+                                    style = rimStroke
+                                )
+                            }
+
+                            // 3. Unified Recessed 360° Background Track
+                            drawArc(
+                                color = trackColor,
+                                startAngle = 0f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                topLeft = arcTopLeft,
+                                size = arcSize,
+                                style = trackStroke
+                            )
+
+                            // 4. Razor-Sharp Progress Arc + Compact Micro-Sheen (contained well inside button bounds)
+                            val drawProgress = animatedProgress.value.coerceIn(0f, 1f)
+                            if (drawProgress > 0.005f) {
+                                val sweep = 360f * drawProgress
+                                drawArc(
+                                    color = progressSheenColor,
+                                    startAngle = -90f,
+                                    sweepAngle = sweep,
+                                    useCenter = false,
+                                    topLeft = arcTopLeft,
+                                    size = arcSize,
+                                    style = sheenStroke
+                                )
+                                drawArc(
+                                    color = progressArcColor,
+                                    startAngle = -90f,
+                                    sweepAngle = sweep,
+                                    useCenter = false,
+                                    topLeft = arcTopLeft,
+                                    size = arcSize,
+                                    style = progressStroke
+                                )
+                            }
+                        }
+                    }
+            )
         }
 
         // 5. Optically Centered Crisp Vector Play Icon (+1.dp optical horizontal offset)
@@ -4899,44 +4928,57 @@ private fun OnyxFloatingSettingsSearchFab(
             .testTag("floating_settings_search_fab")
     ) {
         if (!isM3E) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val baseRadius = size.minDimension / 2f - 0.5.dp.toPx()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawWithCache {
+                        val baseRadius = size.minDimension / 2f - 0.5.dp.toPx()
+                        val discBrush = if (!isBackdropGlass) {
+                            Brush.verticalGradient(
+                                colors = listOf(discTopColor, discBottomColor),
+                                startY = 0f,
+                                endY = size.height
+                            )
+                        } else {
+                            null
+                        }
+                        val rimStroke = Stroke(width = rimWidthDp.toPx())
+                        val strokeWidthPx = 2.2.dp.toPx()
+                        val ringInset = strokeWidthPx / 2f + 2.2.dp.toPx()
+                        val arcTopLeft = Offset(ringInset, ringInset)
+                        val arcSize = Size(
+                            width = (size.width - ringInset * 2f).coerceAtLeast(1f),
+                            height = (size.height - ringInset * 2f).coerceAtLeast(1f)
+                        )
+                        val trackStroke = Stroke(width = strokeWidthPx)
 
-                if (!isBackdropGlass) {
-                    drawCircle(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(discTopColor, discBottomColor),
-                            startY = 0f,
-                            endY = size.height
-                        ),
-                        radius = baseRadius,
-                        center = center
-                    )
-                    drawCircle(
-                        color = rimColor,
-                        radius = baseRadius,
-                        center = center,
-                        style = Stroke(width = rimWidthDp.toPx())
-                    )
-                }
+                        onDrawBehind {
+                            if (discBrush != null) {
+                                drawCircle(
+                                    brush = discBrush,
+                                    radius = baseRadius,
+                                    center = center
+                                )
+                                drawCircle(
+                                    color = rimColor,
+                                    radius = baseRadius,
+                                    center = center,
+                                    style = rimStroke
+                                )
+                            }
 
-                val strokeWidthPx = 2.2.dp.toPx()
-                val ringInset = strokeWidthPx / 2f + 2.2.dp.toPx()
-                val arcTopLeft = Offset(ringInset, ringInset)
-                val arcSize = Size(
-                    width = (size.width - ringInset * 2f).coerceAtLeast(1f),
-                    height = (size.height - ringInset * 2f).coerceAtLeast(1f)
-                )
-                drawArc(
-                    color = trackColor,
-                    startAngle = 0f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = arcTopLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidthPx)
-                )
-            }
+                            drawArc(
+                                color = trackColor,
+                                startAngle = 0f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                topLeft = arcTopLeft,
+                                size = arcSize,
+                                style = trackStroke
+                            )
+                        }
+                    }
+            )
         }
 
         Icon(
@@ -5592,6 +5634,42 @@ internal fun OnyxHomeTabContent(
                     val itemPlacementSpec = remember(itemReducedMotion) {
                         OnyxMotion.itemPlacementSpec(itemReducedMotion)
                     }
+                    val pinnedGlassUnboundRows = remember(isUnboundPocket, keyedPinnedFolders) {
+                        if (!isUnboundPocket || keyedPinnedFolders.isEmpty()) {
+                            emptyList()
+                        } else {
+                            val pairedRows = keyedPinnedFolders.chunked(2)
+                            val allowOverlaps = computeUnboundRowOverlapAllowList(
+                                rowKeys = pairedRows.map { row ->
+                                    val l = row[0].first
+                                    val r = row.getOrNull(1)?.first
+                                    val lk = "${l.normalizedPath.ifBlank { l.path }}|${r?.let { it.normalizedPath.ifBlank { it.path } } ?: "SINGLE"}"
+                                    val rk = if (r != null) "${l.bucketId}|${r.bucketId}" else ""
+                                    lk to rk
+                                },
+                                domainSalt = GLASS_UNBOUND_SALT
+                            )
+                            pairedRows.mapIndexed { idx, row -> row to allowOverlaps[idx] }
+                        }
+                    }
+                    val unpinnedGlassUnboundRows = remember(isUnboundPocket, keyedUnpinnedFolders) {
+                        if (!isUnboundPocket || keyedUnpinnedFolders.isEmpty()) {
+                            emptyList()
+                        } else {
+                            val pairedRows = keyedUnpinnedFolders.chunked(2)
+                            val allowOverlaps = computeUnboundRowOverlapAllowList(
+                                rowKeys = pairedRows.map { row ->
+                                    val l = row[0].first
+                                    val r = row.getOrNull(1)?.first
+                                    val lk = "${l.normalizedPath.ifBlank { l.path }}|${r?.let { it.normalizedPath.ifBlank { it.path } } ?: "SINGLE"}"
+                                    val rk = if (r != null) "${l.bucketId}|${r.bucketId}" else ""
+                                    lk to rk
+                                },
+                                domainSalt = GLASS_UNBOUND_SALT
+                            )
+                            pairedRows.mapIndexed { idx, row -> row to allowOverlaps[idx] }
+                        }
+                    }
                     OnyxAutoHideScrollStateSync(
                         gridState = foldersGridState,
                         enabled = isHomeTabActive && selectedFolder == null
@@ -5718,19 +5796,7 @@ internal fun OnyxHomeTabContent(
                                 baseZIndex = baseZIndex
                             )
                         }
-                        val renderGlassUnboundSection: (List<Pair<VideoFolder, String>>, Boolean, String) -> Unit = { sectionFolders, isPinnedSection, keyPrefix ->
-                            val pairedRows = sectionFolders.chunked(2)
-                            val allowOverlaps = computeUnboundRowOverlapAllowList(
-                                rowKeys = pairedRows.map { row ->
-                                    val l = row[0].first
-                                    val r = row.getOrNull(1)?.first
-                                    val lk = "${l.normalizedPath.ifBlank { l.path }}|${r?.let { it.normalizedPath.ifBlank { it.path } } ?: "SINGLE"}"
-                                    val rk = if (r != null) "${l.bucketId}|${r.bucketId}" else ""
-                                    lk to rk
-                                },
-                                domainSalt = GLASS_UNBOUND_SALT
-                            )
-                            val indexedRows = pairedRows.mapIndexed { idx, row -> row to allowOverlaps[idx] }
+                        val renderGlassUnboundSection: (List<Pair<List<Pair<VideoFolder, String>>, Boolean>>, Boolean, String) -> Unit = { indexedRows, isPinnedSection, keyPrefix ->
                             items(
                                 items = indexedRows,
                                 key = { (row, _) -> "${keyPrefix}_${row.joinToString("_") { it.second }}" },
@@ -5826,7 +5892,7 @@ internal fun OnyxHomeTabContent(
                                 )
                             }
                             if (isUnboundPocket) {
-                                renderGlassUnboundSection(keyedPinnedFolders, true, "glass_unbound_pinned_row")
+                                renderGlassUnboundSection(pinnedGlassUnboundRows, true, "glass_unbound_pinned_row")
                             } else {
                                 items(keyedPinnedFolders, key = { it.second }, contentType = { pocketItemContentType }) { (folder, _) ->
                                     val isSelected = if (selectedFolderBucketIds.isEmpty()) false else folder.bucketId in selectedFolderBucketIds
@@ -5858,7 +5924,7 @@ internal fun OnyxHomeTabContent(
                                 )
                             }
                             if (isUnboundPocket) {
-                                renderGlassUnboundSection(keyedUnpinnedFolders, false, "glass_unbound_row")
+                                renderGlassUnboundSection(unpinnedGlassUnboundRows, false, "glass_unbound_row")
                             } else {
                                 items(keyedUnpinnedFolders, key = { it.second }, contentType = { pocketItemContentType }) { (folder, _) ->
                                     val isSelected = if (selectedFolderBucketIds.isEmpty()) false else folder.bucketId in selectedFolderBucketIds
@@ -5953,6 +6019,12 @@ internal fun OnyxHomeTabContent(
                                 folderBottomPadding + 24.dp
                             } else {
                                 folderBottomPadding
+                            }
+                            val pinnedFolioUnboundRows = remember(isUnboundFolio, keyedPinnedFolders) {
+                                if (isUnboundFolio) keyedPinnedFolders.chunked(2) else emptyList()
+                            }
+                            val unpinnedFolioUnboundRows = remember(isUnboundFolio, keyedUnpinnedFolders) {
+                                if (isUnboundFolio) keyedUnpinnedFolders.chunked(2) else emptyList()
                             }
                             LazyVerticalGrid(
                                 state = activeFolioGridState,
@@ -6073,8 +6145,7 @@ internal fun OnyxHomeTabContent(
                                     sleeveBaseZIndex = sleeveBaseZIndex
                                 )
                             }
-                            val renderSleeveScatterSection: (List<Pair<VideoFolder, String>>, Boolean, String) -> Unit = { sectionFolders, isPinnedSection, keyPrefix ->
-                                val pairedRows = sectionFolders.chunked(2)
+                            val renderSleeveScatterSection: (List<List<Pair<VideoFolder, String>>>, Boolean, String) -> Unit = { pairedRows, isPinnedSection, keyPrefix ->
                                 items(
                                     items = pairedRows,
                                     key = { row -> "${keyPrefix}_${row.joinToString("_") { it.second }}" },
@@ -6157,7 +6228,7 @@ internal fun OnyxHomeTabContent(
                                     )
                                 }
                                 if (isUnboundFolio) {
-                                    renderSleeveScatterSection(keyedPinnedFolders, true, "folio_unbound_pinned_row")
+                                    renderSleeveScatterSection(pinnedFolioUnboundRows, true, "folio_unbound_pinned_row")
                                 } else {
                                     itemsIndexed(keyedPinnedFolders, key = { _, pair -> pair.second }, contentType = { _, _ -> itemContentType }) { _, (folder, _) ->
                                         val isSelected = if (selectedFolderBucketIds.isEmpty()) false else folder.bucketId in selectedFolderBucketIds
@@ -6194,7 +6265,7 @@ internal fun OnyxHomeTabContent(
                                     )
                                 }
                                 if (isUnboundFolio) {
-                                    renderSleeveScatterSection(keyedUnpinnedFolders, false, "folio_unbound_row")
+                                    renderSleeveScatterSection(unpinnedFolioUnboundRows, false, "folio_unbound_row")
                                 } else {
                                     itemsIndexed(keyedUnpinnedFolders, key = { _, pair -> pair.second }, contentType = { _, _ -> itemContentType }) { _, (folder, _) ->
                                         val isSelected = if (selectedFolderBucketIds.isEmpty()) false else folder.bucketId in selectedFolderBucketIds
@@ -6285,6 +6356,13 @@ internal fun OnyxHomeTabContent(
                         val itemPlacementSpec = remember(itemReducedMotion) {
                             OnyxMotion.itemPlacementSpec(itemReducedMotion)
                         }
+                        val effectiveSleeveSettings = remember(globalSettings) {
+                            if (globalSettings.showLastTagOnFolders) {
+                                globalSettings
+                            } else {
+                                globalSettings.copy(highlightLastMediaInFolder = false)
+                            }
+                        }
                         OnyxAutoHideScrollStateSync(
                             gridState = foldersGridState,
                             enabled = isHomeTabActive && selectedFolder == null
@@ -6323,11 +6401,7 @@ internal fun OnyxHomeTabContent(
                                 }
                                 SleevePocketFolderCard(
                                     folder = folder,
-                                    globalSettings = if (globalSettings.showLastTagOnFolders) {
-                                        globalSettings
-                                    } else {
-                                        globalSettings.copy(highlightLastMediaInFolder = false)
-                                    },
+                                    globalSettings = effectiveSleeveSettings,
                                     isSelected = isFolderSelected,
                                     isPinned = isPinned,
                                     isMultiSelectMode = isFolderSelectMode,
@@ -6439,6 +6513,10 @@ internal fun OnyxHomeTabContent(
                         val itemPlacementSpec = remember(itemReducedMotion) {
                             OnyxMotion.itemPlacementSpec(itemReducedMotion)
                         }
+                        val swipeBaseCtx = LocalContext.current
+                        val swipeLocalizedCtx = remember(swipeBaseCtx) {
+                            OnyxLocaleManager.getLocalizedContext(swipeBaseCtx)
+                        }
                         OnyxAutoHideScrollStateSync(
                             listState = foldersListState,
                             enabled = isHomeTabActive && selectedFolder == null
@@ -6451,60 +6529,58 @@ internal fun OnyxHomeTabContent(
                                 .testTag("folders_list")
                         ) {
                             val renderListFolderItem: @Composable androidx.compose.foundation.lazy.LazyItemScope.(VideoFolder, Boolean, LibraryListSegment) -> Unit = { folder, isPinned, segment ->
-                                val isFolderSelected = folder.bucketId in selectedFolderBucketIds
-                                val swipeBaseCtx = LocalContext.current
-                                val swipeLocalizedCtx = remember(swipeBaseCtx) {
-                                    OnyxLocaleManager.getLocalizedContext(swipeBaseCtx)
-                                }
+                                val bucketId = folder.bucketId
+                                val isFolderSelected = bucketId in selectedFolderBucketIds
+                                val latestFolder = rememberUpdatedState(folder)
+                                val latestIsFolderSelectMode = rememberUpdatedState(isFolderSelectMode)
+                                val latestOnPlayFolder = rememberUpdatedState(onPlayFolder)
+                                val latestHandleSwipeHideFolder = rememberUpdatedState(handleSwipeHideFolder)
+                                val latestOnMarkFolderWatched = rememberUpdatedState(onMarkFolderWatched)
+                                val latestOnInspectFolder = rememberUpdatedState(onInspectFolder)
+                                val latestOnToggleSelectFolder = rememberUpdatedState(onToggleSelectFolder)
+                                val latestOnOpenFolder = rememberUpdatedState(onOpenFolder)
+                                val latestOnFolderLongClick = rememberUpdatedState(onFolderLongClick)
                                 val rightFolderAction = remember(
                                     swipeLocalizedCtx,
                                     globalSettings.folderSwipeRightAction,
-                                    folder,
-                                    onPlayFolder,
-                                    handleSwipeHideFolder,
-                                    onMarkFolderWatched,
-                                    onInspectFolder
+                                    bucketId
                                 ) {
                                     buildFolderSwipeAction(
                                         context = swipeLocalizedCtx,
                                         action = globalSettings.folderSwipeRightAction,
-                                        folder = folder,
-                                        onPlayFolder = onPlayFolder,
-                                        onHideFolder = handleSwipeHideFolder,
-                                        onMarkFolderWatched = onMarkFolderWatched,
-                                        onInspectFolder = onInspectFolder
+                                        folder = latestFolder.value,
+                                        onPlayFolder = { latestOnPlayFolder.value(latestFolder.value) },
+                                        onHideFolder = { latestHandleSwipeHideFolder.value(latestFolder.value) },
+                                        onMarkFolderWatched = { latestOnMarkFolderWatched.value(latestFolder.value) },
+                                        onInspectFolder = { latestOnInspectFolder.value(latestFolder.value) }
                                     )
                                 }
                                 val leftFolderAction = remember(
                                     swipeLocalizedCtx,
                                     globalSettings.folderSwipeLeftAction,
-                                    folder,
-                                    onPlayFolder,
-                                    handleSwipeHideFolder,
-                                    onMarkFolderWatched,
-                                    onInspectFolder
+                                    bucketId
                                 ) {
                                     buildFolderSwipeAction(
                                         context = swipeLocalizedCtx,
                                         action = globalSettings.folderSwipeLeftAction,
-                                        folder = folder,
-                                        onPlayFolder = onPlayFolder,
-                                        onHideFolder = handleSwipeHideFolder,
-                                        onMarkFolderWatched = onMarkFolderWatched,
-                                        onInspectFolder = onInspectFolder
+                                        folder = latestFolder.value,
+                                        onPlayFolder = { latestOnPlayFolder.value(latestFolder.value) },
+                                        onHideFolder = { latestHandleSwipeHideFolder.value(latestFolder.value) },
+                                        onMarkFolderWatched = { latestOnMarkFolderWatched.value(latestFolder.value) },
+                                        onInspectFolder = { latestOnInspectFolder.value(latestFolder.value) }
                                     )
                                 }
-                                val onRowClick = remember(folder, isFolderSelectMode, onToggleSelectFolder, onOpenFolder) {
+                                val onRowClick = remember(bucketId) {
                                     {
-                                        if (isFolderSelectMode) {
-                                            onToggleSelectFolder(folder.bucketId)
+                                        if (latestIsFolderSelectMode.value) {
+                                            latestOnToggleSelectFolder.value(bucketId)
                                         } else {
-                                            onOpenFolder(folder)
+                                            latestOnOpenFolder.value(latestFolder.value)
                                         }
                                     }
                                 }
-                                val onRowLongClick = remember(folder, onFolderLongClick) {
-                                    { onFolderLongClick(folder) }
+                                val onRowLongClick = remember(bucketId) {
+                                    { latestOnFolderLongClick.value(latestFolder.value) }
                                 }
                                 Column(
                                     modifier = Modifier.animateItem(
@@ -8008,31 +8084,42 @@ private fun OnyxVideosCollectionContent(
                 val isLastPlayed = globalSettings.highlightLastMediaInFolder &&
                     video.matchesPlaybackTarget(lastPlayedVideo)
                 val isSeen = !isLastPlayed && video.isSeenOrWatched()
-                val onCardClick = remember(video, uriStr, isGridMultiSelect, onToggleSelectVideo, onPlayVideo) {
+                val latestVideo = rememberUpdatedState(video)
+                val latestIsGridMultiSelect = rememberUpdatedState(isGridMultiSelect)
+                val latestSelectThumbMulti = rememberUpdatedState(globalSettings.selectThumbnailToMultiSelect)
+                val latestOnToggleSelectVideo = rememberUpdatedState(onToggleSelectVideo)
+                val latestOnPlayVideo = rememberUpdatedState(onPlayVideo)
+                val latestOnToggleFavorite = rememberUpdatedState(onToggleFavorite)
+                val latestOnTogglePin = rememberUpdatedState(onTogglePin)
+                val latestOnAddToPlaylist = rememberUpdatedState(onAddToPlaylist)
+                val latestOnLockInVault = rememberUpdatedState(onLockInVault)
+                val latestOnToggleWatched = rememberUpdatedState(onToggleWatched)
+                val latestOnRenameVideo = rememberUpdatedState(onRenameVideo)
+                val latestOnDeleteVideo = rememberUpdatedState(onDeleteVideo)
+                val latestOnInspectVideo = rememberUpdatedState(onInspectVideo)
+                val onCardClick = remember(uriStr) {
                     {
-                        if (isGridMultiSelect) {
-                            onToggleSelectVideo(uriStr)
+                        if (latestIsGridMultiSelect.value) {
+                            latestOnToggleSelectVideo.value(uriStr)
                         } else {
-                            onPlayVideo(video)
+                            latestOnPlayVideo.value(latestVideo.value)
                         }
                     }
                 }
-                val onCardLongClick = remember(uriStr, onToggleSelectVideo) { { onToggleSelectVideo(uriStr) } }
-                val onThumbClick = remember(
-                    video,
-                    uriStr,
-                    isGridMultiSelect,
-                    globalSettings.selectThumbnailToMultiSelect,
-                    onToggleSelectVideo,
-                    onPlayVideo
-                ) {
+                val onCardLongClick = remember(uriStr) { { latestOnToggleSelectVideo.value(uriStr) } }
+                val onThumbClick = remember(uriStr) {
                     {
-                        if (globalSettings.selectThumbnailToMultiSelect || isGridMultiSelect) {
-                            onToggleSelectVideo(uriStr)
+                        if (latestSelectThumbMulti.value || latestIsGridMultiSelect.value) {
+                            latestOnToggleSelectVideo.value(uriStr)
                         } else {
-                            onPlayVideo(video)
+                            latestOnPlayVideo.value(latestVideo.value)
                         }
                     }
+                }
+                val onTogglePinClick: (() -> Unit)? = if (onTogglePin != null) {
+                    remember(uriStr) { { latestOnTogglePin.value?.invoke(uriStr); Unit } }
+                } else {
+                    null
                 }
                 OnyxCinemaGridCard(
                     video = video,
@@ -8046,15 +8133,15 @@ private fun OnyxVideosCollectionContent(
                     onClick = onCardClick,
                     onLongClick = onCardLongClick,
                     onThumbnailClick = onThumbClick,
-                    onPlay = remember(video, onPlayVideo) { { onPlayVideo(video) } },
-                    onToggleFavorite = remember(uriStr, onToggleFavorite) { { onToggleFavorite(uriStr) } },
-                    onTogglePin = onTogglePin?.let { cb -> remember(uriStr, cb) { { cb(uriStr) } } },
-                    onAddToPlaylist = remember(uriStr, onAddToPlaylist) { { onAddToPlaylist(uriStr) } },
-                    onLockInVault = remember(uriStr, onLockInVault) { { onLockInVault(uriStr) } },
-                    onToggleWatched = remember(video, onToggleWatched) { { onToggleWatched(video) } },
-                    onRenameVideo = remember(video, onRenameVideo) { { onRenameVideo(video) } },
-                    onDeleteVideo = remember(video, onDeleteVideo) { { onDeleteVideo(video) } },
-                    onInspectVideo = remember(video, onInspectVideo) { { onInspectVideo(video) } }
+                    onPlay = remember(uriStr) { { latestOnPlayVideo.value(latestVideo.value) } },
+                    onToggleFavorite = remember(uriStr) { { latestOnToggleFavorite.value(uriStr) } },
+                    onTogglePin = onTogglePinClick,
+                    onAddToPlaylist = remember(uriStr) { { latestOnAddToPlaylist.value(uriStr) } },
+                    onLockInVault = remember(uriStr) { { latestOnLockInVault.value(uriStr) } },
+                    onToggleWatched = remember(uriStr) { { latestOnToggleWatched.value(latestVideo.value) } },
+                    onRenameVideo = remember(uriStr) { { latestOnRenameVideo.value(latestVideo.value) } },
+                    onDeleteVideo = remember(uriStr) { { latestOnDeleteVideo.value(latestVideo.value) } },
+                    onInspectVideo = remember(uriStr) { { latestOnInspectVideo.value(latestVideo.value) } }
                 )
             }
             if (keyedPinnedGridVideos.isNotEmpty()) {
@@ -10681,13 +10768,17 @@ private fun OnyxSearchTabContent(
                     OnyxSectionOverlineHeader(title = stringResource(R.string.section_matching_folders))
                 }
                 itemsIndexed(keyedSearchFolders, key = { _, item -> item.second }, contentType = { _, _ -> "search_folder_row" }) { index, (folder, _) ->
+                    val folderBucketId = folder.bucketId
+                    val latestFolder = rememberUpdatedState(folder)
+                    val latestOnOpenFolder = rememberUpdatedState(onOpenFolder)
+                    val latestOnFolderLongClick = rememberUpdatedState(onFolderLongClick)
                     OnyxBorderlessFolderRow(
                         folder = folder,
                         globalSettings = globalSettings,
-                        isPinned = folder.bucketId in pinnedFolderIds,
+                        isPinned = folderBucketId in pinnedFolderIds,
                         segment = resolveLibraryListSegment(index, keyedSearchFolders.size),
-                        onClick = remember(folder, onOpenFolder) { { onOpenFolder(folder) } },
-                        onLongClick = remember(folder, onFolderLongClick) { { onFolderLongClick(folder) } }
+                        onClick = remember(folderBucketId) { { latestOnOpenFolder.value(latestFolder.value) } },
+                        onLongClick = remember(folderBucketId) { { latestOnFolderLongClick.value(latestFolder.value) } }
                     )
                     if (!onyxTheme.isMaterialExpressive) {
                         HorizontalDivider(
@@ -11655,7 +11746,7 @@ fun VideoAsyncThumbnail(
         Box(modifier = modifier.background(placeholderSurface))
     } else {
         val onyxTheme = LocalOnyxThemeState.current
-        val fadeAlpha by animateFloatAsState(
+        val fadeAlphaState = animateFloatAsState(
             targetValue = if (currentBmp != null) 1f else 0f,
             animationSpec = tween(durationMillis = 90),
             label = "onyx_thumb_fade"
@@ -11666,21 +11757,20 @@ fun VideoAsyncThumbnail(
             contentAlignment = Alignment.Center,
             modifier = modifier
         ) {
-            if (fadeAlpha < 0.99f) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(placeholderSurface)
-                ) {
-                    if (currentBmp == null) {
-                        Icon(
-                            imageVector = Icons.Default.Movie,
-                            contentDescription = null,
-                            tint = placeholderIconTint,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = if (fadeAlphaState.value < 0.99f) 1f else 0f }
+                    .background(placeholderSurface)
+            ) {
+                if (currentBmp == null) {
+                    Icon(
+                        imageVector = Icons.Default.Movie,
+                        contentDescription = null,
+                        tint = placeholderIconTint,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
             if (currentBmp != null) {
@@ -11689,8 +11779,9 @@ fun VideoAsyncThumbnail(
                     contentDescription = video.title,
                     contentScale = ContentScale.Crop,
                     filterQuality = FilterQuality.Medium,
-                    alpha = fadeAlpha,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = fadeAlphaState.value }
                 )
             }
         }

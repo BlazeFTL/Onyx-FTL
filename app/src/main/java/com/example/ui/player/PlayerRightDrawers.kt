@@ -499,7 +499,8 @@ fun AudioTrackRightDrawer(
             } else {
                 items(
                     items = keyedAudioTracks,
-                    key = { it.second }
+                    key = { it.second },
+                    contentType = { "audio_track_row" }
                 ) { (track, _) ->
                     val selected = track.isSelected && !isAudioDisabled && externalAudioName == null
                     Row(
@@ -925,7 +926,8 @@ fun SubtitleRightDrawer(
 
             items(
                 items = keyedSubtitleTracks,
-                key = { it.second }
+                key = { it.second },
+                contentType = { "subtitle_track_row" }
             ) { (track, _) ->
                 val isTrackActive = track.isSelected && subtitlesEnabled
                 val formatSubline = remember(track.mimeType, track.codecInfo) {
@@ -1242,7 +1244,8 @@ fun SubtitleRightDrawer(
                 ) {
                     items(
                         items = AppFontPreset.BUILT_IN_PRESETS,
-                        key = { "built_in_${it.name}" }
+                        key = { "built_in_${it.name}" },
+                        contentType = { "subtitle_builtin_font_chip" }
                     ) { preset ->
                         val active = customization.fontPreset == preset ||
                             (customization.fontPreset == AppFontPreset.CUSTOM && !hasActiveCustom && preset == AppFontPreset.DEFAULT)
@@ -1282,7 +1285,8 @@ fun SubtitleRightDrawer(
 
                     items(
                         items = savedFonts,
-                        key = { "custom_${it.fileName}" }
+                        key = { "custom_${it.fileName}" },
+                        contentType = { "subtitle_custom_font_chip" }
                     ) { saved ->
                         val active = customization.fontPreset == AppFontPreset.CUSTOM &&
                             customization.customFontFileName == saved.fileName

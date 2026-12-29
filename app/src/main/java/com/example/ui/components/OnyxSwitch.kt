@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.model.AccentThemeOption
 import com.example.ui.theme.LocalOnyxThemeState
@@ -74,7 +75,7 @@ fun OnyxSwitch(
             animationSpec = springSpec,
             label = "m3e_switch_thumb_size"
         )
-        val thumbOffset by animateDpAsState(
+        val thumbOffsetState = animateDpAsState(
             targetValue = if (checked) {
                 (52.dp - 4.dp - thumbSize).coerceAtLeast(4.dp)
             } else {
@@ -115,7 +116,7 @@ fun OnyxSwitch(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .offset(x = thumbOffset)
+                    .offset { IntOffset(thumbOffsetState.value.roundToPx(), 0) }
                     .size(thumbSize)
                     .clip(CircleShape)
                     .background(thumbColor)
@@ -170,7 +171,7 @@ fun OnyxSwitch(
         label = "onyx_switch_border_color"
     )
 
-    val thumbOffset by animateDpAsState(
+    val thumbOffsetState = animateDpAsState(
         targetValue = if (checked) 23.dp else 3.dp,
         animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
         label = "onyx_switch_thumb_offset"
@@ -213,7 +214,7 @@ fun OnyxSwitch(
     ) {
         Box(
             modifier = Modifier
-                .offset(x = thumbOffset)
+                .offset { IntOffset(thumbOffsetState.value.roundToPx(), 0) }
                 .size(20.dp)
                 .clip(CircleShape)
                 .background(thumbColor)

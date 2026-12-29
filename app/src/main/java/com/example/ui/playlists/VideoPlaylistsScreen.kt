@@ -403,7 +403,7 @@ fun VideoPlaylistsScreen(
                 contentPadding = PaddingValues(top = 8.dp, bottom = listBottomPadding),
                 modifier = Modifier.fillMaxSize()
             ) {
-                itemsIndexed(resolvedVideos, key = { idx, v -> "${v.uri}_$idx" }) { index, video ->
+                itemsIndexed(resolvedVideos, key = { idx, v -> "${v.uri}_$idx" }, contentType = { _, _ -> "playlist_detail_video_row" }) { index, video ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
@@ -578,7 +578,7 @@ fun VideoPlaylistsScreen(
             }
 
             // 3 Pinned Smart Auto-Playlists
-            items(keyedSmartPlaylists, key = { it.second }) { (smartPl, _) ->
+            items(keyedSmartPlaylists, key = { it.second }, contentType = { "smart_playlist_card" }) { (smartPl, _) ->
                 PlaylistMosaicRowCard(
                     playlist = smartPl,
                     allVideos = allVideos,
@@ -608,7 +608,7 @@ fun VideoPlaylistsScreen(
                 )
             }
 
-            items(keyedCustomPlaylists, key = { it.second }) { (customPl, _) ->
+            items(keyedCustomPlaylists, key = { it.second }, contentType = { "custom_playlist_card" }) { (customPl, _) ->
                 PlaylistMosaicRowCard(
                     playlist = customPl,
                     allVideos = allVideos,
@@ -936,7 +936,7 @@ fun AddVideosToPlaylistDialog(
                     .height(160.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                items(keyedAddSheetPlaylists, key = { it.second }) { (pl, _) ->
+                items(keyedAddSheetPlaylists, key = { it.second }, contentType = { "add_sheet_playlist_row" }) { (pl, _) ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1098,7 +1098,7 @@ private fun CreateOrEditPlaylistDialog(
                         .height(150.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    items(keyedInitialVideos, key = { it.second }) { (v, _) ->
+                    items(keyedInitialVideos, key = { it.second }, contentType = { "create_playlist_video_row" }) { (v, _) ->
                         val uriStr = v.uri.toString()
                         val checked = uriStr in selectedUris
                         Row(
@@ -1222,7 +1222,7 @@ private fun AddTracksToSinglePlaylistDialog(
                     .height(240.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                items(keyedPickerVideos, key = { it.second }) { (v, _) ->
+                items(keyedPickerVideos, key = { it.second }, contentType = { "picker_video_row" }) { (v, _) ->
                     val uriStr = v.uri.toString()
                     val checked = uriStr in selected
                     Row(

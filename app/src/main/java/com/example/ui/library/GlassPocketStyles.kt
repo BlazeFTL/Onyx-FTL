@@ -3568,6 +3568,19 @@ private fun SleevePocketFolderCardContent(
             }
         } else {
         // Foreground frosted left slipcase drawn directly with GPU drawPath + ShaderBrush(ImageShader)
+        val isAureoleOrStrahlSleeve = onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive
+        val aureoleRimColor = if (onyxTheme.isLightTheme) {
+            AureoleMaterialTokens.PorcelainLightOuterGold
+        } else {
+            AureoleMaterialTokens.PorcelainDarkOuterGold
+        }
+        val aureoleVellumBrush = remember(bucketId, name, onyxTheme.isLightTheme, isAureoleOrStrahlSleeve) {
+            if (isAureoleOrStrahlSleeve) {
+                buildAureoleVellumBrush(resolveAureoleWorldWash(bucketId.ifBlank { name }), onyxTheme.isLightTheme)
+            } else {
+                null
+            }
+        }
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
@@ -3602,6 +3615,7 @@ private fun SleevePocketFolderCardContent(
                         endY = size.height
                     )
                     val outerStroke = Stroke(width = 0.8.dp.toPx())
+                    val aureoleRimStroke = Stroke(width = 1.dp.toPx())
                     val selectedStroke = Stroke(width = 1.8.dp.toPx())
                     onDrawBehind {
                         if (onyxTheme.isMaterialExpressive) {
@@ -3611,18 +3625,12 @@ private fun SleevePocketFolderCardContent(
                             if (p > 0.001f) {
                                 drawPath(sleevePath, color = accentColor.copy(alpha = p), style = selectedStroke)
                             }
-                        } else if (onyxTheme.isAureoleTheme || onyxTheme.isStrahlGlassActive) {
-                            val aureoleSleeveWash = resolveAureoleWorldWash(bucketId.ifBlank { name })
-                            val rimColor = if (onyxTheme.isLightTheme) {
-                                AureoleMaterialTokens.PorcelainLightOuterGold
-                            } else {
-                                AureoleMaterialTokens.PorcelainDarkOuterGold
-                            }
+                        } else if (isAureoleOrStrahlSleeve && aureoleVellumBrush != null) {
                             drawPath(
                                 path = sleevePath,
-                                brush = buildAureoleVellumBrush(aureoleSleeveWash, onyxTheme.isLightTheme)
+                                brush = aureoleVellumBrush
                             )
-                            drawPath(sleevePath, color = rimColor, style = Stroke(width = 1.dp.toPx()))
+                            drawPath(sleevePath, color = aureoleRimColor, style = aureoleRimStroke)
                             val p = selectionProgressState.value
                             if (p > 0.001f) {
                                 drawPath(sleevePath, color = accentColor.copy(alpha = p), style = selectedStroke)

@@ -41,7 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -278,8 +278,6 @@ fun PortraitPlayerBottomSheet(
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
         ) {
-            val activeDragOffset = if (isDraggingDismiss) liveDragOffsetY else settledOffsetY.value
-
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -288,18 +286,18 @@ fun PortraitPlayerBottomSheet(
                         sheetHeightPx = size.height.toFloat().coerceAtLeast(1f)
                     }
                     .graphicsLayer {
-                        translationY = activeDragOffset.coerceAtLeast(0f)
+                        translationY = (if (isDraggingDismiss) liveDragOffsetY else settledOffsetY.value).coerceAtLeast(0f)
                     }
                     .nestedScroll(nestedScrollConnection)
                     .clip(PortraitSheetTopShape)
                     .background(m3Sheet?.surfaceContainerLow ?: PortraitSheetBackgroundColor)
-                    .drawWithContent {
-                        drawContent()
+                    .drawWithCache {
                         // Crisp 1dp top curved border (top-left arc -> top edge -> top-right arc)
                         val strokePx = 1.dp.toPx()
                         val halfStroke = strokePx * 0.5f
                         val radiusPx = 24.dp.toPx()
                         val diameter = radiusPx * 2f
+                        val topBorderStroke = Stroke(width = strokePx)
                         val topBorderPath = Path().apply {
                             arcTo(
                                 rect = Rect(
@@ -321,11 +319,14 @@ fun PortraitPlayerBottomSheet(
                                 forceMoveTo = false
                             )
                         }
-                        drawPath(
-                            path = topBorderPath,
-                            color = m3Sheet?.hudHairline ?: PortraitSheetTopBorderColor,
-                            style = Stroke(width = strokePx)
-                        )
+                        onDrawWithContent {
+                            drawContent()
+                            drawPath(
+                                path = topBorderPath,
+                                color = m3Sheet?.hudHairline ?: PortraitSheetTopBorderColor,
+                                style = topBorderStroke
+                            )
+                        }
                     }
                     .clickable(
                         interactionSource = noRippleSource,

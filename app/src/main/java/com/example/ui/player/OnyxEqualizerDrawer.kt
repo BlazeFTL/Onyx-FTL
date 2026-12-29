@@ -32,9 +32,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -89,7 +88,7 @@ fun OnyxEqualizerDrawer(
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
     val isPortraitBottomSheet = LocalIsPortraitPlayerBottomSheet.current
 
-    val eqContentAlpha by animateFloatAsState(
+    val eqContentAlphaState = animateFloatAsState(
         targetValue = if (enabled) 1f else 0.38f,
         animationSpec = tween(durationMillis = 180),
         label = "eq_content_alpha"
@@ -132,23 +131,28 @@ fun OnyxEqualizerDrawer(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .alpha(eqContentAlpha)
+                .graphicsLayer { alpha = eqContentAlphaState.value }
                 .padding(bottom = if (isPortraitBottomSheet) 12.dp else if (isPortrait) 18.dp else 10.dp)
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    if (presetScrollState.maxValue > 0 && presetScrollState.value < presetScrollState.maxValue) {
-                        val fadeWidthPx = 16.dp.toPx().coerceAtMost(size.width)
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(Color.Black, Color.Transparent),
-                                startX = size.width - fadeWidthPx,
-                                endX = size.width
-                            ),
-                            topLeft = Offset(size.width - fadeWidthPx, 0f),
-                            size = Size(fadeWidthPx, size.height),
-                            blendMode = BlendMode.DstIn
-                        )
+                .drawWithCache {
+                    val fadeWidthPx = 16.dp.toPx().coerceAtMost(size.width)
+                    val fadeBrush = Brush.horizontalGradient(
+                        colors = listOf(Color.Black, Color.Transparent),
+                        startX = size.width - fadeWidthPx,
+                        endX = size.width
+                    )
+                    val fadeTopLeft = Offset(size.width - fadeWidthPx, 0f)
+                    val fadeSize = Size(fadeWidthPx, size.height)
+                    onDrawWithContent {
+                        drawContent()
+                        if (presetScrollState.maxValue > 0 && presetScrollState.value < presetScrollState.maxValue) {
+                            drawRect(
+                                brush = fadeBrush,
+                                topLeft = fadeTopLeft,
+                                size = fadeSize,
+                                blendMode = BlendMode.DstIn
+                            )
+                        }
                     }
                 }
                 .horizontalScroll(presetScrollState)
@@ -223,7 +227,7 @@ fun OnyxEqualizerDrawer(
                         else -> Modifier.weight(1f)
                     }
                 )
-                .alpha(eqContentAlpha)
+                .graphicsLayer { alpha = eqContentAlphaState.value }
                 .testTag("eq_graphic_bands_container")
         ) {
             // Signed dB readouts above each band
@@ -335,7 +339,7 @@ fun OnyxEqualizerDrawer(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .alpha(eqContentAlpha)
+                        .graphicsLayer { alpha = eqContentAlphaState.value }
                         .testTag("eq_bass_boost_slider")
                 )
 
@@ -371,7 +375,7 @@ fun OnyxEqualizerDrawer(
                     },
                     modifier = Modifier
                         .weight(1f)
-                        .alpha(eqContentAlpha)
+                        .graphicsLayer { alpha = eqContentAlphaState.value }
                         .testTag("eq_bass_boost_slider")
                 )
 

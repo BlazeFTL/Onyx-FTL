@@ -86,6 +86,8 @@ import com.example.ui.theme.contrastContentColor
 import kotlinx.coroutines.launch
 import java.util.Locale
 
+private val OnlineSubtitleRowShape = RoundedCornerShape(12.dp)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OnlineSubtitleSearchRightDrawer(
@@ -579,10 +581,11 @@ fun OnlineSubtitleSearchRightDrawer(
                 ) {
                     items(
                         items = keyedResults,
-                        key = { it.second }
+                        key = { it.second },
+                        contentType = { "online_subtitle_row" }
                     ) { (item, _) ->
                         val isRowDownloading = downloadingFileId == item.fileId
-                        val rowShape = RoundedCornerShape(12.dp)
+                        val rowShape = OnlineSubtitleRowShape
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),

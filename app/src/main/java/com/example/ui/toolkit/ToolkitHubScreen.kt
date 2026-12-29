@@ -305,7 +305,7 @@ fun NetworkStreamHubScreen(
                 }
             }
         } else {
-            items(keyedRecentStreams, key = { it.second }) { (entry, _) ->
+            items(keyedRecentStreams, key = { it.second }, contentType = { "recent_stream_card" }) { (entry, _) ->
                 val isFav = entry.uriString in favoriteStreamUris
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -402,7 +402,7 @@ fun MediaManagerScreen(
     val onAccentColor = if (onyxTheme.isLightTheme) contrastContentColor(accent) else OledBlack
     var activeFilter by remember { mutableStateOf(MediaManagerFilter.LARGE_VIDEOS) }
 
-    val totalBytes = allVideos.sumOf { it.sizeBytes }.coerceAtLeast(1L)
+    val totalBytes = remember(allVideos) { allVideos.sumOf { it.sizeBytes }.coerceAtLeast(1L) }
     val largeVideos = remember(allVideos) {
         allVideos.filter { it.sizeBytes >= 500_000_000L }.sortedByDescending { it.sizeBytes }
     }
@@ -424,8 +424,12 @@ fun MediaManagerScreen(
         MediaManagerFilter.POTENTIAL_DUPLICATES -> duplicateVideos
     }
 
-    val largeFraction = (largeVideos.sumOf { it.sizeBytes }.toFloat() / totalBytes.toFloat()).coerceIn(0.1f, 0.85f)
-    val completedFraction = (completedVideos.sumOf { it.sizeBytes }.toFloat() / totalBytes.toFloat()).coerceIn(0.05f, 1f - largeFraction)
+    val largeFraction = remember(largeVideos, totalBytes) {
+        (largeVideos.sumOf { it.sizeBytes }.toFloat() / totalBytes.toFloat()).coerceIn(0.1f, 0.85f)
+    }
+    val completedFraction = remember(completedVideos, totalBytes, largeFraction) {
+        (completedVideos.sumOf { it.sizeBytes }.toFloat() / totalBytes.toFloat()).coerceIn(0.05f, 1f - largeFraction)
+    }
 
     Column(
         modifier = Modifier
@@ -574,7 +578,7 @@ fun MediaManagerScreen(
             contentPadding = PaddingValues(vertical = 8.dp),
             modifier = Modifier.fillMaxSize()
         ) {
-            items(keyedDisplayedVideos, key = { it.second }) { (video, _) ->
+            items(keyedDisplayedVideos, key = { it.second }, contentType = { "media_manager_video_row" }) { (video, _) ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -674,6 +678,10 @@ fun BackgroundMusicModeScreen(
             playlists.withUniqueLazyKeys(sharedCounts) { "music_pl_${it.id}" }
     }
 
+    val videosByUri = remember(allVideos) {
+        allVideos.associateBy { it.uri.toString() }
+    }
+
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -742,7 +750,7 @@ fun BackgroundMusicModeScreen(
             )
         }
 
-        items(keyedMusicFolders, key = { it.second }) { (folder, _) ->
+        items(keyedMusicFolders, key = { it.second }, contentType = { "music_folder_row" }) { (folder, _) ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -807,9 +815,10 @@ fun BackgroundMusicModeScreen(
                 )
             }
 
-            items(keyedMusicPlaylists, key = { it.second }) { (pl, _) ->
-                val map = allVideos.associateBy { it.uri.toString() }
-                val tracks = pl.videoUris.mapNotNull { map[it] }
+            items(keyedMusicPlaylists, key = { it.second }, contentType = { "music_playlist_row" }) { (pl, _) ->
+                val tracks = remember(pl.id, pl.videoUris, videosByUri) {
+                    pl.videoUris.mapNotNull { videosByUri[it] }
+                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,

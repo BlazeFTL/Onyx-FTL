@@ -171,6 +171,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -10654,70 +10655,75 @@ private fun AbRepeatGlyphIcon(
             else -> R.string.cd_ab_repeat
         }
     )
-    Canvas(
-        modifier = modifier.semantics {
-            contentDescription = abContentDesc
-        }
-    ) {
-        val w = size.width
-        val h = size.height
-        val strokePx = 1.75.dp.toPx()
-        val stroke = Stroke(
-            width = strokePx,
-            cap = StrokeCap.Round,
-            join = StrokeJoin.Round
-        )
+    Box(
+        modifier = modifier
+            .semantics {
+                contentDescription = abContentDesc
+            }
+            .drawWithCache {
+                val w = size.width
+                val h = size.height
+                val strokePx = 1.75.dp.toPx()
+                val stroke = Stroke(
+                    width = strokePx,
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round
+                )
 
-        // 1. Sleek top repeat bracket/arc looping from above B back toward A
-        val topBracketPath = Path().apply {
-            moveTo(w * 0.80f, h * 0.40f)
-            lineTo(w * 0.80f, h * 0.30f)
-            quadraticTo(w * 0.80f, h * 0.21f, w * 0.70f, h * 0.21f)
-            lineTo(w * 0.22f, h * 0.21f)
-        }
-        drawPath(path = topBracketPath, color = tint, style = stroke)
+                // 1. Sleek top repeat bracket/arc looping from above B back toward A
+                val topBracketPath = Path().apply {
+                    moveTo(w * 0.80f, h * 0.40f)
+                    lineTo(w * 0.80f, h * 0.30f)
+                    quadraticTo(w * 0.80f, h * 0.21f, w * 0.70f, h * 0.21f)
+                    lineTo(w * 0.22f, h * 0.21f)
+                }
 
-        // Crisp left-pointing directional arrowhead at the A end of the top loop
-        val arrowPath = Path().apply {
-            moveTo(w * 0.34f, h * 0.11f)
-            lineTo(w * 0.20f, h * 0.21f)
-            lineTo(w * 0.34f, h * 0.31f)
-        }
-        drawPath(path = arrowPath, color = tint, style = stroke)
+                // Crisp left-pointing directional arrowhead at the A end of the top loop
+                val arrowPath = Path().apply {
+                    moveTo(w * 0.34f, h * 0.11f)
+                    lineTo(w * 0.20f, h * 0.21f)
+                    lineTo(w * 0.34f, h * 0.31f)
+                }
 
-        // 2. Geometric bold micro-letter "A" (bottom-left)
-        val letterAPath = Path().apply {
-            moveTo(w * 0.15f, h * 0.88f)
-            lineTo(w * 0.29f, h * 0.50f)
-            lineTo(w * 0.43f, h * 0.88f)
-            moveTo(w * 0.20f, h * 0.76f)
-            lineTo(w * 0.38f, h * 0.76f)
-        }
-        drawPath(path = letterAPath, color = tint, style = stroke)
+                // 2. Geometric bold micro-letter "A" (bottom-left)
+                val letterAPath = Path().apply {
+                    moveTo(w * 0.15f, h * 0.88f)
+                    lineTo(w * 0.29f, h * 0.50f)
+                    lineTo(w * 0.43f, h * 0.88f)
+                    moveTo(w * 0.20f, h * 0.76f)
+                    lineTo(w * 0.38f, h * 0.76f)
+                }
 
-        // 3. Geometric bold micro-letter "B" (bottom-right)
-        val letterBPath = Path().apply {
-            moveTo(w * 0.58f, h * 0.50f)
-            lineTo(w * 0.58f, h * 0.88f)
-            moveTo(w * 0.58f, h * 0.50f)
-            lineTo(w * 0.73f, h * 0.50f)
-            cubicTo(
-                w * 0.84f, h * 0.50f,
-                w * 0.84f, h * 0.68f,
-                w * 0.73f, h * 0.68f
-            )
-            lineTo(w * 0.58f, h * 0.68f)
-            moveTo(w * 0.58f, h * 0.68f)
-            lineTo(w * 0.75f, h * 0.68f)
-            cubicTo(
-                w * 0.87f, h * 0.68f,
-                w * 0.87f, h * 0.88f,
-                w * 0.75f, h * 0.88f
-            )
-            lineTo(w * 0.58f, h * 0.88f)
-        }
-        drawPath(path = letterBPath, color = letterBTint, style = stroke)
-    }
+                // 3. Geometric bold micro-letter "B" (bottom-right)
+                val letterBPath = Path().apply {
+                    moveTo(w * 0.58f, h * 0.50f)
+                    lineTo(w * 0.58f, h * 0.88f)
+                    moveTo(w * 0.58f, h * 0.50f)
+                    lineTo(w * 0.73f, h * 0.50f)
+                    cubicTo(
+                        w * 0.84f, h * 0.50f,
+                        w * 0.84f, h * 0.68f,
+                        w * 0.73f, h * 0.68f
+                    )
+                    lineTo(w * 0.58f, h * 0.68f)
+                    moveTo(w * 0.58f, h * 0.68f)
+                    lineTo(w * 0.75f, h * 0.68f)
+                    cubicTo(
+                        w * 0.87f, h * 0.68f,
+                        w * 0.87f, h * 0.88f,
+                        w * 0.75f, h * 0.88f
+                    )
+                    lineTo(w * 0.58f, h * 0.88f)
+                }
+
+                onDrawBehind {
+                    drawPath(path = topBracketPath, color = tint, style = stroke)
+                    drawPath(path = arrowPath, color = tint, style = stroke)
+                    drawPath(path = letterAPath, color = tint, style = stroke)
+                    drawPath(path = letterBPath, color = letterBTint, style = stroke)
+                }
+            }
+    )
 }
 
 @Composable

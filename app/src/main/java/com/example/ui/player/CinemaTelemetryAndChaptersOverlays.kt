@@ -68,6 +68,8 @@ import java.util.Locale
 // 1. STATS FOR NERDS / CODEC TELEMETRY FLOATING GLASS CARD (SURFACEVIEW-SAFE)
 // ============================================================================
 
+private val ChapterRowShape = RoundedCornerShape(12.dp)
+
 @Composable
 fun StatsForNerdsOverlayLeaf(
     playerEngine: PlayerEngineManager,
@@ -558,11 +560,12 @@ fun ChaptersRightDrawer(
             ) {
                 items(
                     items = keyedChapters,
-                    key = { it.second }
+                    key = { it.second },
+                    contentType = { "chapter_row" }
                 ) { (chapter, _) ->
                     val isActive = chapter.index == activeChapter?.index
                     val chapterDurMs = (chapter.endMs - chapter.startMs).coerceAtLeast(0L)
-                    val rowShape = RoundedCornerShape(12.dp)
+                    val rowShape = ChapterRowShape
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
