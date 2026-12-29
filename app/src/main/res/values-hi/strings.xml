@@ -925,6 +925,8 @@
     <string name="rem_zoom_all_videos">मैनुअल ज़ूम (सभी वीडियो)</string>
     <string name="rem_zoom_per_video">मैनुअल ज़ूम (प्रति वीडियो)</string>
     <string name="rem_header_display">डिस्प्ले</string>
+    <string name="rem_display_adjustments_all_videos">रंग और मिरर (सभी वीडियो)</string>
+    <string name="rem_display_adjustments_helper">बंद होने पर रंग, मिरर और रोटेशन केवल प्रति वीडियो याद रहते हैं</string>
     <string name="rem_screen_brightness">स्क्रीन ब्राइटनेस</string>
     <string name="rem_night_mode">नाइट मोड</string>
     <string name="rem_header_audio">ऑडियो</string>
@@ -1365,6 +1367,8 @@
     <string name="search_item_remember_state_manual_zoom_per_video_subtitle">हर गैर-वॉल्ट वीडियो के लिए अलग ज़ूम स्केल याद रखें</string>
     <string name="search_item_remember_state_aspect_ratio_title">एस्पेक्ट रेशियो याद रखें</string>
     <string name="search_item_remember_state_aspect_ratio_subtitle">लैंडस्केप और पोर्ट्रेट के लिए पिछला एस्पेक्ट रेशियो अलग याद रखें</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_title">रंग और मिरर (सभी वीडियो)</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_subtitle">बंद होने पर रंग, मिरर और रोटेशन केवल प्रति वीडियो याद रहते हैं</string>
     <string name="search_item_remember_state_screen_brightness_title">स्क्रीन ब्राइटनेस याद रखें</string>
     <string name="search_item_remember_state_screen_brightness_subtitle">ऐप लॉन्च के बीच कस्टम प्लेयर ब्राइटनेस स्तर सहेजें</string>
     <string name="search_item_remember_state_night_mode_title">नाइट मोड याद रखें</string>

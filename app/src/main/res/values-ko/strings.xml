@@ -908,6 +908,8 @@
     <string name="rem_zoom_all_videos">수동 확대 (모든 동영상)</string>
     <string name="rem_zoom_per_video">수동 확대 (동영상별)</string>
     <string name="rem_header_display">화면</string>
+    <string name="rem_display_adjustments_all_videos">색상 및 반전 (모든 동영상)</string>
+    <string name="rem_display_adjustments_helper">끄면 동영상별로 색상, 반전, 회전 설정이 개별 저장됩니다.</string>
     <string name="rem_screen_brightness">화면 밝기</string>
     <string name="rem_night_mode">야간 모드</string>
     <string name="rem_header_audio">오디오</string>
@@ -1343,6 +1345,8 @@
     <string name="search_item_remember_state_manual_zoom_per_video_subtitle">보관함 외 동영상마다 확대 배율 개별 기억</string>
     <string name="search_item_remember_state_aspect_ratio_title">화면 비율 기억</string>
     <string name="search_item_remember_state_aspect_ratio_subtitle">가로 및 세로 모드별 마지막 화면 비율 기억</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_title">색상 및 반전 (모든 동영상)</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_subtitle">끄면 동영상별로 색상, 반전, 회전 설정이 개별 저장됩니다.</string>
     <string name="search_item_remember_state_screen_brightness_title">화면 밝기 기억</string>
     <string name="search_item_remember_state_screen_brightness_subtitle">앱 재실행 후에도 사용자 밝기 수준 유지</string>
     <string name="search_item_remember_state_night_mode_title">야간 모드 기억</string>

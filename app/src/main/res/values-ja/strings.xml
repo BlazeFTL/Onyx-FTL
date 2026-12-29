@@ -908,6 +908,8 @@
     <string name="rem_zoom_all_videos">手動ズーム (全動画)</string>
     <string name="rem_zoom_per_video">手動ズーム (動画別)</string>
     <string name="rem_header_display">表示</string>
+    <string name="rem_display_adjustments_all_videos">色と反転 (すべての動画)</string>
+    <string name="rem_display_adjustments_helper">オフの場合、色、反転、回転の設定は動画ごとに記憶されます</string>
     <string name="rem_screen_brightness">画面の明るさ</string>
     <string name="rem_night_mode">夜間モード</string>
     <string name="rem_header_audio">音声</string>
@@ -1343,6 +1345,8 @@
     <string name="search_item_remember_state_manual_zoom_per_video_subtitle">保管庫以外の動画ごとにズーム倍率を記憶</string>
     <string name="search_item_remember_state_aspect_ratio_title">アスペクト比を記憶</string>
     <string name="search_item_remember_state_aspect_ratio_subtitle">横画面と縦画面それぞれで前回のアスペクト比を記憶</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_title">色と反転 (すべての動画)</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_subtitle">オフの場合、色、反転、回転の設定は動画ごとに記憶されます</string>
     <string name="search_item_remember_state_screen_brightness_title">画面の明るさを記憶</string>
     <string name="search_item_remember_state_screen_brightness_subtitle">アプリ再起動後もカスタム輝度を保持</string>
     <string name="search_item_remember_state_night_mode_title">夜間モードを記憶</string>

@@ -925,6 +925,8 @@
     <string name="rem_zoom_all_videos">Zoom manual (todos)</string>
     <string name="rem_zoom_per_video">Zoom manual (por vídeo)</string>
     <string name="rem_header_display">PANTALLA</string>
+    <string name="rem_display_adjustments_all_videos">Color y espejo (todos los vídeos)</string>
+    <string name="rem_display_adjustments_helper">Desactivado recuerda color, espejo y giro por vídeo</string>
     <string name="rem_screen_brightness">Brillo de pantalla</string>
     <string name="rem_night_mode">Modo noche</string>
     <string name="rem_header_audio">AUDIO</string>
@@ -1365,6 +1367,8 @@
     <string name="search_item_remember_state_manual_zoom_per_video_subtitle">Recuerda el zoom por vídeo fuera de la Bóveda</string>
     <string name="search_item_remember_state_aspect_ratio_title">Recordar proporción</string>
     <string name="search_item_remember_state_aspect_ratio_subtitle">Recuerda la última proporción en horizontal y vertical</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_title">Color y espejo (todos los vídeos)</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_subtitle">Desactivado recuerda color, espejo y giro por vídeo</string>
     <string name="search_item_remember_state_screen_brightness_title">Recordar brillo de pantalla</string>
     <string name="search_item_remember_state_screen_brightness_subtitle">Conserva el brillo personalizado entre sesiones</string>
     <string name="search_item_remember_state_night_mode_title">Recordar modo noche</string>

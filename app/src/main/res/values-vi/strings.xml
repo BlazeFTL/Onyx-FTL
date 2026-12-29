@@ -908,6 +908,8 @@
     <string name="rem_zoom_all_videos">Zoom thủ công (Mọi video)</string>
     <string name="rem_zoom_per_video">Zoom (Theo video)</string>
     <string name="rem_header_display">HIỂN THỊ</string>
+    <string name="rem_display_adjustments_all_videos">Màu &amp; Gương (Tất cả video)</string>
+    <string name="rem_display_adjustments_helper">Tắt sẽ nhớ màu, gương và xoay riêng cho từng video</string>
     <string name="rem_screen_brightness">Độ sáng màn hình</string>
     <string name="rem_night_mode">Chế độ ban đêm</string>
     <string name="rem_header_audio">ÂM THANH</string>
@@ -1343,6 +1345,8 @@
     <string name="search_item_remember_state_manual_zoom_per_video_subtitle">Nhớ mức phóng to riêng cho từng video ngoài Kho</string>
     <string name="search_item_remember_state_aspect_ratio_title">Ghi nhớ tỷ lệ khung hình</string>
     <string name="search_item_remember_state_aspect_ratio_subtitle">Nhớ tỷ lệ cuối cùng riêng cho màn ngang và dọc</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_title">Màu &amp; Gương (Tất cả video)</string>
+    <string name="search_item_remember_state_display_adjustments_all_videos_subtitle">Tắt sẽ nhớ màu, gương và xoay riêng cho từng video</string>
     <string name="search_item_remember_state_screen_brightness_title">Ghi nhớ độ sáng màn hình</string>
     <string name="search_item_remember_state_screen_brightness_subtitle">Giữ mức độ sáng tùy chỉnh qua các lần mở ứng dụng</string>
     <string name="search_item_remember_state_night_mode_title">Ghi nhớ chế độ đêm</string>
