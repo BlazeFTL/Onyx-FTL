@@ -1071,7 +1071,13 @@ class NocturneViewModel @JvmOverloads constructor(
     private val _subtitleCustomization = MutableStateFlow(prefs.subtitleCustomization)
     val subtitleCustomization: StateFlow<SubtitleCustomization> = _subtitleCustomization.asStateFlow()
 
-    private val _videoDisplaySettings = MutableStateFlow(prefs.videoDisplaySettings)
+    private var activeDisplaySettingsVideoUri: String? = null
+    private val _videoDisplaySettings = MutableStateFlow(
+        prefs.resolveDisplaySettingsForVideo(
+            uriString = null,
+            displayAdjustmentsAllVideos = prefs.globalSettings.rememberState.displayAdjustmentsAllVideos
+        )
+    )
     val videoDisplaySettings: StateFlow<VideoDisplaySettings> = _videoDisplaySettings.asStateFlow()
 
     private val _gestureConfig = MutableStateFlow(prefs.gestureConfig)
@@ -1577,9 +1583,11 @@ class NocturneViewModel @JvmOverloads constructor(
                     if (video == null) {
                         rewatchCheckUri = null
                         rewatchHasExplicitWatched = false
+                        syncVideoDisplaySettingsForVideo(null)
                         return@collect
                     }
                     val uriStr = video.uri.toString()
+                    syncVideoDisplaySettingsForVideo(uriStr)
                     if (uriStr != rewatchCheckUri) {
                         rewatchCheckUri = uriStr
                         rewatchHasExplicitWatched = prefs.getVideoProgress(uriStr)?.explicitWatched == true
@@ -7070,6 +7078,13 @@ class NocturneViewModel @JvmOverloads constructor(
             if (rem.screenBrightness) {
                 prefs.virtualBrightness = _virtualBrightness.value.coerceIn(0f, 1.0f)
             }
+            if (prev.rememberState.displayAdjustmentsAllVideos != rem.displayAdjustmentsAllVideos) {
+                syncVideoDisplaySettingsForVideo(
+                    uriString = playerEngine.currentVideo.value?.uri?.toString()
+                        ?: activeDisplaySettingsVideoUri,
+                    forceRefresh = true
+                )
+            }
             playerEngine.applyRememberStateConfig(rem)
         }
 
@@ -7326,7 +7341,10 @@ class NocturneViewModel @JvmOverloads constructor(
         _isNightModeEnabled.value = false
         _isPipPreferenceEnabled.value = false
         _subtitleCustomization.value = prefs.subtitleCustomization
-        _videoDisplaySettings.value = prefs.videoDisplaySettings
+        syncVideoDisplaySettingsForVideo(
+            uriString = playerEngine.currentVideo.value?.uri?.toString(),
+            forceRefresh = true
+        )
         _gestureConfig.value = prefs.gestureConfig
         _globalSettings.value = prefs.globalSettings
         _showHiddenFoldersFlow.value = prefs.globalSettings.showHiddenFolders
@@ -7391,7 +7409,10 @@ class NocturneViewModel @JvmOverloads constructor(
         _folderLastPlayedMap.value = prefs.getFolderLastPlayedMap()
         _playlistLastPlayedMap.value = prefs.getPlaylistLastPlayedMap()
         _subtitleCustomization.value = prefs.subtitleCustomization
-        _videoDisplaySettings.value = prefs.videoDisplaySettings
+        syncVideoDisplaySettingsForVideo(
+            uriString = playerEngine.currentVideo.value?.uri?.toString(),
+            forceRefresh = true
+        )
         _gestureConfig.value = prefs.gestureConfig
         _pinnedRibbonItems.value = loadPinnedQuickActions()
         _hudSlotAssignments.value = prefs.getHudSlotAssignments()
@@ -7508,11 +7529,53 @@ class NocturneViewModel @JvmOverloads constructor(
         }
     }
 
+    fun syncVideoDisplaySettingsForVideo(
+        uriString: String?,
+        forceRefresh: Boolean = false
+    ) {
+        val normalized = uriString?.trim()?.takeIf { it.isNotEmpty() }
+        if (!forceRefresh && normalized == activeDisplaySettingsVideoUri) return
+        activeDisplaySettingsVideoUri = normalized
+        val prev = _videoDisplaySettings.value
+        val displayAll = _globalSettings.value.rememberState.displayAdjustmentsAllVideos
+        val resolved = prefs.resolveDisplaySettingsForVideo(
+            uriString = normalized,
+            displayAdjustmentsAllVideos = displayAll
+        )
+        if (prev != resolved) {
+            _videoDisplaySettings.value = resolved
+            if (prev.videoDisplayEnabled != resolved.videoDisplayEnabled) {
+                playerEngine.setVideoTrackEnabled(resolved.videoDisplayEnabled)
+            }
+        }
+    }
+
     fun updateVideoDisplaySettings(transform: (VideoDisplaySettings) -> VideoDisplaySettings) {
         val prev = _videoDisplaySettings.value
         val updated = transform(prev)
         _videoDisplaySettings.value = updated
-        prefs.videoDisplaySettings = updated
+        val displayAll = _globalSettings.value.rememberState.displayAdjustmentsAllVideos
+        val currentUri = playerEngine.currentVideo.value?.uri?.toString()
+            ?: activeDisplaySettingsVideoUri
+        if (displayAll) {
+            prefs.videoDisplaySettings = updated
+        } else {
+            val uiFlagsChanged =
+                prev.showBatteryAndClock != updated.showBatteryAndClock ||
+                    prev.showRemainingTimeOnTimeline != updated.showRemainingTimeOnTimeline ||
+                    prev.showQuickShortcutsRibbon != updated.showQuickShortcutsRibbon
+            if (uiFlagsChanged) {
+                val storedGlobal = prefs.videoDisplaySettings
+                prefs.videoDisplaySettings = storedGlobal.copy(
+                    showBatteryAndClock = updated.showBatteryAndClock,
+                    showRemainingTimeOnTimeline = updated.showRemainingTimeOnTimeline,
+                    showQuickShortcutsRibbon = updated.showQuickShortcutsRibbon
+                )
+            }
+            if (!currentUri.isNullOrBlank()) {
+                prefs.setVideoDisplayAdjustments(currentUri, updated)
+            }
+        }
         if (prev.videoDisplayEnabled != updated.videoDisplayEnabled) {
             playerEngine.setVideoTrackEnabled(updated.videoDisplayEnabled)
         }

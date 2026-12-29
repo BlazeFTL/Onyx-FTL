@@ -894,6 +894,19 @@ internal val SETTINGS_SEARCH_REGISTRY: List<SettingsSearchItem> = listOf(
         breadcrumbRes = R.string.search_bc_remember_state
     ),
     SettingsSearchItem(
+        id = "remember_state_display_adjustments_all_videos",
+        title = "Color & Mirror (All Videos)",
+        subtitle = "Off remembers color, mirror, and rotation per video only",
+        breadcrumb = "Settings › Player & Gestures › Remember State",
+        category = SettingsCategory.PLAYER,
+        keywords = listOf("remember", "color", "mirror", "rotation", "display", "filter", "per video"),
+        dialog = SettingsSearchDialog.REMEMBER_STATE,
+        isToggle = true,
+        titleRes = R.string.search_item_remember_state_display_adjustments_all_videos_title,
+        subtitleRes = R.string.search_item_remember_state_display_adjustments_all_videos_subtitle,
+        breadcrumbRes = R.string.search_bc_remember_state
+    ),
+    SettingsSearchItem(
         id = "remember_state_screen_brightness",
         title = "Remember Screen Brightness",
         subtitle = "Persist custom player brightness level across app launches",
@@ -1843,6 +1856,9 @@ internal fun resolveSettingsSearchToggleBinding(
         }
         "remember_state_aspect_ratio" -> SettingsToggleBinding(rem.aspectRatio) { enabled ->
             viewModel.updateRememberState { it.copy(aspectRatio = enabled) }
+        }
+        "remember_state_display_adjustments_all_videos" -> SettingsToggleBinding(rem.displayAdjustmentsAllVideos) { enabled ->
+            viewModel.updateRememberState { it.copy(displayAdjustmentsAllVideos = enabled) }
         }
         "remember_state_screen_brightness" -> SettingsToggleBinding(rem.screenBrightness) { enabled ->
             viewModel.updateRememberState { it.copy(screenBrightness = enabled) }

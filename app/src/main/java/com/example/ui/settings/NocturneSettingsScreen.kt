@@ -9589,6 +9589,7 @@ private data class RememberStateToggleRow(
     val key: String,
     val label: String,
     val checked: Boolean,
+    val subtitle: String? = null,
     val onToggle: (RememberStateConfig, Boolean) -> RememberStateConfig
 )
 
@@ -9684,6 +9685,13 @@ private fun RememberStateSelectionDialog(
                     label = stringResource(R.string.tool_aspect_ratio),
                     checked = config.aspectRatio,
                     onToggle = { cur, enabled -> cur.copy(aspectRatio = enabled) }
+                ),
+                RememberStateToggleRow(
+                    key = "display_adjustments_all_videos",
+                    label = stringResource(R.string.rem_display_adjustments_all_videos),
+                    subtitle = stringResource(R.string.rem_display_adjustments_helper),
+                    checked = config.displayAdjustmentsAllVideos,
+                    onToggle = { cur, enabled -> cur.copy(displayAdjustmentsAllVideos = enabled) }
                 ),
                 RememberStateToggleRow(
                     key = "screen_brightness",
@@ -9834,16 +9842,28 @@ private fun RememberStateSelectionDialog(
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
                                 .testTag("setting_remember_state_${row.key}")
                         ) {
-                            Text(
-                                text = row.label,
-                                fontFamily = SpaceGroteskFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.5.sp,
-                                color = TextPrimary,
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .padding(end = 8.dp)
-                            )
+                            ) {
+                                Text(
+                                    text = row.label,
+                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.5.sp,
+                                    color = TextPrimary
+                                )
+                                if (row.subtitle != null) {
+                                    Text(
+                                        text = row.subtitle,
+                                        fontFamily = InterFontFamily,
+                                        fontSize = 11.sp,
+                                        color = TextSecondary
+                                    )
+                                }
+                            }
                             OnyxSwitch(
                                 checked = row.checked,
                                 onCheckedChange = applyToggle

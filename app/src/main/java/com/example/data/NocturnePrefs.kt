@@ -1173,6 +1173,151 @@ class NocturnePrefs(context: Context) {
                 .apply()
         }
 
+    var videoDisplayAdjustmentsMap: Map<String, VideoDisplaySettings>
+        get() {
+            val raw = prefs.getString(KEY_VIDEO_DISPLAY_ADJUSTMENTS, null) ?: return emptyMap()
+            return try {
+                val obj = JSONObject(raw)
+                val result = LinkedHashMap<String, VideoDisplaySettings>()
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next().trim()
+                    if (key.isEmpty()) continue
+                    val entry = obj.optJSONObject(key) ?: continue
+                    val brightness = entry.optDouble("brightness", 0.0).let {
+                        if (it.isFinite()) it.toFloat().coerceIn(-50f, 50f) else 0f
+                    }
+                    val contrast = entry.optDouble("contrast", 100.0).let {
+                        if (it.isFinite()) it.toFloat().coerceIn(50f, 150f) else 100f
+                    }
+                    val saturation = entry.optDouble("saturation", 100.0).let {
+                        if (it.isFinite()) it.toFloat().coerceIn(0f, 200f) else 100f
+                    }
+                    val warmth = entry.optDouble("warmth", 0.0).let {
+                        if (it.isFinite()) it.toFloat().coerceIn(0f, 100f) else 0f
+                    }
+                    val shadowLift = entry.optDouble("shadowLift", 0.0).let {
+                        if (it.isFinite()) it.toFloat().coerceIn(0f, 50f) else 0f
+                    }
+                    val base = VideoDisplaySettings(
+                        brightnessOffset = brightness,
+                        contrastPercent = contrast,
+                        saturationPercent = saturation,
+                        warmthTint = warmth,
+                        shadowLiftPercent = shadowLift,
+                        picturePreset = com.example.model.VideoPicturePreset.ORIGINAL,
+                        mirrorHorizontally = entry.optBoolean("mirrorHorizontally", false),
+                        canvasRotationDeg = entry.optInt("canvasRotationDeg", 0),
+                        videoDisplayEnabled = entry.optBoolean("videoDisplayEnabled", true)
+                    )
+                    val resolvedPreset = if (entry.has("picturePreset") && !entry.isNull("picturePreset")) {
+                        com.example.model.VideoPicturePreset.fromStoredName(
+                            entry.optString("picturePreset", null)
+                        )
+                    } else {
+                        com.example.model.VideoPicturePreset.matchFor(base)
+                            ?: if (!base.hasActiveColorGrading()) {
+                                com.example.model.VideoPicturePreset.ORIGINAL
+                            } else {
+                                null
+                            }
+                    }
+                    result[key] = base.copy(picturePreset = resolvedPreset)
+                }
+                result
+            } catch (_: Exception) {
+                emptyMap()
+            }
+        }
+        set(value) {
+            val trimmed = LinkedHashMap<String, VideoDisplaySettings>()
+            value.forEach { (rawKey, settings) ->
+                val key = rawKey.trim()
+                if (key.isNotEmpty() && !isNeutralVideoDisplayAdjustments(settings)) {
+                    trimmed.remove(key)
+                    trimmed[key] = settings
+                }
+            }
+            while (trimmed.size > MAX_VIDEO_DISPLAY_ADJUSTMENT_ENTRIES) {
+                val firstKey = trimmed.keys.firstOrNull() ?: break
+                trimmed.remove(firstKey)
+            }
+            if (trimmed.isEmpty()) {
+                prefs.edit().remove(KEY_VIDEO_DISPLAY_ADJUSTMENTS).apply()
+                return
+            }
+            val obj = JSONObject()
+            trimmed.forEach { (key, s) ->
+                val entry = JSONObject()
+                    .put("brightness", s.brightnessOffset.coerceIn(-50f, 50f).toDouble())
+                    .put("contrast", s.contrastPercent.coerceIn(50f, 150f).toDouble())
+                    .put("saturation", s.saturationPercent.coerceIn(0f, 200f).toDouble())
+                    .put("warmth", s.warmthTint.coerceIn(0f, 100f).toDouble())
+                    .put("shadowLift", s.shadowLiftPercent.coerceIn(0f, 50f).toDouble())
+                    .put("picturePreset", s.picturePreset?.name ?: "CUSTOM")
+                    .put("videoDisplayEnabled", s.videoDisplayEnabled)
+                    .put("mirrorHorizontally", s.mirrorHorizontally)
+                    .put("canvasRotationDeg", s.canvasRotationDeg)
+                obj.put(key, entry)
+            }
+            prefs.edit().putString(KEY_VIDEO_DISPLAY_ADJUSTMENTS, obj.toString()).apply()
+        }
+
+    fun getVideoDisplayAdjustments(uriString: String): VideoDisplaySettings? {
+        val normalized = uriString.trim()
+        if (normalized.isEmpty()) return null
+        return videoDisplayAdjustmentsMap[normalized]
+    }
+
+    fun setVideoDisplayAdjustments(uriString: String, settings: VideoDisplaySettings) {
+        val normalized = uriString.trim()
+        if (normalized.isEmpty()) return
+        val updated = LinkedHashMap(videoDisplayAdjustmentsMap)
+        updated.remove(normalized)
+        if (!isNeutralVideoDisplayAdjustments(settings)) {
+            updated[normalized] = settings
+        }
+        videoDisplayAdjustmentsMap = updated
+    }
+
+    fun clearVideoDisplayAdjustments(uriString: String) {
+        val normalized = uriString.trim()
+        if (normalized.isEmpty()) return
+        val current = videoDisplayAdjustmentsMap
+        if (normalized !in current) return
+        val updated = LinkedHashMap(current)
+        updated.remove(normalized)
+        videoDisplayAdjustmentsMap = updated
+    }
+
+    fun resolveDisplaySettingsForVideo(
+        uriString: String?,
+        displayAdjustmentsAllVideos: Boolean
+    ): VideoDisplaySettings {
+        val global = videoDisplaySettings
+        if (displayAdjustmentsAllVideos) return global
+        val perVideo = if (!uriString.isNullOrBlank()) getVideoDisplayAdjustments(uriString) else null
+        return if (perVideo != null) {
+            perVideo.copy(
+                showBatteryAndClock = global.showBatteryAndClock,
+                showRemainingTimeOnTimeline = global.showRemainingTimeOnTimeline,
+                showQuickShortcutsRibbon = global.showQuickShortcutsRibbon
+            )
+        } else {
+            VideoDisplaySettings(
+                showBatteryAndClock = global.showBatteryAndClock,
+                showRemainingTimeOnTimeline = global.showRemainingTimeOnTimeline,
+                showQuickShortcutsRibbon = global.showQuickShortcutsRibbon
+            )
+        }
+    }
+
+    private fun isNeutralVideoDisplayAdjustments(settings: VideoDisplaySettings): Boolean {
+        return !settings.hasActiveColorGrading() &&
+            !settings.hasActiveGeometry() &&
+            settings.videoDisplayEnabled
+    }
+
     var gestureConfig: GestureCustomizationConfig
         get() {
             val centerRaw = prefs.getString("stage2_gest_center_dt", CenterDoubleTapAction.PLAY_PAUSE.name)
@@ -2045,7 +2190,8 @@ class NocturnePrefs(context: Context) {
                         equalizer = prefs.getBoolean("onyx_rem_state_equalizer", false),
                         nightMode = prefs.getBoolean("onyx_rem_state_night_mode", false),
                         screenBrightness = prefs.getBoolean("onyx_rem_state_screen_brightness", false),
-                        audioTrack = prefs.getBoolean("onyx_rem_state_audio_track", true)
+                        audioTrack = prefs.getBoolean("onyx_rem_state_audio_track", true),
+                        displayAdjustmentsAllVideos = prefs.getBoolean(KEY_REM_DISPLAY_ADJUSTMENTS_ALL_VIDEOS, false)
                     )
                 },
                 backgroundPipBehavior = com.example.model.BackgroundPipBehavior.entries
@@ -2183,6 +2329,7 @@ class NocturnePrefs(context: Context) {
                 .putBoolean("onyx_rem_state_night_mode", rem.nightMode)
                 .putBoolean("onyx_rem_state_screen_brightness", rem.screenBrightness)
                 .putBoolean("onyx_rem_state_audio_track", rem.audioTrack)
+                .putBoolean(KEY_REM_DISPLAY_ADJUSTMENTS_ALL_VIDEOS, rem.displayAdjustmentsAllVideos)
                 .putBoolean("stage3_set_fast_scrub", value.fastKeyframeScrubbing)
                 .putBoolean("onyx_use_seek_preview_card", value.useSeekPreviewCard)
                 .putBoolean("onyx_show_chapters_on_player", value.showChaptersOnPlayer)
@@ -3099,6 +3246,9 @@ class NocturnePrefs(context: Context) {
         internal const val KEY_REM_MANUAL_ZOOM_PER_VIDEO = "onyx_rem_manual_zoom_per_video"
         internal const val KEY_MANUAL_ZOOM_GLOBAL_SCALE = "manual_zoom_scale_global"
         internal const val KEY_MANUAL_ZOOM_VIDEO_SCALES = "onyx_manual_zoom_video_scales_v1"
+        internal const val KEY_REM_DISPLAY_ADJUSTMENTS_ALL_VIDEOS = "onyx_rem_state_display_adjustments_all_videos"
+        internal const val KEY_VIDEO_DISPLAY_ADJUSTMENTS = "onyx_video_display_adjustments_v1"
+        internal const val MAX_VIDEO_DISPLAY_ADJUSTMENT_ENTRIES = 150
         internal const val KEY_SMART_CONTEXT_RESUME = "stage3_set_smart_context_resume"
         internal const val KEY_TOP_MENU_SHOW_VAULT = "onyx_top_menu_show_vault_v1"
         internal const val KEY_TOP_MENU_SHOW_LIBRARY = "onyx_top_menu_show_library_v1"

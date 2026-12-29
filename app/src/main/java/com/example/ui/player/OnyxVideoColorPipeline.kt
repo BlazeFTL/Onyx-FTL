@@ -122,7 +122,7 @@ internal object OnyxVideoColorPipeline {
         videoView: TextureView,
         settings: VideoDisplaySettings
     ) {
-        if (!settings.hasActiveColorGrading()) {
+        if (!settings.videoDisplayEnabled || !settings.hasActiveColorGrading()) {
             clearColorGrading(videoView)
             return
         }
@@ -158,9 +158,12 @@ internal object OnyxVideoColorPipeline {
     fun clearColorGrading(videoView: TextureView) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             videoView.setRenderEffect(null)
-        } else if (videoView.layerType != View.LAYER_TYPE_NONE) {
+            videoView.setLayerPaint(null)
+        } else {
+            videoView.setLayerPaint(null)
             videoView.setLayerType(View.LAYER_TYPE_NONE, null)
         }
+        videoView.invalidate()
     }
 
     fun releaseResources(videoView: TextureView?) {
@@ -189,7 +192,9 @@ internal object OnyxVideoColorPipeline {
             shader.setFloatUniform("uWarmth", warmth)
             shader.setFloatUniform("uShadowLift", shadowLift)
             val effect = RenderEffect.createRuntimeShaderEffect(shader, "content")
+            videoView.setLayerPaint(null)
             videoView.setRenderEffect(effect)
+            videoView.invalidate()
             true
         } catch (_: Throwable) {
             agslUnavailableOnDevice = true
@@ -256,10 +261,12 @@ internal object OnyxVideoColorPipeline {
 
         val colorFilter = ColorMatrixColorFilter(colorMatrix)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            videoView.setLayerPaint(null)
             videoView.setRenderEffect(RenderEffect.createColorFilterEffect(colorFilter))
         } else {
             val paint = Paint().apply { this.colorFilter = colorFilter }
             videoView.setLayerType(View.LAYER_TYPE_HARDWARE, paint)
         }
+        videoView.invalidate()
     }
 }

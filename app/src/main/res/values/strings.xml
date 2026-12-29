@@ -1548,6 +1548,10 @@ We need to move now.</string>
     <string name="rem_zoom_per_video">Manual Zoom (Per Video)</string>
     <!-- max 12 chars: section header -->
     <string name="rem_header_display">DISPLAY</string>
+    <!-- max 30 chars: setting toggle title -->
+    <string name="rem_display_adjustments_all_videos">Color &amp; Mirror (All Videos)</string>
+    <!-- max 62 chars: helper text -->
+    <string name="rem_display_adjustments_helper">Off remembers color, mirror, and rotation per video only</string>
     <!-- max 22 chars: setting toggle title -->
     <string name="rem_screen_brightness">Screen Brightness</string>
     <!-- max 16 chars: setting toggle title -->
@@ -2419,6 +2423,10 @@ We need to move now.</string>
     <string name="search_item_remember_state_aspect_ratio_title">Remember Aspect Ratio</string>
     <!-- max 92 chars: settings search subtitle -->
     <string name="search_item_remember_state_aspect_ratio_subtitle">Remember last-used aspect ratio separately for landscape and portrait</string>
+    <!-- max 32 chars: search item title -->
+    <string name="search_item_remember_state_display_adjustments_all_videos_title">Color &amp; Mirror (All Videos)</string>
+    <!-- max 64 chars: search item subtitle -->
+    <string name="search_item_remember_state_display_adjustments_all_videos_subtitle">Off remembers color, mirror, and rotation per video only</string>
     <!-- max 46 chars: settings search title -->
     <string name="search_item_remember_state_screen_brightness_title">Remember Screen Brightness</string>
     <!-- max 92 chars: settings search subtitle -->

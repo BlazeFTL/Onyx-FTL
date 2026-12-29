@@ -428,6 +428,16 @@ private fun createConfiguredPlayerView(
     }
 }
 
+private fun resetTextureViewTransformsAndEffects(videoView: TextureView) {
+    videoView.scaleX = 1f
+    videoView.scaleY = 1f
+    videoView.rotation = 0f
+    videoView.translationX = 0f
+    videoView.translationY = 0f
+    OnyxVideoColorPipeline.clearColorGrading(videoView)
+    videoView.invalidate()
+}
+
 @androidx.annotation.OptIn(UnstableApi::class)
 private fun applyTextureSurfaceColorAndGeometry(
     playerView: PlayerView,
@@ -444,27 +454,59 @@ private fun applyTextureSurfaceColorAndGeometry(
         videoView.pivotY = vh * 0.5f
     }
 
-    val normalizedRot = ((settings.canvasRotationDeg % 360) + 360) % 360
-    val isQuarterTurnRotated = normalizedRot == 90 || normalizedRot == 270
-    val rotationFitScale = if (
-        isQuarterTurnRotated &&
-        vw > 0f && vh > 0f &&
-        viewportW > 0f && viewportH > 0f
-    ) {
-        minOf(viewportW / vh, viewportH / vw).coerceIn(0.1f, 8f)
+    val hasActiveGeometry = settings.videoDisplayEnabled && settings.hasActiveGeometry()
+    val targetScaleX: Float
+    val targetScaleY: Float
+    val targetRotation: Float
+    if (!hasActiveGeometry) {
+        targetScaleX = 1f
+        targetScaleY = 1f
+        targetRotation = 0f
     } else {
-        1f
+        val normalizedRot = ((settings.canvasRotationDeg % 360) + 360) % 360
+        val isQuarterTurnRotated = normalizedRot == 90 || normalizedRot == 270
+        val rotationFitScale = if (
+            isQuarterTurnRotated &&
+            vw > 0f && vh > 0f &&
+            viewportW > 0f && viewportH > 0f
+        ) {
+            minOf(viewportW / vh, viewportH / vw).coerceIn(0.1f, 8f)
+        } else {
+            1f
+        }
+        val flipSignX = if (settings.mirrorHorizontally) -1f else 1f
+        targetScaleX = rotationFitScale * flipSignX
+        targetScaleY = rotationFitScale
+        targetRotation = normalizedRot.toFloat()
     }
-    val flipSignX = if (settings.mirrorHorizontally) -1f else 1f
-    val targetScaleX = rotationFitScale * flipSignX
-    val targetScaleY = rotationFitScale
-    val targetRotation = normalizedRot.toFloat()
-    if (videoView.scaleX != targetScaleX) videoView.scaleX = targetScaleX
-    if (videoView.scaleY != targetScaleY) videoView.scaleY = targetScaleY
-    if (videoView.rotation != targetRotation) videoView.rotation = targetRotation
+
+    var transformChanged = false
+    if (videoView.scaleX != targetScaleX || !hasActiveGeometry) {
+        transformChanged = transformChanged || (videoView.scaleX != targetScaleX)
+        videoView.scaleX = targetScaleX
+    }
+    if (videoView.scaleY != targetScaleY || !hasActiveGeometry) {
+        transformChanged = transformChanged || (videoView.scaleY != targetScaleY)
+        videoView.scaleY = targetScaleY
+    }
+    if (videoView.rotation != targetRotation || !hasActiveGeometry) {
+        transformChanged = transformChanged || (videoView.rotation != targetRotation)
+        videoView.rotation = targetRotation
+    }
+    if (videoView.translationX != 0f || !hasActiveGeometry) {
+        transformChanged = transformChanged || (videoView.translationX != 0f)
+        videoView.translationX = 0f
+    }
+    if (videoView.translationY != 0f || !hasActiveGeometry) {
+        transformChanged = transformChanged || (videoView.translationY != 0f)
+        videoView.translationY = 0f
+    }
 
     OnyxVideoColorPipeline.applyColorGrading(videoView, settings)
     videoView.invalidate()
+    if (transformChanged || !hasActiveGeometry || !settings.hasActiveColorGrading()) {
+        playerView.invalidate()
+    }
 }
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -769,13 +811,33 @@ fun NocturnePlayerScreen(
     } else {
         displaySettings
     }
+    LaunchedEffect(
+        currentVideo?.uri,
+        playerSessionId,
+        globalSettings.rememberState.displayAdjustmentsAllVideos
+    ) {
+        viewModel.syncVideoDisplaySettingsForVideo(currentVideo?.uri?.toString())
+    }
     val needsTextureEffects =
         displaySettings.hasActiveColorGrading() || displaySettings.hasActiveGeometry()
     var useTextureSurface by remember(playerSessionId) { mutableStateOf(needsTextureEffects) }
     var previousUseTextureSurface by remember(playerSessionId) { mutableStateOf(useTextureSurface) }
-    LaunchedEffect(needsTextureEffects, playerSessionId) {
+    var lastSyncedTextureVideoUri by remember(playerSessionId) { mutableStateOf(currentVideo?.uri) }
+    LaunchedEffect(needsTextureEffects, currentVideo?.uri, playerSessionId) {
+        val currentUri = currentVideo?.uri
+        val videoChanged = currentUri != lastSyncedTextureVideoUri
+        lastSyncedTextureVideoUri = currentUri
         if (needsTextureEffects && !useTextureSurface) {
             useTextureSurface = true
+        } else if (!needsTextureEffects && useTextureSurface) {
+            (playerViewRef?.videoSurfaceView as? TextureView)?.let { tv ->
+                resetTextureViewTransformsAndEffects(tv)
+                playerViewRef?.invalidate()
+            }
+            if (!videoChanged) {
+                delay(180L)
+            }
+            useTextureSurface = false
         }
     }
 
@@ -2661,6 +2723,12 @@ fun NocturnePlayerScreen(
 
         LaunchedEffect(useTextureSurface, playerViewRef) {
             val pv = playerViewRef ?: return@LaunchedEffect
+            val expectedSurfaceMatches = if (useTextureSurface) {
+                pv.videoSurfaceView is TextureView
+            } else {
+                pv.videoSurfaceView is SurfaceView
+            }
+            if (!expectedSurfaceMatches) return@LaunchedEffect
             if (previousUseTextureSurface != useTextureSurface) {
                 for (attempt in 0 until 20) {
                     val vs = pv.videoSurfaceView
@@ -2678,6 +2746,24 @@ fun NocturnePlayerScreen(
                     delay(16L)
                 }
                 previousUseTextureSurface = useTextureSurface
+            }
+        }
+
+        LaunchedEffect(
+            effectiveDisplaySettings,
+            useTextureSurface,
+            playerViewRef,
+            videoViewportWf,
+            videoViewportHf
+        ) {
+            val pv = playerViewRef ?: return@LaunchedEffect
+            if (pv.videoSurfaceView is TextureView) {
+                applyTextureSurfaceColorAndGeometry(
+                    playerView = pv,
+                    settings = effectiveDisplaySettings,
+                    viewportW = videoViewportWf,
+                    viewportH = videoViewportHf
+                )
             }
         }
 
@@ -2861,6 +2947,7 @@ fun NocturnePlayerScreen(
                                     if (sv != null) {
                                         runCatching { (pv.player as? ExoPlayer)?.clearVideoSurfaceView(sv) }
                                     } else if (tv != null) {
+                                        resetTextureViewTransformsAndEffects(tv)
                                         OnyxVideoColorPipeline.releaseResources(tv)
                                         runCatching { (pv.player as? ExoPlayer)?.clearVideoTextureView(tv) }
                                     }
@@ -5519,8 +5606,17 @@ fun NocturnePlayerScreen(
                         onUpdate = { viewModel.updateVideoDisplaySettings(it) },
                         onResetColors = {
                             isComparingOriginalColor = false
+                            val willHaveGeometry = displaySettings.hasActiveGeometry()
                             viewModel.resetVideoColorFilters()
-                            if (!displaySettings.hasActiveGeometry()) {
+                            (playerViewRef?.videoSurfaceView as? TextureView)?.let { tv ->
+                                if (willHaveGeometry) {
+                                    OnyxVideoColorPipeline.clearColorGrading(tv)
+                                } else {
+                                    resetTextureViewTransformsAndEffects(tv)
+                                }
+                                playerViewRef?.invalidate()
+                            }
+                            if (!willHaveGeometry) {
                                 useTextureSurface = false
                             }
                         },

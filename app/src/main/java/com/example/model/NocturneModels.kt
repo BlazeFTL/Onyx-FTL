@@ -1446,7 +1446,8 @@ data class RememberStateConfig(
     val abRepeat: Boolean = false,
     val equalizer: Boolean = false,
     val nightMode: Boolean = false,
-    val screenBrightness: Boolean = false
+    val screenBrightness: Boolean = false,
+    val displayAdjustmentsAllVideos: Boolean = false
 )
 
 data class SavedVideoAudioPreference(

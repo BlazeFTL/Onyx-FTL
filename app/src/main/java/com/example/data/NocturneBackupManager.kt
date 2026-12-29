@@ -353,6 +353,12 @@ object NocturneBackupManager {
         if (NocturnePrefs.KEY_MANUAL_ZOOM_VIDEO_SCALES !in backup.settingsEntries) {
             editor.remove(NocturnePrefs.KEY_MANUAL_ZOOM_VIDEO_SCALES)
         }
+        if (NocturnePrefs.KEY_REM_DISPLAY_ADJUSTMENTS_ALL_VIDEOS !in backup.settingsEntries) {
+            editor.remove(NocturnePrefs.KEY_REM_DISPLAY_ADJUSTMENTS_ALL_VIDEOS)
+        }
+        if (NocturnePrefs.KEY_VIDEO_DISPLAY_ADJUSTMENTS !in backup.settingsEntries) {
+            editor.remove(NocturnePrefs.KEY_VIDEO_DISPLAY_ADJUSTMENTS)
+        }
         if (NocturnePrefs.KEY_SMART_CONTEXT_RESUME !in backup.settingsEntries) {
             editor.remove(NocturnePrefs.KEY_SMART_CONTEXT_RESUME)
         }
