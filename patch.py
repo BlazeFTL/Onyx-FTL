@@ -39,30 +39,6 @@ class Source:
             self.fail(path, old, f"expected {count} match(es), found {found}")
         self.write(path, text.replace(old, new))
 
-    def closing(self, text, index):
-        opener = text[index]
-        closer = {"(": ")", "{": "}"}[opener]
-        depth = 0
-        for position in range(index, len(text)):
-            if text[position] == opener:
-                depth += 1
-            elif text[position] == closer:
-                depth -= 1
-                if depth == 0:
-                    return position
-        raise PatchError("unbalanced " + opener)
-
-    def after_block(self, path, anchor, opener, addition):
-        text = self.read(path)
-        if text.count(anchor) != 1:
-            self.fail(path, anchor, "anchor not unique")
-        found = text.find(opener, text.index(anchor))
-        if found < 0:
-            self.fail(path, anchor, "block missing")
-        close = self.closing(text, found + len(opener) - 1)
-        end = text.index("\n", close) + 1
-        self.write(path, text[:end] + addition + text[end:])
-
     def before(self, path, anchor, addition):
         self.replace(path, anchor, addition + anchor)
 
