@@ -1,100 +1,85 @@
 ACTIVITY = "app/src/main/java/com/example/OnyxMainActivity.kt"
 
-def rotation(source):
-    source.replace(
-        "app/src/main/AndroidManifest.xml",
-        '|locale|layoutDirection"\n',
-        '|locale|layoutDirection"\n            android:rotationAnimation="jumpcut"\n',
-        count=6,
-    )
+ORIENTATION = """            var wasPlayerOpen by remember { mutableStateOf(isPlayerOpen) }
+            val libraryMount = remember { booleanArrayOf(false) }
+            val parkedLibrarySize = remember { intArrayOf(0, 0) }
+            val portraitLibraryConfig = remember { arrayOfNulls<Configuration>(1) }
+            val rootFocusManager = androidx.compose.ui.platform.LocalFocusManager.current
+            val isExitingPlayer = !isPlayerOpen && wasPlayerOpen
+            androidx.compose.runtime.SideEffect {
+                if (isExitingPlayer && !isFinishing && !isDestroyed) {
+                    wasPlayerOpen = false
+                    requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    WindowInsetsControllerCompat(window, window.decorView)
+                        .show(WindowInsetsCompat.Type.systemBars())
+                }
+            }
+            LaunchedEffect(isPlayerOpen) {
+                applyAdaptivePeakRefreshRate(isPlayerOpen = isPlayerOpen)
+                if (isPlayerOpen) {
+                    wasPlayerOpen = true
+                    rootFocusManager.clearFocus(force = true)
+                    setWindowRotationAnimation(WindowManager.LayoutParams.ROTATION_ANIMATION_JUMPCUT)
+                } else if (!viewModel.isPlayerFullScreenOpen.value && !isFinishing && !isDestroyed) {
+                    requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    WindowInsetsControllerCompat(window, window.decorView)
+                        .show(WindowInsetsCompat.Type.systemBars())
+                    delay(500L)
+                    setWindowRotationAnimation(WindowManager.LayoutParams.ROTATION_ANIMATION_ROTATE)
+                }
+            }
+
+"""
+
+CONTENT = """                        if (!isPlayerOpen) libraryMount[0] = true
+                        if (!isPlayerOpen && resolvedConfig.orientation == Configuration.ORIENTATION_PORTRAIT) {
+                            portraitLibraryConfig[0] = resolvedConfig
+                        }
+                        val libraryConfig =
+                            if (isPlayerOpen) portraitLibraryConfig[0] ?: resolvedConfig else resolvedConfig
+                        if (libraryMount[0] && !(isPlayerOpen && isVaultContextActive)) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .onyxParked(isPlayerOpen, parkedLibrarySize)
+                            ) {
+                                CompositionLocalProvider(LocalConfiguration provides libraryConfig) {
+                                    NocturneLibraryScreen(
+                                        viewModel = viewModel
+                                    )
+                                }
+                            }
+                        }
+                        if (isPlayerOpen) {
+                            NocturnePlayerScreen(
+                                viewModel = viewModel,
+                                onBackToLibrary = {
+                                    viewModel.closeFullScreenPlayer()
+                                }
+                            )
+                        }
+                    }
+
+"""
 
 
-def capture(source):
-    source.after(
+def apply(source):
+    source.between(
         ACTIVITY,
-        "    private val viewModel: NocturneViewModel by viewModels()\n",
-        "    private val exitSnapshot by lazy { OnyxExitSnapshot(this) }\n",
+        "            // Release peak refresh-rate lock while VideoPlayerScreen is open",
+        "            // Point 6.1:",
+        ORIENTATION,
     )
     source.replace(
         ACTIVITY,
-        "        viewModel.onRequestPreOrientation = { targetOrientation ->\n"
-        "            com.example.player.applyActivityOrientationIfNeeded(this, targetOrientation)\n"
-        "        }\n",
-        "        viewModel.onRequestPreOrientation = { targetOrientation ->\n"
-        "            if (!viewModel.isPlayerFullScreenOpen.value && !viewModel.isVaultContextOpen()) {\n"
-        "                exitSnapshot.capture()\n"
-        "            }\n"
-        "            com.example.player.applyActivityOrientationIfNeeded(this, targetOrientation)\n"
-        "        }\n",
-    )
-    source.after(
-        ACTIVITY,
-        "        viewModel.onRequestPreOrientation = null\n",
-        "        exitSnapshot.track(false)\n",
-    )
-
-
-def sequence(source):
-    source.after(
-        ACTIVITY,
-        "            val isCurrentlyLandscape = liveOrientationState == Configuration.ORIENTATION_LANDSCAPE\n",
-        "            val exitTargetsPortrait = remember(isPlayerOpen) { exitSnapshot.returnsToPortrait() }\n",
+        "LaunchedEffect(isPlayerOpen, isLandscapeExitVeilActive, isSplashFinished,",
+        "LaunchedEffect(isPlayerOpen, isSplashFinished,",
     )
     source.replace(
         ACTIVITY,
-        "(wasPlayerOpen && isCurrentlyLandscape))",
-        "(wasPlayerOpen && isCurrentlyLandscape && exitTargetsPortrait))",
+        "if (isPlayerOpen || isLandscapeExitVeilActive || isSplashFinished) {",
+        "if (isPlayerOpen || isSplashFinished) {",
     )
-    source.after(
-        ACTIVITY,
-        "                    wasPlayerOpen = true\n",
-        "                    exitSnapshot.track(true)\n",
-    )
-    source.replace(
-        ACTIVITY,
-        "                } else {\n"
-        "                    if (wasPlayerOpen) {\n",
-        "                } else {\n"
-        "                    exitSnapshot.track(false)\n"
-        "                    if (wasPlayerOpen) {\n",
-    )
-    source.replace(
-        ACTIVITY,
-        "                        val exitedFromLandscape =\n"
-        "                            resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE\n",
-        "                        val exitedFromLandscape = exitTargetsPortrait &&\n"
-        "                            resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE\n",
-    )
-    source.replace(
-        ACTIVITY,
-        "                                revealPortraitLibraryBehindVeil = true\n"
-        "                                withFrameNanos { }\n"
-        "                                withFrameNanos { }\n",
-        "                                if (!viewModel.isPlayerFullScreenOpen.value && !isFinishing && !isDestroyed) {\n"
-        "                                    WindowInsetsControllerCompat(window, window.decorView)\n"
-        "                                        .show(WindowInsetsCompat.Type.systemBars())\n"
-        "                                }\n"
-        "                                revealPortraitLibraryBehindVeil = true\n"
-        "                                withFrameNanos { }\n"
-        "                                withFrameNanos { }\n"
-        "                                if (exitSnapshot.image != null) delay(240L)\n",
-    )
-    source.after(
-        ACTIVITY,
-        "                            } finally {\n"
-        "                                awaitingPortraitExit = false\n"
-        "                                revealPortraitLibraryBehindVeil = false\n",
-        "                                if (!viewModel.isPlayerFullScreenOpen.value) exitSnapshot.release()\n",
-    )
-    source.after(
-        ACTIVITY,
-        "                        } else {\n"
-        "                            wasPlayerOpen = false\n",
-        "                            exitSnapshot.release()\n",
-    )
-
-
-def veil(source):
     source.replace(
         ACTIVITY,
         "val targetArgb = if (isPlayerOpen || isLandscapeExitVeilActive) {",
@@ -110,55 +95,9 @@ def veil(source):
         "if (isPlayerOpen || isLandscapeExitVeilActive) Modifier.background(Color(0xFF000000))",
         "if (isPlayerOpen) Modifier.background(Color(0xFF000000))",
     )
-    source.replace(
-        ACTIVITY,
-        "                            } else if (suppressLibraryDuringLandscapeFlip) {\n"
-        "                                Box(\n"
-        "                                    modifier = Modifier\n"
-        "                                        .fillMaxSize()\n"
-        "                                        .background(Color(0xFF000000))\n"
-        "                                )\n",
-        "                            } else if (suppressLibraryDuringLandscapeFlip) {\n"
-        "                                Box(\n"
-        "                                    modifier = Modifier\n"
-        "                                        .fillMaxSize()\n"
-        "                                        .background(rootBackingColor)\n"
-        "                                        .background(rootOnyxTheme.canvasBackgroundBrush)\n"
-        "                                )\n",
-    )
     source.between(
         ACTIVITY,
-        "                    // Frame-0 solid #000000 exit veil",
+        "                        AnimatedContent(\n",
         "                    // Point 3C: Solid #000000 privacy shield",
-        "                    androidx.compose.animation.AnimatedVisibility(\n"
-        "                        visible = isLandscapeExitVeilActive,\n"
-        "                        enter = EnterTransition.None,\n"
-        "                        exit = androidx.compose.animation.fadeOut(animationSpec = tween(durationMillis = 120))\n"
-        "                    ) {\n"
-        "                        val exitRotation = remember {\n"
-        "                            window.decorView.display?.rotation ?: android.view.Surface.ROTATION_90\n"
-        "                        }\n"
-        "                        Box(\n"
-        "                            modifier = Modifier\n"
-        "                                .fillMaxSize()\n"
-        "                                .background(rootBackingColor)\n"
-        "                                .background(rootOnyxTheme.canvasBackgroundBrush)\n"
-        "                                .pointerInput(Unit) {\n"
-        "                                    awaitPointerEventScope {\n"
-        "                                        while (true) { awaitPointerEvent() }\n"
-        "                                    }\n"
-        "                                }\n"
-        "                        ) {\n"
-        "                            exitSnapshot.image?.let { shot ->\n"
-        "                                OnyxExitSnapshotImage(shot, exitRotation, Modifier.fillMaxSize())\n"
-        "                            }\n"
-        "                        }\n"
-        "                    }\n\n",
+        CONTENT,
     )
-
-
-def apply(source):
-    rotation(source)
-    capture(source)
-    sequence(source)
-    veil(source)
