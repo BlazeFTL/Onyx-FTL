@@ -1,5 +1,14 @@
 ACTIVITY = "app/src/main/java/com/example/OnyxMainActivity.kt"
 
+def rotation(source):
+    source.replace(
+        "app/src/main/AndroidManifest.xml",
+        '|locale|layoutDirection"\n',
+        '|locale|layoutDirection"\n            android:rotationAnimation="jumpcut"\n',
+        count=6,
+    )
+
+
 def capture(source):
     source.after(
         ACTIVITY,
@@ -149,6 +158,7 @@ def veil(source):
 
 
 def apply(source):
+    rotation(source)
     capture(source)
     sequence(source)
     veil(source)
