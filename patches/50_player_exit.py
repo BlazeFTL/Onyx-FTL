@@ -1,20 +1,5 @@
 ACTIVITY = "app/src/main/java/com/example/OnyxMainActivity.kt"
 
-IMPORTS = (
-    "androidx.lifecycle.lifecycleScope",
-    "kotlinx.coroutines.Dispatchers",
-    "kotlinx.coroutines.launch",
-)
-
-
-def add_imports(source):
-    text = source.read(ACTIVITY)
-    missing = "".join(f"import {name}\n" for name in IMPORTS if f"import {name}\n" not in text)
-    if missing:
-        first = text.index("\nimport ") + 1
-        source.write(ACTIVITY, text[:first] + missing + text[first:])
-
-
 def capture(source):
     source.after(
         ACTIVITY,
@@ -27,33 +12,16 @@ def capture(source):
         "            com.example.player.applyActivityOrientationIfNeeded(this, targetOrientation)\n"
         "        }\n",
         "        viewModel.onRequestPreOrientation = { targetOrientation ->\n"
-        "            if (viewModel.isPlayerFullScreenOpen.value || viewModel.isVaultContextOpen()) {\n"
-        "                com.example.player.applyActivityOrientationIfNeeded(this, targetOrientation)\n"
-        "            } else {\n"
-        "                lifecycleScope.launch(Dispatchers.Main.immediate) {\n"
-        "                    exitSnapshot.capture()\n"
-        "                    com.example.player.applyActivityOrientationIfNeeded(this@OnyxMainActivity, targetOrientation)\n"
-        "                }\n"
+        "            if (!viewModel.isPlayerFullScreenOpen.value && !viewModel.isVaultContextOpen()) {\n"
+        "                exitSnapshot.capture()\n"
         "            }\n"
+        "            com.example.player.applyActivityOrientationIfNeeded(this, targetOrientation)\n"
         "        }\n",
     )
     source.after(
         ACTIVITY,
         "        viewModel.onRequestPreOrientation = null\n",
         "        exitSnapshot.track(false)\n",
-    )
-    source.replace(
-        ACTIVITY,
-        "            val isPlayerOpen by viewModel.isPlayerFullScreenOpen.collectAsState()\n",
-        "            val requestedPlayerOpen by viewModel.isPlayerFullScreenOpen.collectAsState()\n"
-        "            var isSnapshotTaken by remember { mutableStateOf(requestedPlayerOpen) }\n"
-        "            LaunchedEffect(requestedPlayerOpen) {\n"
-        "                if (requestedPlayerOpen && !isSnapshotTaken && !viewModel.isVaultContextOpen()) {\n"
-        "                    exitSnapshot.capture()\n"
-        "                }\n"
-        "                isSnapshotTaken = requestedPlayerOpen\n"
-        "            }\n"
-        "            val isPlayerOpen = requestedPlayerOpen && isSnapshotTaken\n",
     )
 
 
@@ -181,7 +149,6 @@ def veil(source):
 
 
 def apply(source):
-    add_imports(source)
     capture(source)
     sequence(source)
     veil(source)
