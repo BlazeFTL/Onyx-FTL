@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<full-backup-content>
-    <exclude domain="sharedpref" path="nocturne_prefs.xml" />
-    <exclude domain="file" path=".onyx_vault" />
-    <exclude domain="file" path="online_subtitles" />
-    <exclude domain="file" path="last_crash_log.txt" />
-</full-backup-content>
