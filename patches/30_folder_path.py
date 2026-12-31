@@ -10,8 +10,8 @@ PREFS = f"{JAVA}/data/NocturnePrefs.kt"
 STRINGS = "app/src/main/res/values/strings.xml"
 
 
-def line(indent, path, color, size):
-    return f"{' ' * indent}OnyxFolderPathLine({path}, {color}, {size})\n"
+def line(indent, path, color, size, font="JetBrainsMonoFontFamily"):
+    return f"{' ' * indent}OnyxFolderPathLine({path}, {color}, {size}, {font})\n"
 
 
 def setting(source):
@@ -76,20 +76,20 @@ def closing(text_indent, wrapped=False):
 
 def lists(source):
     under(source, LIBRARY, "text = formattedRowSub,", closing(20, True),
-          line(16, "folder.path", "TextSecondary", "11.sp"))
+          line(16, "folder.path", "TextSecondary", "subtitleFontSize", "null"))
 
 
 def pockets(source):
     under(source, HOME, "text = formattedSub,", closing(16),
-          line(16, "folder.path", "if (onyxTheme.isMaterialExpressive) m3eSubtitleColor else TextSecondary", "9.5.sp"))
+          line(16, "folder.path", "if (onyxTheme.isMaterialExpressive) m3eSubtitleColor else TextSecondary", "if (isThreeCol) 9.5.sp else 11.sp"))
     under(source, POCKETS, "text = formattedSub,", closing(16),
-          line(16, "folder.path", "frostedSubtitleColor", "9.5.sp"))
+          line(16, "folder.path", "frostedSubtitleColor", "11.sp"))
     under(source, POCKETS, "text = formattedTabSub,", closing(20),
-          line(20, "folder.path", "tabSpec.subtitleColor", "9.5.sp"))
+          line(20, "folder.path", "tabSpec.subtitleColor", "11.sp"))
     under(source, POCKETS, "text = formattedSleeveSub,", closing(20),
-          line(20, "folderPath", "sleeveSpec.subtitleColor", "9.sp"))
+          line(20, "folderPath", "sleeveSpec.subtitleColor", "10.5.sp"))
     under(source, POCKETS, "text = formattedAltSub,", closing(16),
-          line(16, "folderPath", "sleeveSubtitleColor", "9.sp"))
+          line(16, "folderPath", "sleeveSubtitleColor", "10.5.sp"))
     source.replace(
         POCKETS,
         "        name = folder.name,\n"
@@ -114,11 +114,11 @@ def pockets(source):
 
 def folio(source):
     under(source, FOLIO, "text = formattedFolioSub,", closing(20, True),
-          line(16, "data.folderPath", "folioSubtitleColor", "if (isMini) 8.sp else 9.sp"))
+          line(16, "data.folderPath", "folioSubtitleColor", "subtitleFontSize"))
     under(source, FOLIO, "text = formattedUnboundSub,", closing(20, True),
-          line(16, "data.folderPath", "subtitleColor", "9.sp"))
+          line(16, "data.folderPath", "subtitleColor", "if (isCompactSleeve) 10.2.sp else 11.sp"))
     under(source, FOLIO, "text = formattedFolioUnboundSub,", closing(20, True),
-          line(16, "data.folderPath", "folioUnboundSubtitleColor", "9.sp"))
+          line(16, "data.folderPath", "folioUnboundSubtitleColor", "if (isCompactFolder) 9.8.sp else 10.2.sp"))
 
 
 def apply(source):

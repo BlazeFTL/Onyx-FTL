@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -57,15 +58,15 @@ internal fun formatOnyxFolderPath(path: String): String {
 }
 
 @Composable
-internal fun OnyxFolderPathLine(path: String, color: Color, fontSize: TextUnit = 10.sp) {
+internal fun OnyxFolderPathLine(path: String, color: Color, fontSize: TextUnit, fontFamily: FontFamily?) {
     if (!LocalOnyxShowFolderPath.current) return
     val label = remember(path) { formatOnyxFolderPath(path) }
     if (label.isEmpty()) return
     Text(
         text = label,
-        color = color.copy(alpha = 0.8f),
+        color = color,
         fontSize = fontSize,
-        lineHeight = fontSize * 1.3f,
+        fontFamily = fontFamily,
         maxLines = 1,
         overflow = TextOverflow.StartEllipsis,
         modifier = Modifier.fillMaxWidth()
