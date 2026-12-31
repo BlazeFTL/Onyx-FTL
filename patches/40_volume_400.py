@@ -18,6 +18,114 @@ def upgrade(match):
     return text
 
 
+def loudness(source):
+    source.after(
+        PROCESSOR,
+        "    private var currentLinearGain: Float = 1f\n",
+        "    private var limiterGain: Float = 1f\n"
+        "    private var limiterReleaseStep: Float = 0f\n",
+    )
+    source.replace(
+        PROCESSOR,
+        "        currentLinearGain = 1f\n        wasProcessingActive = false\n",
+        "        currentLinearGain = 1f\n"
+        "        limiterGain = 1f\n"
+        "        limiterReleaseStep = (1.0 - exp(-1.0 / (LIMITER_RELEASE_SEC * fs))).toFloat()\n"
+        "        wasProcessingActive = false\n",
+    )
+    source.replace(
+        PROCESSOR,
+        "        currentLinearGain = 1f\n    }\n",
+        "        currentLinearGain = 1f\n        limiterGain = 1f\n    }\n",
+    )
+    source.replace(
+        PROCESSOR,
+        "        val targetLinearGain = volBoostPercent.coerceIn(100, MAX_VOLUME_BOOST_PERCENT) / 100f\n",
+        "        val boostRatio = volBoostPercent.coerceIn(100, MAX_VOLUME_BOOST_PERCENT) / 100f\n"
+        "        val targetLinearGain = boostRatio * sqrt(boostRatio)\n"
+        "        val limiterActive = boostRatio > 1f\n"
+        "        val releaseStep = limiterReleaseStep\n"
+        "        var limGain = limiterGain\n",
+    )
+    source.replace(
+        PROCESSOR,
+        "                    if (drcActive) {\n                        val absVal = abs(sample)\n",
+        "                    if (drcActive || limiterActive) {\n                        val absVal = abs(sample)\n",
+        count=2,
+    )
+    source.replace(
+        PROCESSOR,
+        "                val totalGain = compGain * linGain\n",
+        "                var totalGain = compGain * linGain\n"
+        "                if (limiterActive) {\n"
+        "                    limGain += releaseStep * (1f - limGain)\n"
+        "                    val peak = framePeak * totalGain * limGain\n"
+        "                    if (peak > SOFT_CLIP_KNEE) limGain *= SOFT_CLIP_KNEE / peak\n"
+        "                    totalGain *= limGain\n"
+        "                }\n",
+        count=2,
+    )
+    source.replace(
+        PROCESSOR,
+        "        currentLinearGain = linGain\n",
+        "        currentLinearGain = linGain\n"
+        "        limiterGain = if (limiterActive && limGain.isFinite()) limGain else 1f\n",
+    )
+    source.before(
+        PROCESSOR,
+        "        private const val SOFT_CLIP_KNEE = 0.95f\n",
+        "        private const val LIMITER_RELEASE_SEC = 0.150\n",
+    )
+
+
+def downmix(source):
+    source.after(
+        ENGINE,
+        "    var lastConfiguredInputChannels: Int = 0\n",
+        "\n    @Volatile\n    var autoDownmix: Boolean = false\n",
+    )
+    source.replace(
+        ENGINE,
+        "        if (outputChannelMode == AudioOutputChannelMode.AUTO && stereoMode == StereoMode.STEREO) {\n",
+        "        if (!autoDownmix && outputChannelMode == AudioOutputChannelMode.AUTO && stereoMode == StereoMode.STEREO) {\n",
+    )
+    source.replace(
+        ENGINE,
+        "        return channelCount > 2 && outputChannelMode != AudioOutputChannelMode.AUTO\n",
+        "        return channelCount > 2 && (autoDownmix || outputChannelMode != AudioOutputChannelMode.AUTO)\n",
+    )
+    source.after(
+        ENGINE,
+        "    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager\n",
+        "\n"
+        "    private fun hasSurroundOutput(): Boolean =\n"
+        "        audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any {\n"
+        "            it.type == android.media.AudioDeviceInfo.TYPE_HDMI ||\n"
+        "                it.type == android.media.AudioDeviceInfo.TYPE_HDMI_ARC\n"
+        "        }\n",
+    )
+    source.replace(
+        ENGINE,
+        "            val processor = MultichannelStereoDownmixProcessor().apply {\n",
+        "            val surroundOutput = hasSurroundOutput()\n"
+        "            val processor = MultichannelStereoDownmixProcessor().apply {\n"
+        "                autoDownmix = !surroundOutput\n",
+    )
+    source.replace(
+        ENGINE,
+        "            return DefaultAudioSink.Builder(context)\n",
+        "            val sink = DefaultAudioSink.Builder(context)\n",
+    )
+    source.replace(
+        ENGINE,
+        "                .setAudioProcessors(arrayOf(processor, equalizerProcessor))\n"
+        "                .build()\n",
+        "                .setAudioProcessors(arrayOf(processor, equalizerProcessor))\n"
+        "                .build()\n"
+        "            return if (surroundOutput) sink else OnyxPcmAudioSink(sink)\n",
+    )
+
+
 def apply(source):
     source.replace(ENGINE, "    extendedBoostEnabled -> 3.0f\n", "    extendedBoostEnabled -> 4.0f\n")
     source.replace(ENGINE, "    extendedBoostEnabled -> 300\n", "    extendedBoostEnabled -> 400\n")
@@ -32,3 +140,5 @@ def apply(source):
     source.replace(SEARCH, 'listOf("300%", "extended volume boost"', 'listOf("400%", "extended volume boost"')
     for path in source.glob("app/src/main/res/values*/strings.xml"):
         source.write(path, EXTENDED_STRING.sub(upgrade, source.read(path)))
+    loudness(source)
+    downmix(source)
