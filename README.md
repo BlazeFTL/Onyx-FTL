@@ -1,71 +1,56 @@
-# Onyx
+# Onyx FTL
 
-Onyx is a free, ad-free, open-source offline Android video player built with AndroidX Media3, Jetpack Compose, and NextLib (FFmpeg). It focuses on reliable local playback, broad codec support, and customizable controls without trackers or subscriptions.
+Unofficial modified fork of [Onyx](https://github.com/groversam1211-ux/Onyx), an offline, ad-free Android video player by Sameer (`groversam1211-ux`). Not affiliated with or endorsed by the upstream author.
 
-## Features
-
-- **High-bitrate local playback:** Hardware-accelerated 4K 10-bit HDR and Dolby Vision playback via AndroidX Media3.
-- **Broad audio codec support:** Automatic software decoding for DTS, DTS-HD, TrueHD, AC-3, and E-AC-3 powered by NextLib / FFmpeg, with automatic fallback when hardware decoders are unavailable.
-- **Customizable interface:** 7 player control themes, 7 glass surface styles, custom accent palettes, and configurable library layouts (Clean List, Compact List, Cinema Grid).
-- **Gesture controls:** Single-finger horizontal seek, left/right brightness and volume swipes (with audio boost support), two-finger pinch-to-zoom, and long-press `2.0x` speed hold.
-- **Multitasking:** Native Android Picture-in-Picture (PiP), a Custom Resizable Popup window, and Background Audio playback with lockscreen and Quick Settings media controls.
-- **Subtitles & OpenSubtitles:** Embedded and sidecar subtitles (`SRT`, `ASS`/`SSA`, `VTT`) with styling controls, plus optional OpenSubtitles REST API v1 search and download.
-- **Private Vault:** PIN-protected local folder hiding with Recents screen shielding and isolated playback state.
-- **Backup & Restore:** Export and import app settings, themes, and preferences as a local JSON file.
-
-## Screenshots
-
-<p align="center">
-  <img width="265" alt="onyx-v1 2 0-slide1-themes-vertical-4k(1)" src="https://github.com/user-attachments/assets/f86445c4-e4d5-4075-8ded-1e14647f4c55" />
-  <img width="265" alt="onyx-v1 2 0-slide3-interface-vertical-4k(1)" src="https://github.com/user-attachments/assets/7b1c6108-c325-4d36-b51f-d8314c33ee95" />
-  <img width="265" alt="onyx-v1 2 0-slide2-formats-vertical-4k(1)" src="https://github.com/user-attachments/assets/cbebb80c-1869-40cf-a401-cc8b62ab13cb" />
-</p>
-<p align="center">
-  <img width="265" alt="onyx-v1 2 0-slide4-gestures-vertical-4k(1)" src="https://github.com/user-attachments/assets/6fe09e0e-6e4d-4bec-8e3a-055208bbce14" />
-  <img width="265" alt="onyx-v1 2 0-slide6-privacy-vertical-4k(1)" src="https://github.com/user-attachments/assets/1bdfa863-8daf-4061-9b4a-b45019a9b074" />
-  <img width="265" alt="onyx-v1 2 0-slide7-opensource-vertical-4k(1)" src="https://github.com/user-attachments/assets/09d198f6-c162-4900-a90f-1c43717c2a65" />
-</p>
+Upstream source is kept as is. All changes are applied at build time by `patch.py`.
 
 ## Download
 
-Download the latest signed APK from [GitHub Releases](https://github.com/groversam1211-ux/onyx/releases/latest).
+[Latest release](https://github.com/BlazeFTL/Onyx-FTL/releases/latest). Most phones need `arm64-v8a`.
 
-## Building from Source
+This fork uses the same package ID as official Onyx but a different signing key. Back up your settings and uninstall official Onyx before installing.
 
-Requirements:
-- JDK 21
-- Android SDK (compileSdk 36, minSdk 24)
+## Changes from upstream
 
-Clone the repository and build with Gradle:
+### Player
+- Volume boost up to 400%, on by default, louder and with a limiter.
+- Surround audio is downmixed to stereo when no HDMI output is connected.
+- Leaving a landscape video is instant, with no white screen.
+- **Tools > Hide Shortcuts** hides items from the quick shortcuts ribbon.
+
+### Library
+- Folder path shown below folder details, with an on/off setting.
+- Choose which actions appear in a video's three-dot menu.
+- Smaller LAST, NEW and PIN tags.
+- Subtitle badge sits beside video details instead of on the thumbnail.
+
+### Subtitles
+- Better detection of sidecar and embedded subtitles.
+- Correct file names for manually loaded subtitles.
+
+### Updates and builds
+- The in-app updater follows this fork's releases.
+- Weekly upstream sync with automatic release.
+- One APK per ABI, with optional size reduction.
+
+## Building
+
+Requires JDK 21, Android SDK 37 and Gradle 9.4.1. Run on a clean checkout, because `patch.py` edits the source in place.
 
 ```bash
-./gradlew assembleDebug
+python3 patch.py
+gradle assembleRelease
 ```
 
-For a release build:
+The release APK is unsigned.
 
-```bash
-./gradlew assembleRelease
-```
+## Workflows
 
-### Optional OpenSubtitles API Key
+- **Build Release APK**: builds on every push to `main`. Run it manually with **Make a release** to publish.
+- **Sync Upstream**: runs every Monday. It merges upstream, checks that the patches apply, and publishes a release if upstream has new commits. This README and the workflows are always kept from the fork.
 
-Onyx builds cleanly with no API keys configured—users can enter a personal OpenSubtitles key at any time under **Settings -> Subtitles**. To bundle a build-time key, set the `OPENSUBTITLES_API_KEY` environment variable (or Gradle property) before building:
+If a sync push is rejected because upstream changed a workflow, add a `SYNC_TOKEN` secret: a personal access token with `repo` and `workflow` scopes.
 
-```bash
-OPENSUBTITLES_API_KEY=your_api_key_here ./gradlew assembleRelease
-```
+## License
 
-## Credits
-
-- [AndroidX Media3](https://github.com/androidx/media)
-- [NextLib](https://github.com/anilbeesetti/nextlib)
-- [FFmpeg](https://ffmpeg.org/)
-- [OpenSubtitles REST API](https://opensubtitles.stoplight.io/)
-
-## License & Brand Policy
-
-Onyx's source code is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](LICENSE) for full terms. The Onyx name, icons, wordmark, and promotional artwork are protected separately — please read [TRADEMARKS.md](TRADEMARKS.md) before redistributing modified builds or forks.
-
-Contributions, bug reports, and pull requests are always welcome!
-
+GPL-3.0, see [LICENSE](LICENSE). The Onyx name, icon and artwork belong to the upstream author, see [TRADEMARKS.md](TRADEMARKS.md).

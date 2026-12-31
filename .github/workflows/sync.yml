@@ -1,0 +1,62 @@
+name: Sync Upstream
+
+on:
+  schedule:
+    - cron: '17 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-upstream
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+
+      - name: Merge upstream
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags https://github.com/groversam1211-ux/Onyx.git main
+          UPSTREAM=$(git rev-parse FETCH_HEAD)
+          echo "UPSTREAM=$UPSTREAM" >> "$GITHUB_ENV"
+          if git merge-base --is-ancestor "$UPSTREAM" HEAD; then
+            echo "Already up to date"
+            exit 0
+          fi
+          git merge --no-ff --no-commit "$UPSTREAM" || true
+          git rm -rqf --ignore-unmatch .github/workflows README.md
+          git checkout HEAD -- .github/workflows README.md
+          CONFLICTS=$(git diff --name-only --diff-filter=U | tr '\n' ' ')
+          if [ -n "$CONFLICTS" ]; then
+            echo "::error::Merge conflicts: $CONFLICTS"
+            exit 1
+          fi
+          git commit -m "chore: sync upstream [skip ci]"
+          cp -a . "$RUNNER_TEMP/check"
+          python3 "$RUNNER_TEMP/check/patch.py"
+          git push origin HEAD:main
+
+      - name: Release if upstream is newer than the last release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          LATEST=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+          if [ -n "$LATEST" ] && git merge-base --is-ancestor "$UPSTREAM" "$LATEST"; then
+            echo "$LATEST already includes upstream"
+            exit 0
+          fi
+          gh workflow run main.yml --ref main -f release=true -f bump_version=true
