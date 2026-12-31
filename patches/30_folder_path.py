@@ -56,46 +56,40 @@ def setting(source):
     )
 
 
+def under(source, path, marker, closing, addition):
+    text = source.read(path)
+    if text.count(marker) != 1:
+        source.fail(path, marker, "marker not unique")
+    stop = text.find(closing, text.index(marker))
+    if stop < 0:
+        source.fail(path, closing, "closing missing")
+    stop += len(closing)
+    source.write(path, text[:stop] + addition + text[stop:])
+
+
+def closing(text_indent, wrapped=False):
+    end = f"\n{' ' * text_indent})\n"
+    if wrapped:
+        end += f"{' ' * (text_indent - 4)}}}\n"
+    return end
+
+
 def lists(source):
-    source.before(
-        LIBRARY,
-        "                if (subtitleText.isNotEmpty()) {\n"
-        "                    Spacer(modifier = Modifier.height(2.dp))\n"
-        "                    val formattedRowSub",
-        line(16, "folder.path", "TextSecondary", "11.sp"),
-    )
+    under(source, LIBRARY, "text = formattedRowSub,", closing(20, True),
+          line(16, "folder.path", "TextSecondary", "11.sp"))
 
 
 def pockets(source):
-    source.before(
-        HOME,
-        "                Spacer(modifier = Modifier.height(if (isThreeCol) 3.dp else 5.dp))\n",
-        line(16, "folder.path", "if (onyxTheme.isMaterialExpressive) m3eSubtitleColor else TextSecondary", "9.5.sp"),
-    )
-    source.before(
-        POCKETS,
-        "                Spacer(modifier = Modifier.height(3.dp))\n"
-        "                val formattedSub",
-        line(16, "folder.path", "frostedSubtitleColor", "9.5.sp"),
-    )
-    source.before(
-        POCKETS,
-        "                    Spacer(modifier = Modifier.height(2.dp))\n"
-        "                    val formattedTabSub",
-        line(20, "folder.path", "tabSpec.subtitleColor", "9.5.sp"),
-    )
-    source.before(
-        POCKETS,
-        "                    Spacer(modifier = Modifier.height(2.5.dp))\n"
-        "                    val formattedSleeveSub",
-        line(20, "folderPath", "sleeveSpec.subtitleColor", "9.sp"),
-    )
-    source.before(
-        POCKETS,
-        "                Spacer(modifier = Modifier.height(2.5.dp))\n"
-        "                val formattedAltSub",
-        line(16, "folderPath", "sleeveSubtitleColor", "9.sp"),
-    )
+    under(source, HOME, "text = formattedSub,", closing(16),
+          line(16, "folder.path", "if (onyxTheme.isMaterialExpressive) m3eSubtitleColor else TextSecondary", "9.5.sp"))
+    under(source, POCKETS, "text = formattedSub,", closing(16),
+          line(16, "folder.path", "frostedSubtitleColor", "9.5.sp"))
+    under(source, POCKETS, "text = formattedTabSub,", closing(20),
+          line(20, "folder.path", "tabSpec.subtitleColor", "9.5.sp"))
+    under(source, POCKETS, "text = formattedSleeveSub,", closing(20),
+          line(20, "folderPath", "sleeveSpec.subtitleColor", "9.sp"))
+    under(source, POCKETS, "text = formattedAltSub,", closing(16),
+          line(16, "folderPath", "sleeveSubtitleColor", "9.sp"))
     source.replace(
         POCKETS,
         "        name = folder.name,\n"
@@ -119,26 +113,12 @@ def pockets(source):
 
 
 def folio(source):
-    source.before(
-        FOLIO,
-        "                if (data.subtitleText.isNotEmpty()) {\n"
-        "                    Spacer(modifier = Modifier.height(if (isMini)",
-        line(16, "data.folderPath", "folioSubtitleColor", "if (isMini) 8.sp else 9.sp"),
-    )
-    source.before(
-        FOLIO,
-        "                if (data.subtitleText.isNotEmpty()) {\n"
-        "                    Spacer(modifier = Modifier.height(2.dp))\n"
-        "                    val formattedUnboundSub",
-        line(16, "data.folderPath", "subtitleColor", "9.sp"),
-    )
-    source.before(
-        FOLIO,
-        "                if (data.subtitleText.isNotEmpty()) {\n"
-        "                    Spacer(modifier = Modifier.height(1.5.dp))\n"
-        "                    val formattedFolioUnboundSub",
-        line(16, "data.folderPath", "folioUnboundSubtitleColor", "9.sp"),
-    )
+    under(source, FOLIO, "text = formattedFolioSub,", closing(20, True),
+          line(16, "data.folderPath", "folioSubtitleColor", "if (isMini) 8.sp else 9.sp"))
+    under(source, FOLIO, "text = formattedUnboundSub,", closing(20, True),
+          line(16, "data.folderPath", "subtitleColor", "9.sp"))
+    under(source, FOLIO, "text = formattedFolioUnboundSub,", closing(20, True),
+          line(16, "data.folderPath", "folioUnboundSubtitleColor", "9.sp"))
 
 
 def apply(source):
