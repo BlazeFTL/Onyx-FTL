@@ -1,0 +1,3286 @@
+package com.example.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.net.Uri
+import com.example.model.AccentThemeOption
+import com.example.model.AppFontPreset
+import com.example.model.AspectRatioMode
+import com.example.model.AudioOutputChannelMode
+import com.example.model.BottomTab
+import com.example.model.CenterDoubleTapAction
+import com.example.model.CleanListFolderStyle
+import com.example.model.CompactListFolderStyle
+import com.example.model.CutoutMode
+import com.example.model.DecoderMode
+import com.example.model.DefaultOrientationOption
+import com.example.model.EqPreset
+import com.example.model.FolioFolderStyle
+import com.example.model.FolderLayoutStyles
+import com.example.model.FolderSwipeAction
+import com.example.model.FolderViewMode
+import com.example.model.GestureBarSize
+import com.example.model.GestureCustomizationConfig
+import com.example.model.GlassPocketsFolderStyle
+import com.example.model.HorizontalScrubSensitivity
+import com.example.model.HudAutoHideDelay
+import com.example.model.HudGlassStyle
+import com.example.model.HudSlotPosition
+import com.example.model.IndicatorSideLayout
+import com.example.model.LayoutMode
+import com.example.model.ListSwipeAction
+import com.example.model.LongPressAction
+import com.example.model.LoopMode
+import com.example.model.NavBarScrollSensitivity
+import com.example.model.NavigationBarMode
+import com.example.model.NewTagPeriod
+import com.example.model.NocturneGlobalSettings
+import com.example.model.OnyxSubtitleStyle
+import com.example.model.QuickActionItem
+import com.example.model.RememberStateConfig
+import com.example.model.ResumeMode
+import com.example.model.SavedSubtitleMode
+import com.example.model.SavedVideoAudioPreference
+import com.example.model.SavedVideoSubtitlePreference
+import com.example.model.SingleTapAction
+import com.example.model.SortField
+import com.example.model.SortOrder
+import com.example.model.StereoMode
+import com.example.model.SubtitleBorderStyle
+import com.example.model.SubtitleColorOption
+import com.example.model.SubtitleCustomization
+import com.example.model.VaultMediaEntry
+import com.example.model.VideoBookmark
+import com.example.model.VideoDisplaySettings
+import com.example.model.VideoPlaylist
+import com.example.model.ViewMode
+import org.json.JSONArray
+import org.json.JSONObject
+import java.security.MessageDigest
+
+import java.util.Locale
+
+data class SavedVideoProgress(
+    val uriString: String,
+    val positionMs: Long,
+    val durationMs: Long,
+    val watchCount: Int,
+    val lastPlayedTimestamp: Long,
+    val explicitWatched: Boolean?,
+    val displayName: String = "",
+    val title: String = "",
+    val sizeBytes: Long = -1L
+)
+
+data class ExternalFallbackPosition(
+    val positionMs: Long,
+    val durationMs: Long,
+    val updatedAtMs: Long
+)
+
+data class CustomStreamEntry(
+    val uriString: String,
+    val title: String,
+    val folderName: String,
+    val durationMs: Long,
+    val width: Int,
+    val height: Int,
+    val frameRate: Float,
+    val sizeBytes: Long,
+    val addedSec: Long,
+    val thumbnailUrl: String = ""
+)
+
+data class ActivePlayerSessionSnapshot(
+    val wasOpen: Boolean,
+    val uriString: String,
+    val title: String,
+    val positionMs: Long
+)
+
+class NocturnePrefs(context: Context) {
+    private val appContext: Context = context.applicationContext
+    private val prefs: SharedPreferences =
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    init {
+        migrateLegacyFolderLayoutPrefs()
+    }
+
+    internal fun getSharedPreferencesForBackup(): SharedPreferences = prefs
+
+    internal fun onBackupRestored() {
+        invalidateSavedProgressCache()
+        invalidateVaultMediaEntriesCache()
+        invalidateCustomVideoTitlesCache()
+        migrateLegacyFolderLayoutPrefs()
+    }
+
+    var defaultDecoderMode: DecoderMode
+        get() {
+            val raw = prefs.getString(KEY_DECODER_MODE, DecoderMode.HW_PLUS.name)
+            return DecoderMode.entries.find { it.name == raw } ?: DecoderMode.HW_PLUS
+        }
+        set(value) {
+            prefs.edit().putString(KEY_DECODER_MODE, value.name).apply()
+        }
+
+    var viewMode: ViewMode
+        get() {
+            val raw = prefs.getString(KEY_VIEW_MODE, ViewMode.ALL_FOLDERS.name)
+            return ViewMode.entries.find { it.name == raw } ?: ViewMode.ALL_FOLDERS
+        }
+        set(value) {
+            prefs.edit().putString(KEY_VIEW_MODE, value.name).apply()
+        }
+
+    var layoutMode: LayoutMode
+        get() {
+            val raw = prefs.getString(KEY_LAYOUT_MODE, LayoutMode.LIST.name)
+            return LayoutMode.entries.find { it.name == raw } ?: LayoutMode.LIST
+        }
+        set(value) {
+            prefs.edit().putString(KEY_LAYOUT_MODE, value.name).apply()
+        }
+
+    private fun safeGetString(key: String): String? = try {
+        prefs.getString(key, null)
+    } catch (_: ClassCastException) {
+        null
+    }
+
+    private fun migrateLegacyFolderLayoutPrefs() {
+        val rawViewMode = safeGetString(KEY_FOLDER_VIEW_MODE)
+        val rawCleanStyle = safeGetString(KEY_CLEAN_LIST_FOLDER_STYLE)
+        val rawGlassStyle = safeGetString(KEY_GLASS_POCKETS_FOLDER_STYLE)
+        val rawFolioStyle = safeGetString(KEY_FOLIO_FOLDER_STYLE)
+
+        var editor: SharedPreferences.Editor? = null
+        fun ensureEditor(): SharedPreferences.Editor = editor ?: prefs.edit().also { editor = it }
+
+        var viewModeHandled = false
+        var cleanHandled = false
+        var glassHandled = false
+        var folioHandled = false
+
+        // Legacy Cinema Cards tab (Strip / Cinema / Poster) -> Clean List + Balanced
+        if (rawViewMode == "CINEMA_CARDS") {
+            ensureEditor()
+                .putString(KEY_FOLDER_VIEW_MODE, FolderViewMode.CLEAN_LIST.name)
+                .putString(KEY_CLEAN_LIST_FOLDER_STYLE, CleanListFolderStyle.BALANCED.name)
+            viewModeHandled = true
+            cleanHandled = true
+        }
+
+        // Removed Clean List Cinema / legacy Showcase -> Clean List Balanced
+        if (!cleanHandled && (rawCleanStyle == "SHOWCASE" || rawCleanStyle == "CINEMA")) {
+            ensureEditor().putString(KEY_CLEAN_LIST_FOLDER_STYLE, CleanListFolderStyle.BALANCED.name)
+            cleanHandled = true
+        }
+
+        // Legacy Glass Pockets styles (Tabbed / 3-Column / Stacked / Sleeve)
+        when (rawGlassStyle) {
+            "TABBED" -> {
+                if (rawViewMode == "GLASS_POCKETS") {
+                    ensureEditor()
+                        .putString(KEY_FOLDER_VIEW_MODE, FolderViewMode.FOLIO.name)
+                        .putString(KEY_FOLIO_FOLDER_STYLE, FolioFolderStyle.CLASSIC.name)
+                    viewModeHandled = true
+                    folioHandled = true
+                } else if (rawFolioStyle == null) {
+                    ensureEditor().putString(KEY_FOLIO_FOLDER_STYLE, FolioFolderStyle.CLASSIC.name)
+                    folioHandled = true
+                }
+                ensureEditor().putString(KEY_GLASS_POCKETS_FOLDER_STYLE, GlassPocketsFolderStyle.FANNED.name)
+                glassHandled = true
+            }
+
+            "THREE_COLUMN" -> {
+                if (rawViewMode == "GLASS_POCKETS") {
+                    ensureEditor()
+                        .putString(KEY_FOLDER_VIEW_MODE, FolderViewMode.FOLIO.name)
+                        .putString(KEY_FOLIO_FOLDER_STYLE, FolioFolderStyle.MINI.name)
+                    viewModeHandled = true
+                    folioHandled = true
+                } else if (rawFolioStyle == null) {
+                    ensureEditor().putString(KEY_FOLIO_FOLDER_STYLE, FolioFolderStyle.MINI.name)
+                    folioHandled = true
+                }
+                ensureEditor().putString(KEY_GLASS_POCKETS_FOLDER_STYLE, GlassPocketsFolderStyle.FANNED.name)
+                glassHandled = true
+            }
+
+            "STACKED" -> {
+                ensureEditor().putString(KEY_GLASS_POCKETS_FOLDER_STYLE, GlassPocketsFolderStyle.FROSTED.name)
+                glassHandled = true
+            }
+
+            "SLEEVE" -> {
+                ensureEditor().putString(KEY_GLASS_POCKETS_FOLDER_STYLE, GlassPocketsFolderStyle.UNBOUND.name)
+                glassHandled = true
+            }
+        }
+
+        // Legacy Folio Crystal / Sleeve -> Folio Unbound
+        if (!folioHandled && (rawFolioStyle == "CRYSTAL" || rawFolioStyle == "SLEEVE")) {
+            ensureEditor().putString(KEY_FOLIO_FOLDER_STYLE, FolioFolderStyle.UNBOUND.name)
+            folioHandled = true
+        }
+
+        // Safe defaults for unknown persisted values
+        if (!viewModeHandled && rawViewMode != null && FolderViewMode.entries.none { it.name == rawViewMode }) {
+            ensureEditor().putString(KEY_FOLDER_VIEW_MODE, FolderViewMode.CLEAN_LIST.name)
+        }
+        if (!cleanHandled && rawCleanStyle != null && CleanListFolderStyle.entries.none { it.name == rawCleanStyle }) {
+            ensureEditor().putString(KEY_CLEAN_LIST_FOLDER_STYLE, CleanListFolderStyle.BALANCED.name)
+        }
+        if (!glassHandled && rawGlassStyle != null && GlassPocketsFolderStyle.entries.none { it.name == rawGlassStyle }) {
+            ensureEditor().putString(KEY_GLASS_POCKETS_FOLDER_STYLE, GlassPocketsFolderStyle.FANNED.name)
+        }
+        if (!folioHandled && rawFolioStyle != null && FolioFolderStyle.entries.none { it.name == rawFolioStyle }) {
+            ensureEditor().putString(KEY_FOLIO_FOLDER_STYLE, FolioFolderStyle.CLASSIC.name)
+        }
+
+        editor?.apply()
+    }
+
+    var folderViewMode: FolderViewMode
+        get() {
+            migrateLegacyFolderLayoutPrefs()
+            val raw = safeGetString(KEY_FOLDER_VIEW_MODE)
+            return FolderViewMode.entries.find { it.name == raw } ?: FolderViewMode.CLEAN_LIST
+        }
+        set(value) {
+            prefs.edit().putString(KEY_FOLDER_VIEW_MODE, value.name).apply()
+        }
+
+    var cleanListFolderStyle: CleanListFolderStyle
+        get() {
+            migrateLegacyFolderLayoutPrefs()
+            val raw = safeGetString(KEY_CLEAN_LIST_FOLDER_STYLE)
+            return CleanListFolderStyle.fromPersistedName(raw)
+        }
+        set(value) {
+            prefs.edit().putString(KEY_CLEAN_LIST_FOLDER_STYLE, value.name).apply()
+        }
+
+    var compactListFolderStyle: CompactListFolderStyle
+        get() {
+            val raw = safeGetString(KEY_COMPACT_LIST_FOLDER_STYLE)
+            return CompactListFolderStyle.entries.find { it.name == raw } ?: CompactListFolderStyle.THUMBNAIL
+        }
+        set(value) {
+            prefs.edit().putString(KEY_COMPACT_LIST_FOLDER_STYLE, value.name).apply()
+        }
+
+    var glassPocketsFolderStyle: GlassPocketsFolderStyle
+        get() {
+            migrateLegacyFolderLayoutPrefs()
+            val raw = safeGetString(KEY_GLASS_POCKETS_FOLDER_STYLE)
+            return GlassPocketsFolderStyle.fromPersistedName(raw)
+        }
+        set(value) {
+            prefs.edit().putString(KEY_GLASS_POCKETS_FOLDER_STYLE, value.name).apply()
+        }
+
+    var folioFolderStyle: FolioFolderStyle
+        get() {
+            migrateLegacyFolderLayoutPrefs()
+            val raw = safeGetString(KEY_FOLIO_FOLDER_STYLE)
+            return FolioFolderStyle.fromPersistedName(raw)
+        }
+        set(value) {
+            prefs.edit().putString(KEY_FOLIO_FOLDER_STYLE, value.name).apply()
+        }
+
+    var folderLayoutStyles: FolderLayoutStyles
+        get() {
+            migrateLegacyFolderLayoutPrefs()
+            return FolderLayoutStyles(
+                cleanList = cleanListFolderStyle,
+                compactList = compactListFolderStyle,
+                glassPockets = glassPocketsFolderStyle,
+                folio = folioFolderStyle
+            )
+        }
+        set(value) {
+            prefs.edit()
+                .putString(KEY_CLEAN_LIST_FOLDER_STYLE, value.cleanList.name)
+                .putString(KEY_COMPACT_LIST_FOLDER_STYLE, value.compactList.name)
+                .putString(KEY_GLASS_POCKETS_FOLDER_STYLE, value.glassPockets.name)
+                .putString(KEY_FOLIO_FOLDER_STYLE, value.folio.name)
+                .apply()
+        }
+
+    var sortField: SortField
+        get() {
+            val raw = prefs.getString(KEY_SORT_FIELD, SortField.DATE.name)
+            return SortField.entries.find { it.name == raw } ?: SortField.DATE
+        }
+        set(value) {
+            prefs.edit().putString(KEY_SORT_FIELD, value.name).apply()
+        }
+
+    var sortOrder: SortOrder
+        get() {
+            val raw = prefs.getString(KEY_SORT_ORDER, SortOrder.NEWEST_FIRST.name)
+            return SortOrder.entries.find { it.name == raw } ?: SortOrder.NEWEST_FIRST
+        }
+        set(value) {
+            prefs.edit().putString(KEY_SORT_ORDER, value.name).apply()
+        }
+
+    private fun coerceFolderSortField(field: SortField?): SortField = when (field) {
+        SortField.TITLE,
+        SortField.DATE,
+        SortField.SIZE,
+        SortField.VIDEO_COUNT -> field
+        else -> SortField.DATE
+    }
+
+    private fun coerceVideoSortField(field: SortField?): SortField = when (field) {
+        SortField.VIDEO_COUNT, null -> SortField.DATE
+        else -> field
+    }
+
+    var folderSortField: SortField
+        get() {
+            val raw = prefs.getString(KEY_FOLDER_SORT_FIELD, null)
+                ?: prefs.getString(KEY_SORT_FIELD, null)
+            val parsed = raw?.let { name -> SortField.entries.find { it.name == name } }
+            return coerceFolderSortField(parsed)
+        }
+        set(value) {
+            prefs.edit().putString(KEY_FOLDER_SORT_FIELD, coerceFolderSortField(value).name).apply()
+        }
+
+    var folderSortOrder: SortOrder
+        get() {
+            val raw = prefs.getString(KEY_FOLDER_SORT_ORDER, null)
+                ?: prefs.getString(KEY_SORT_ORDER, null)
+            return raw?.let { name -> SortOrder.entries.find { it.name == name } } ?: SortOrder.NEWEST_FIRST
+        }
+        set(value) {
+            prefs.edit().putString(KEY_FOLDER_SORT_ORDER, value.name).apply()
+        }
+
+    var videoSortField: SortField
+        get() {
+            val raw = prefs.getString(KEY_VIDEO_SORT_FIELD, null)
+                ?: prefs.getString(KEY_SORT_FIELD, null)
+            val parsed = raw?.let { name -> SortField.entries.find { it.name == name } }
+            return coerceVideoSortField(parsed)
+        }
+        set(value) {
+            prefs.edit().putString(KEY_VIDEO_SORT_FIELD, coerceVideoSortField(value).name).apply()
+        }
+
+    var videoSortOrder: SortOrder
+        get() {
+            val raw = prefs.getString(KEY_VIDEO_SORT_ORDER, null)
+                ?: prefs.getString(KEY_SORT_ORDER, null)
+            return raw?.let { name -> SortOrder.entries.find { it.name == name } } ?: SortOrder.NEWEST_FIRST
+        }
+        set(value) {
+            prefs.edit().putString(KEY_VIDEO_SORT_ORDER, value.name).apply()
+        }
+
+    var doubleTapSkipSeconds: Int
+        get() = prefs.getInt(KEY_DOUBLE_TAP_SKIP, 10)
+        set(value) {
+            prefs.edit().putInt(KEY_DOUBLE_TAP_SKIP, value).apply()
+        }
+
+    var volumeBoostEnabled: Boolean
+        get() = prefs.getBoolean(KEY_VOLUME_BOOST_ENABLED, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_VOLUME_BOOST_ENABLED, value).apply()
+        }
+
+    var extendedVolumeBoostEnabled: Boolean
+        get() = prefs.getBoolean(KEY_EXTENDED_VOLUME_BOOST, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_EXTENDED_VOLUME_BOOST, value).apply()
+        }
+
+    var backgroundPlayEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BACKGROUND_PLAY, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_BACKGROUND_PLAY, value).apply()
+        }
+
+    var nightModeEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NIGHT_MODE, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_NIGHT_MODE, value).apply()
+        }
+
+    var virtualBrightness: Float
+        get() {
+            val raw = prefs.getFloat(KEY_VIRTUAL_BRIGHTNESS, -99f)
+            return if (raw >= 0f) raw.coerceIn(0f, 1.0f) else raw
+        }
+        set(value) {
+            val persisted = if (value >= 0f) value.coerceIn(0f, 1.0f) else value
+            prefs.edit().putFloat(KEY_VIRTUAL_BRIGHTNESS, persisted).apply()
+        }
+
+    var virtualVolume: Float
+        get() = prefs.getFloat(KEY_VIRTUAL_VOLUME, -99f)
+        set(value) {
+            prefs.edit().putFloat(KEY_VIRTUAL_VOLUME, value).apply()
+        }
+
+    var totalWatchedMs: Long
+        get() = prefs.getLong(KEY_TOTAL_WATCHED_MS, 0L)
+        set(value) {
+            prefs.edit().putLong(KEY_TOTAL_WATCHED_MS, value).apply()
+        }
+
+    var totalPlaysCount: Int
+        get() = prefs.getInt(KEY_TOTAL_PLAYS_COUNT, 0)
+        set(value) {
+            prefs.edit().putInt(KEY_TOTAL_PLAYS_COUNT, value).apply()
+        }
+
+    var lastPlayedUri: String?
+        get() = prefs.getString(KEY_LAST_PLAYED_URI, null)
+        set(value) {
+            prefs.edit().putString(KEY_LAST_PLAYED_URI, value).apply()
+        }
+
+    var lastPublicLocalVideoUri: String?
+        get() = prefs.getString(KEY_LAST_PUBLIC_LOCAL_VIDEO_URI, null)
+        set(value) {
+            prefs.edit().putString(KEY_LAST_PUBLIC_LOCAL_VIDEO_URI, value).apply()
+        }
+
+    var lastPlayedTitle: String?
+        get() = prefs.getString(KEY_LAST_PLAYED_TITLE, null)
+        set(value) {
+            prefs.edit().putString(KEY_LAST_PLAYED_TITLE, value).apply()
+        }
+
+    var lastPlayedFolder: String?
+        get() = prefs.getString(KEY_LAST_PLAYED_FOLDER, null)
+        set(value) {
+            prefs.edit().putString(KEY_LAST_PLAYED_FOLDER, value).apply()
+        }
+
+    fun saveActivePlayerSession(uriString: String, title: String, positionMs: Long) {
+        prefs.edit()
+            .putBoolean(KEY_ACTIVE_PLAYER_WAS_OPEN, true)
+            .putString(KEY_ACTIVE_PLAYER_URI, uriString)
+            .putString(KEY_ACTIVE_PLAYER_TITLE, title)
+            .putLong(KEY_ACTIVE_PLAYER_POSITION_MS, positionMs.coerceAtLeast(0L))
+            .apply()
+    }
+
+    fun clearActivePlayerSession() {
+        prefs.edit()
+            .putBoolean(KEY_ACTIVE_PLAYER_WAS_OPEN, false)
+            .apply()
+    }
+
+    fun getActivePlayerSession(): ActivePlayerSessionSnapshot? {
+        val wasOpen = prefs.getBoolean(KEY_ACTIVE_PLAYER_WAS_OPEN, false)
+        val uriString = prefs.getString(KEY_ACTIVE_PLAYER_URI, null)
+        if (!wasOpen || uriString.isNullOrBlank()) return null
+        val title = prefs.getString(KEY_ACTIVE_PLAYER_TITLE, null).orEmpty()
+        val positionMs = prefs.getLong(KEY_ACTIVE_PLAYER_POSITION_MS, 0L).coerceAtLeast(0L)
+        return ActivePlayerSessionSnapshot(
+            wasOpen = true,
+            uriString = uriString,
+            title = title,
+            positionMs = positionMs
+        )
+    }
+
+    var pinnedRibbonIds: List<String>
+        get() {
+            val saved = prefs.getString(KEY_PINNED_RIBBON, null)
+            if (saved.isNullOrBlank()) {
+                return QuickActionItem.entries.filter { it.defaultPinned }.map { it.id }
+            }
+            return saved.split(",").filter { it.isNotBlank() }
+        }
+        set(value) {
+            prefs.edit().putString(KEY_PINNED_RIBBON, value.joinToString(",")).apply()
+        }
+
+    // Section 9: Separate Landscape & Portrait Aspect Ratio Persistence
+    var playerAspectLandscape: AspectRatioMode
+        get() {
+            val raw = prefs.getString("player_aspect_landscape", "Fit") ?: "Fit"
+            return parseAspectRatioPreference(raw)
+        }
+        set(value) {
+            prefs.edit().putString("player_aspect_landscape", value.name).apply()
+        }
+
+    var playerAspectPortrait: AspectRatioMode
+        get() {
+            val raw = prefs.getString("player_aspect_portrait", "Fit") ?: "Fit"
+            return parseAspectRatioPreference(raw)
+        }
+        set(value) {
+            prefs.edit().putString("player_aspect_portrait", value.name).apply()
+        }
+
+    fun getOrientationAspectRatio(isLandscape: Boolean): AspectRatioMode {
+        return if (isLandscape) playerAspectLandscape else playerAspectPortrait
+    }
+
+    fun setOrientationAspectRatio(isLandscape: Boolean, mode: AspectRatioMode) {
+        if (isLandscape) {
+            playerAspectLandscape = mode
+        } else {
+            playerAspectPortrait = mode
+        }
+    }
+
+    private fun parseAspectRatioPreference(raw: String): AspectRatioMode {
+        if (raw.equals("Fit", ignoreCase = true)) return AspectRatioMode.FIT
+        return AspectRatioMode.entries.find {
+            it.name.equals(raw, ignoreCase = true) ||
+                it.label.equals(raw, ignoreCase = true) ||
+                it.badge.equals(raw, ignoreCase = true)
+        } ?: AspectRatioMode.FIT
+    }
+
+    // ========================================================================
+    // REMEMBER STATE PERSISTENCE VALUES
+    // ========================================================================
+
+    var savedLoopMode: LoopMode
+        get() {
+            val raw = prefs.getString("onyx_saved_loop_mode", LoopMode.OFF.name)
+            return LoopMode.entries.find { it.name == raw } ?: LoopMode.OFF
+        }
+        set(value) {
+            prefs.edit().putString("onyx_saved_loop_mode", value.name).apply()
+        }
+
+    var globalPlaybackSpeed: Float
+        get() = prefs.getFloat("speed_global", 1.0f).coerceIn(0.1f, 5.0f)
+        set(value) {
+            prefs.edit().putFloat("speed_global", value.coerceIn(0.1f, 5.0f)).apply()
+        }
+
+    fun getVideoPlaybackSpeed(uriString: String): Float? {
+        val normalized = uriString.trim()
+        if (normalized.isEmpty()) return null
+        val key = "speed_video_$normalized"
+        if (!prefs.contains(key)) return null
+        return prefs.getFloat(key, 1.0f).coerceIn(0.1f, 5.0f)
+    }
+
+    fun setVideoPlaybackSpeed(uriString: String, speed: Float) {
+        val normalized = uriString.trim()
+        if (normalized.isEmpty()) return
+        prefs.edit().putFloat("speed_video_$normalized", speed.coerceIn(0.1f, 5.0f)).apply()
+    }
+
+    var rememberSpeedPerFolder: Boolean
+        get() = prefs.getBoolean("onyx_rem_state_speed_per_folder", false)
+        set(value) {
+            prefs.edit().putBoolean("onyx_rem_state_speed_per_folder", value).apply()
+        }
+
+    var folderPlaybackSpeeds: Map<String, Float>
+        get() {
+            val raw = prefs.getString("onyx_folder_playback_speeds_v1", null) ?: return emptyMap()
+            return try {
+                val obj = JSONObject(raw)
+                val result = LinkedHashMap<String, Float>()
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next().trim()
+                    if (key.isEmpty()) continue
+                    val parsed = obj.optDouble(key, Double.NaN)
+                    if (!parsed.isNaN() && parsed.isFinite()) {
+                        result[key] = parsed.toFloat().coerceIn(0.1f, 5.0f)
+                    }
+                }
+                result
+            } catch (_: Exception) {
+                emptyMap()
+            }
+        }
+        set(value) {
+            val obj = JSONObject()
+            value.forEach { (rawKey, speed) ->
+                val key = rawKey.trim()
+                if (key.isNotEmpty() && speed.isFinite()) {
+                    obj.put(key, speed.coerceIn(0.1f, 5.0f).toDouble())
+                }
+            }
+            prefs.edit().putString("onyx_folder_playback_speeds_v1", obj.toString()).apply()
+        }
+
+    fun getFolderPlaybackSpeed(folderKey: String): Float? {
+        val normalized = folderKey.trim()
+        if (normalized.isEmpty()) return null
+        return folderPlaybackSpeeds[normalized]?.coerceIn(0.1f, 5.0f)
+    }
+
+    fun setFolderPlaybackSpeed(folderKey: String, speed: Float) {
+        val normalized = folderKey.trim()
+        if (normalized.isEmpty()) return
+        val updated = folderPlaybackSpeeds.toMutableMap()
+        updated[normalized] = speed.coerceIn(0.1f, 5.0f)
+        folderPlaybackSpeeds = updated
+    }
+
+    var globalManualZoomScale: Float
+        get() = prefs.getFloat(KEY_MANUAL_ZOOM_GLOBAL_SCALE, 1.0f).coerceIn(0.25f, 8.0f)
+        set(value) {
+            val clamped = if (value.isFinite()) value.coerceIn(0.25f, 8.0f) else 1.0f
+            prefs.edit().putFloat(KEY_MANUAL_ZOOM_GLOBAL_SCALE, clamped).apply()
+        }
+
+    var videoManualZoomScales: Map<String, Float>
+        get() {
+            val raw = prefs.getString(KEY_MANUAL_ZOOM_VIDEO_SCALES, null) ?: return emptyMap()
+            return try {
+                val obj = JSONObject(raw)
+                val result = LinkedHashMap<String, Float>()
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next().trim()
+                    if (key.isEmpty()) continue
+                    val parsed = obj.optDouble(key, Double.NaN)
+                    if (!parsed.isNaN() && parsed.isFinite()) {
+                        result[key] = parsed.toFloat().coerceIn(0.25f, 8.0f)
+                    }
+                }
+                result
+            } catch (_: Exception) {
+                emptyMap()
+            }
+        }
+        set(value) {
+            val trimmed = LinkedHashMap<String, Float>()
+            value.forEach { (rawKey, scale) ->
+                val key = rawKey.trim()
+                if (key.isNotEmpty() && scale.isFinite()) {
+                    trimmed.remove(key)
+                    trimmed[key] = scale.coerceIn(0.25f, 8.0f)
+                }
+            }
+            while (trimmed.size > MAX_MANUAL_ZOOM_VIDEO_ENTRIES) {
+                val firstKey = trimmed.keys.firstOrNull() ?: break
+                trimmed.remove(firstKey)
+            }
+            val obj = JSONObject()
+            trimmed.forEach { (key, scale) -> obj.put(key, scale.toDouble()) }
+            prefs.edit().putString(KEY_MANUAL_ZOOM_VIDEO_SCALES, obj.toString()).apply()
+        }
+
+    fun getVideoManualZoomScale(uriString: String): Float? {
+        val normalized = uriString.trim()
+        if (normalized.isEmpty()) return null
+        return videoManualZoomScales[normalized]?.coerceIn(0.25f, 8.0f)
+    }
+
+    fun setVideoManualZoomScale(uriString: String, scale: Float) {
+        val normalized = uriString.trim()
+        if (normalized.isEmpty()) return
+        val clamped = if (scale.isFinite()) scale.coerceIn(0.25f, 8.0f) else 1.0f
+        val updated = LinkedHashMap(videoManualZoomScales)
+        updated.remove(normalized)
+        if (kotlin.math.abs(clamped - 1.0f) > 0.01f) {
+            updated[normalized] = clamped
+        }
+        videoManualZoomScales = updated
+    }
+
+    var savedShuffleEnabled: Boolean
+        get() = prefs.getBoolean("onyx_saved_shuffle_enabled", false)
+        set(value) {
+            prefs.edit().putBoolean("onyx_saved_shuffle_enabled", value).apply()
+        }
+
+    var savedMuteEnabled: Boolean
+        get() = prefs.getBoolean("onyx_saved_mute_enabled", false)
+        set(value) {
+            prefs.edit().putBoolean("onyx_saved_mute_enabled", value).apply()
+        }
+
+    var savedPipPreferenceEnabled: Boolean
+        get() = prefs.getBoolean("onyx_saved_pip_mode_enabled", false)
+        set(value) {
+            prefs.edit().putBoolean("onyx_saved_pip_mode_enabled", value).apply()
+        }
+
+    fun getVideoAbPointA(uriString: String): Long? {
+        val normalized = uriString.trim()
+        if (normalized.isEmpty()) return null
+        val key = "ab_a_$normalized"
+        if (!prefs.contains(key)) return null
+        val v = prefs.getLong(key, -1L)
+        return if (v >= 0L) v else null
+    }
+
+    fun getVideoAbPointB(uriString: String): Long? {
+        val normalized = uriString.trim()
+        if (normalized.isEmpty()) return null
+        val key = "ab_b_$normalized"
+        if (!prefs.contains(key)) return null
+        val v = prefs.getLong(key, -1L)
+        return if (v >= 0L) v else null
+    }
+
+    fun saveVideoAbPoints(uriString: String, pointAMs: Long?, pointBMs: Long?) {
+        val normalized = uriString.trim()
+        if (normalized.isEmpty()) return
+        val editor = prefs.edit()
+        if (pointAMs != null && pointAMs >= 0L) {
+            editor.putLong("ab_a_$normalized", pointAMs)
+        } else {
+            editor.remove("ab_a_$normalized")
+        }
+        if (pointBMs != null && pointBMs >= 0L) {
+            editor.putLong("ab_b_$normalized", pointBMs)
+        } else {
+            editor.remove("ab_b_$normalized")
+        }
+        editor.apply()
+    }
+
+    fun getVideoAudioPreference(uriString: String): SavedVideoAudioPreference? {
+        val normalized = uriString.trim()
+        if (normalized.isEmpty()) return null
+        val jsonRaw = prefs.getString("audio_track_fp_json_$normalized", null)
+        if (!jsonRaw.isNullOrBlank()) {
+            try {
+                val obj = JSONObject(jsonRaw)
+                fun JSONObject.optNullable(key: String): String? {
+                    if (!has(key) || isNull(key)) return null
+                    return optString(key, "").takeIf { it.isNotBlank() }
+                }
+                return SavedVideoAudioPreference(
+                    trackId = obj.optNullable("trackId"),
+                    language = obj.optNullable("language"),
+                    label = obj.optNullable("label"),
+                    channelCount = obj.optInt("channelCount", -1),
+                    mimeType = obj.optNullable("mimeType"),
+                    audioIndex = obj.optInt("audioIndex", -1)
+                )
+            } catch (_: Exception) {
+            }
+        }
+        val markerKey = "audio_track_saved_$normalized"
+        if (!prefs.contains(markerKey)) return null
+        return SavedVideoAudioPreference(
+            trackId = prefs.getString("audio_track_id_$normalized", null),
+            language = prefs.getString("audio_track_lang_$normalized", null),
+            label = prefs.getString("audio_track_label_$normalized", null),
+            channelCount = -1,
+            mimeType = null,
+            audioIndex = prefs.getInt("audio_track_index_$normalized", -1)
+        )
+    }
+
+    fun saveVideoAudioPreference(uriString: String, pref: SavedVideoAudioPreference) {
+        val normalized = uriString.trim()
+        if (normalized.isEmpty()) return
+        val json = JSONObject().apply {
+            if (!pref.trackId.isNullOrBlank()) put("trackId", pref.trackId)
+            if (!pref.language.isNullOrBlank()) put("language", pref.language)
+            if (!pref.label.isNullOrBlank()) put("label", pref.label)
+            put("channelCount", pref.channelCount)
+            if (!pref.mimeType.isNullOrBlank()) put("mimeType", pref.mimeType)
+            put("audioIndex", pref.audioIndex)
+        }.toString()
+        prefs.edit()
+            .putString("audio_track_fp_json_$normalized", json)
+            .putBoolean("audio_track_saved_$normalized", true)
+            .putString("audio_track_id_$normalized", pref.trackId)
+            .putString("audio_track_lang_$normalized", pref.language)
+            .putString("audio_track_label_$normalized", pref.label)
+            .putInt("audio_track_index_$normalized", pref.audioIndex)
+            .apply()
+    }
+
+    fun getHudSlotAssignments(): Map<HudSlotPosition, QuickActionItem?> {
+        val raw = prefs.getString("onyx_hud_slot_assignments_v3", null)
+        if (raw.isNullOrBlank()) {
+            return HudSlotPosition.entries.associateWith { it.defaultItem }
+        }
+        return try {
+            val obj = JSONObject(raw)
+            HudSlotPosition.entries.associateWith { slot ->
+                if (!obj.has(slot.name) || obj.isNull(slot.name)) {
+                    slot.defaultItem
+                } else {
+                    val itemName = obj.optString(slot.name, "")
+                    if (itemName.isBlank() || itemName == "NONE" || itemName == QuickActionItem.DECODER_BADGE.name) null
+                    else QuickActionItem.entries.find { it.name == itemName }
+                }
+            }
+        } catch (_: Exception) {
+            HudSlotPosition.entries.associateWith { it.defaultItem }
+        }
+    }
+
+    fun saveHudSlotAssignments(assignments: Map<HudSlotPosition, QuickActionItem?>) {
+        val obj = JSONObject()
+        HudSlotPosition.entries.forEach { slot ->
+            val item = assignments[slot]
+            obj.put(slot.name, if (item == QuickActionItem.DECODER_BADGE) "NONE" else (item?.name ?: "NONE"))
+        }
+        prefs.edit().putString("onyx_hud_slot_assignments_v3", obj.toString()).apply()
+    }
+
+    // ========================================================================
+    // STAGE 2 PERSISTENCE: AUDIO DSP, SUBTITLES, DISPLAY, BOOKMARKS & GESTURES
+    // ========================================================================
+
+    var swAudioPreferred: Boolean
+        get() = prefs.getBoolean("stage2_sw_audio_preferred", false)
+        set(value) = prefs.edit().putBoolean("stage2_sw_audio_preferred", value).apply()
+
+    var stereoMode: StereoMode
+        get() {
+            val raw = prefs.getString("stage2_stereo_mode", StereoMode.STEREO.name)
+            return StereoMode.entries.find { it.name == raw } ?: StereoMode.STEREO
+        }
+        set(value) = prefs.edit().putString("stage2_stereo_mode", value.name).apply()
+
+    var audioSyncOffsetMs: Long
+        get() = prefs.getLong("stage2_audio_sync_offset_ms", 0L)
+        set(value) = prefs.edit().putLong("stage2_audio_sync_offset_ms", value).apply()
+
+    var avSyncEnabled: Boolean
+        get() = prefs.getBoolean("stage2_av_sync_enabled", true)
+        set(value) = prefs.edit().putBoolean("stage2_av_sync_enabled", value).apply()
+
+    var dialogueDrcEnabled: Boolean
+        get() = prefs.getBoolean("stage2_dialogue_drc_enabled", false)
+        set(value) = prefs.edit().putBoolean("stage2_dialogue_drc_enabled", value).apply()
+
+    var eqEnabled: Boolean
+        get() = prefs.getBoolean("stage2_eq_enabled", false)
+        set(value) = prefs.edit().putBoolean("stage2_eq_enabled", value).apply()
+
+    var eqPreset: EqPreset
+        get() {
+            val raw = prefs.getString("stage2_eq_preset", EqPreset.FLAT.name)
+            return EqPreset.entries.find { it.name == raw } ?: EqPreset.FLAT
+        }
+        set(value) = prefs.edit().putString("stage2_eq_preset", value.name).apply()
+
+    var bassBoostStrength: Int
+        get() = prefs.getInt("stage2_bass_boost", 0)
+        set(value) = prefs.edit().putInt("stage2_bass_boost", value).apply()
+
+    fun getSavedEqBandLevel(bandIndex: Int, defaultMb: Int = 0): Int {
+        return prefs.getInt("stage2_eq_band_$bandIndex", defaultMb)
+    }
+
+    fun setSavedEqBandLevel(bandIndex: Int, levelMb: Int) {
+        prefs.edit().putInt("stage2_eq_band_$bandIndex", levelMb).apply()
+    }
+
+    var subtitleSyncOffsetMs: Long
+        get() = prefs.getLong("stage2_sub_sync_offset_ms", 0L)
+        set(value) = prefs.edit().putLong("stage2_sub_sync_offset_ms", value).apply()
+
+    var subtitleSpeedMultiplier: Float
+        get() = prefs.getFloat("stage2_sub_speed_mult", 1.0f)
+        set(value) = prefs.edit().putFloat("stage2_sub_speed_mult", value).apply()
+
+    var subtitleCustomization: SubtitleCustomization
+        get() {
+            val migratedV2 = prefs.getBoolean("subtitle_style_v2_migrated", false)
+            var styleRaw = prefs.getString("stage2_sub_border_style", SubtitleBorderStyle.CRISP_OUTLINE.name)
+            if (!migratedV2) {
+                val editor = prefs.edit().putBoolean("subtitle_style_v2_migrated", true)
+                if (styleRaw == SubtitleBorderStyle.NONE.name) {
+                    styleRaw = SubtitleBorderStyle.CRISP_OUTLINE.name
+                    editor.putString("stage2_sub_border_style", styleRaw)
+                }
+                editor.apply()
+            }
+            val border = SubtitleBorderStyle.entries.find { it.name == styleRaw }
+                ?: SubtitleBorderStyle.CRISP_OUTLINE
+            val onyxStyleRaw = prefs.getString("stage2_sub_onyx_style", OnyxSubtitleStyle.ONYX_PILL.name)
+            val onyxStyle = OnyxSubtitleStyle.entries.find { it.name == onyxStyleRaw } ?: OnyxSubtitleStyle.ONYX_PILL
+            val savedBottomMargin = prefs.getFloat("stage2_sub_bottom_margin", 42f)
+            val verticalPosition = if (prefs.contains("stage2_sub_vertical_position")) {
+                prefs.getFloat("stage2_sub_vertical_position", 0.10f).coerceIn(0f, 1.0f)
+            } else if (prefs.contains("stage2_sub_bottom_margin")) {
+                ((savedBottomMargin - 12f) / 300f).coerceIn(0f, 1.0f)
+            } else {
+                0.10f
+            }
+            return SubtitleCustomization(
+                fontSizeSp = prefs.getFloat("stage2_sub_font_size", 22f),
+                textColorHex = prefs.getLong("stage2_sub_color_hex", SubtitleColorOption.PURE_WHITE.hexColor),
+                borderStyle = border,
+                style = onyxStyle,
+                backgroundOpacity = prefs.getFloat("stage2_sub_bg_opacity", 0f),
+                bottomMarginDp = savedBottomMargin,
+                subtitleVerticalPosition = verticalPosition,
+                isBold = prefs.getBoolean("stage2_sub_bold", true),
+                nativeAssStylingEnabled = prefs.getBoolean("stage2_sub_native_ass_enabled", true),
+                fontPreset = AppFontPreset.fromStorageName(
+                    prefs.getString("stage2_sub_font_preset", AppFontPreset.DEFAULT.name)
+                ),
+                customFontFileName = prefs.getString("stage2_sub_custom_font_file", "")?.trim().orEmpty(),
+                customFontDisplayName = prefs.getString("stage2_sub_custom_font_name", "")?.trim().orEmpty()
+            )
+        }
+        set(value) {
+            prefs.edit()
+                .putBoolean("subtitle_style_v2_migrated", true)
+                .putFloat("stage2_sub_font_size", value.fontSizeSp)
+                .putLong("stage2_sub_color_hex", value.textColorHex)
+                .putString("stage2_sub_border_style", value.borderStyle.name)
+                .putString("stage2_sub_onyx_style", value.style.name)
+                .putFloat("stage2_sub_bg_opacity", value.backgroundOpacity)
+                .putFloat("stage2_sub_bottom_margin", value.bottomMarginDp)
+                .putFloat("stage2_sub_vertical_position", value.subtitleVerticalPosition.coerceIn(0f, 1.0f))
+                .putBoolean("stage2_sub_bold", value.isBold)
+                .putBoolean("stage2_sub_native_ass_enabled", value.nativeAssStylingEnabled)
+                .putString("stage2_sub_font_preset", value.fontPreset.name)
+                .putString("stage2_sub_custom_font_file", value.customFontFileName.trim())
+                .putString("stage2_sub_custom_font_name", value.customFontDisplayName.trim())
+                .apply()
+        }
+
+    fun getVideoSubtitlePreference(videoKey: String): SavedVideoSubtitlePreference? {
+        val normalized = videoKey.trim()
+        if (normalized.isEmpty()) return null
+        val enabledKey = "sub_enabled_$normalized"
+        val modeKey = "sub_mode_$normalized"
+        if (!prefs.contains(enabledKey) && !prefs.contains(modeKey)) return null
+        val enabled = prefs.getBoolean(enabledKey, false)
+        val modeRaw = prefs.getString(modeKey, if (enabled) SavedSubtitleMode.EMBEDDED.name else SavedSubtitleMode.OFF.name)
+        val mode = SavedSubtitleMode.entries.find { it.name == modeRaw }
+            ?: if (enabled) SavedSubtitleMode.EMBEDDED else SavedSubtitleMode.OFF
+        return SavedVideoSubtitlePreference(
+            enabled = enabled && mode != SavedSubtitleMode.OFF,
+            mode = if (!enabled) SavedSubtitleMode.OFF else mode,
+            trackId = prefs.getString("sub_track_id_$normalized", null),
+            trackLang = prefs.getString("sub_track_lang_$normalized", null),
+            trackLabel = prefs.getString("sub_track_label_$normalized", null),
+            trackIndex = prefs.getInt("sub_track_index_$normalized", -1),
+            externalUri = prefs.getString("sub_external_uri_$normalized", null)
+        )
+    }
+
+    fun saveVideoSubtitlePreference(videoKey: String, pref: SavedVideoSubtitlePreference) {
+        val normalized = videoKey.trim()
+        if (normalized.isEmpty()) return
+        val effectiveEnabled = pref.enabled && pref.mode != SavedSubtitleMode.OFF
+        val effectiveMode = if (effectiveEnabled) pref.mode else SavedSubtitleMode.OFF
+        prefs.edit()
+            .putBoolean("sub_enabled_$normalized", effectiveEnabled)
+            .putString("sub_mode_$normalized", effectiveMode.name)
+            .putString("sub_track_id_$normalized", pref.trackId)
+            .putString("sub_track_lang_$normalized", pref.trackLang)
+            .putString("sub_track_label_$normalized", pref.trackLabel)
+            .putInt("sub_track_index_$normalized", pref.trackIndex)
+            .putString("sub_external_uri_$normalized", pref.externalUri)
+            .apply()
+    }
+
+    @Volatile
+    private var cachedEmbeddedSubtitleTagsMem: MutableMap<String, String>? = null
+
+    fun getCachedEmbeddedSubtitleTags(): Map<String, String> {
+        cachedEmbeddedSubtitleTagsMem?.let { return HashMap(it) }
+        val loaded = LinkedHashMap<String, String>()
+        val raw = prefs.getString("onyx_cached_embedded_sub_tags_v1", null)
+        if (!raw.isNullOrBlank()) {
+            try {
+                val obj = JSONObject(raw)
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val v = obj.optString(k, "").trim()
+                    if (k.isNotBlank() && v.isNotEmpty()) {
+                        loaded[k] = v
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+        cachedEmbeddedSubtitleTagsMem = loaded
+        return HashMap(loaded)
+    }
+
+    fun saveCachedEmbeddedSubtitleTag(videoKey: String, tag: String): Boolean {
+        val normalizedKey = videoKey.trim()
+        val normalizedTag = tag.trim()
+        if (normalizedKey.isEmpty() || normalizedTag.isEmpty()) return false
+        val current = synchronized(this) {
+            val map = cachedEmbeddedSubtitleTagsMem ?: LinkedHashMap<String, String>().also { loaded ->
+                val raw = prefs.getString("onyx_cached_embedded_sub_tags_v1", null)
+                if (!raw.isNullOrBlank()) {
+                    try {
+                        val obj = JSONObject(raw)
+                        val keys = obj.keys()
+                        while (keys.hasNext()) {
+                            val k = keys.next()
+                            val v = obj.optString(k, "").trim()
+                            if (k.isNotBlank() && v.isNotEmpty()) loaded[k] = v
+                        }
+                    } catch (_: Exception) {
+                    }
+                }
+                cachedEmbeddedSubtitleTagsMem = loaded
+            }
+            if (map[normalizedKey] == normalizedTag) return false
+            map.remove(normalizedKey)
+            map[normalizedKey] = normalizedTag
+            while (map.size > 2000) {
+                val firstKey = map.entries.firstOrNull()?.key ?: break
+                map.remove(firstKey)
+            }
+            JSONObject(map).toString()
+        }
+        prefs.edit().putString("onyx_cached_embedded_sub_tags_v1", current).apply()
+        return true
+    }
+
+    fun loadManualExternalSubtitleTags(): Map<String, String> {
+        val result = HashMap<String, String>()
+        val all = prefs.all
+        val modePrefix = "sub_mode_"
+        val uriPrefix = "sub_external_uri_"
+        val labelPrefix = "sub_track_label_"
+        val enabledPrefix = "sub_enabled_"
+        for ((k, v) in all) {
+            if (!k.startsWith(modePrefix)) continue
+            if (v != SavedSubtitleMode.EXTERNAL.name) continue
+            val videoKey = k.removePrefix(modePrefix)
+            if (videoKey.isBlank()) continue
+            val isEnabled = all["$enabledPrefix$videoKey"] as? Boolean ?: false
+            if (!isEnabled) continue
+            val extUri = all["$uriPrefix$videoKey"] as? String
+            val trackLabel = all["$labelPrefix$videoKey"] as? String
+            val tag = com.example.player.OnyxSubtitleTagResolver.resolveExternalTag(extUri, trackLabel)
+            if (tag != null) {
+                result[videoKey] = tag
+            }
+        }
+        return result
+    }
+
+    var openSubtitlesApiKey: String
+        get() = prefs.getString("os_api_key", "")?.trim() ?: ""
+        set(value) = prefs.edit().putString("os_api_key", value.trim()).apply()
+
+    var openSubtitlesDefaultLanguage: String
+        get() = prefs.getString("os_default_lang", "en") ?: "en"
+        set(value) = prefs.edit().putString("os_default_lang", value.trim()).apply()
+
+    var openSubtitlesUsername: String
+        get() = prefs.getString("os_username", "")?.trim() ?: ""
+        set(value) = prefs.edit().putString("os_username", value.trim()).apply()
+
+    var openSubtitlesPassword: String
+        get() = prefs.getString("os_password", "") ?: ""
+        set(value) = prefs.edit().putString("os_password", value).apply()
+
+    var openSubtitlesJwtToken: String
+        get() = prefs.getString("os_jwt_token", "")?.trim() ?: ""
+        set(value) = prefs.edit().putString("os_jwt_token", value.trim()).apply()
+
+    var openSubtitlesBaseUrl: String
+        get() = prefs.getString("os_base_url", "api.opensubtitles.com")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() } ?: "api.opensubtitles.com"
+        set(value) = prefs.edit().putString("os_base_url", value.trim()).apply()
+
+    var openSubtitlesAllowedDownloads: Int
+        get() = prefs.getInt("os_allowed_downloads", -1)
+        set(value) = prefs.edit().putInt("os_allowed_downloads", value).apply()
+
+    var openSubtitlesRemainingDownloads: Int
+        get() = prefs.getInt("os_remaining_downloads", -1)
+        set(value) = prefs.edit().putInt("os_remaining_downloads", value).apply()
+
+    var openSubtitlesResetTimeUtc: String
+        get() = prefs.getString("os_reset_time_utc", "") ?: ""
+        set(value) = prefs.edit().putString("os_reset_time_utc", value).apply()
+
+    var openSubtitlesUserLevel: String
+        get() = prefs.getString("os_user_level", "") ?: ""
+        set(value) = prefs.edit().putString("os_user_level", value).apply()
+
+    fun clearOpenSubtitlesSession() {
+        prefs.edit()
+            .remove("os_password")
+            .remove("os_jwt_token")
+            .remove("os_base_url")
+            .remove("os_allowed_downloads")
+            .remove("os_remaining_downloads")
+            .remove("os_reset_time_utc")
+            .remove("os_user_level")
+            .apply()
+    }
+
+    var videoDisplaySettings: VideoDisplaySettings
+        get() {
+            val brightness = prefs.getFloat("stage2_disp_brightness", 0f).coerceIn(-50f, 50f)
+            val contrast = prefs.getFloat("stage2_disp_contrast", 100f).coerceIn(50f, 150f)
+            val saturation = prefs.getFloat("stage2_disp_saturation", 100f).coerceIn(0f, 200f)
+            val warmth = prefs.getFloat("stage2_disp_warmth", 0f).coerceIn(0f, 100f)
+            val shadowLift = prefs.getFloat("stage2_disp_shadow_lift", 0f).coerceIn(0f, 50f)
+            val base = VideoDisplaySettings(
+                brightnessOffset = brightness,
+                contrastPercent = contrast,
+                saturationPercent = saturation,
+                warmthTint = warmth,
+                shadowLiftPercent = shadowLift,
+                picturePreset = com.example.model.VideoPicturePreset.ORIGINAL,
+                mirrorHorizontally = prefs.getBoolean("stage2_disp_mirror", false),
+                canvasRotationDeg = prefs.getInt("stage2_disp_rotation", 0),
+                showBatteryAndClock = prefs.getBoolean("stage2_disp_battery_clock", true),
+                showRemainingTimeOnTimeline = prefs.getBoolean("stage2_disp_rem_time", false),
+                videoDisplayEnabled = prefs.getBoolean("stage2_disp_video_enabled", true),
+                showQuickShortcutsRibbon = prefs.getBoolean("stage2_disp_shortcuts_ribbon", true)
+            )
+            val resolvedPreset = if (prefs.contains("stage2_disp_picture_preset")) {
+                com.example.model.VideoPicturePreset.fromStoredName(
+                    prefs.getString("stage2_disp_picture_preset", null)
+                )
+            } else {
+                // Backward compatibility for installs & older JSON backups without a preset field
+                com.example.model.VideoPicturePreset.matchFor(base)
+                    ?: if (!base.hasActiveColorGrading()) com.example.model.VideoPicturePreset.ORIGINAL else null
+            }
+            return base.copy(picturePreset = resolvedPreset)
+        }
+        set(value) {
+            prefs.edit()
+                .putFloat("stage2_disp_brightness", value.brightnessOffset)
+                .putFloat("stage2_disp_contrast", value.contrastPercent)
+                .putFloat("stage2_disp_saturation", value.saturationPercent)
+                .putFloat("stage2_disp_warmth", value.warmthTint)
+                .putFloat("stage2_disp_shadow_lift", value.shadowLiftPercent)
+                .putString("stage2_disp_picture_preset", value.picturePreset?.name ?: "CUSTOM")
+                .putBoolean("stage2_disp_mirror", value.mirrorHorizontally)
+                .putInt("stage2_disp_rotation", value.canvasRotationDeg)
+                .putBoolean("stage2_disp_battery_clock", value.showBatteryAndClock)
+                .putBoolean("stage2_disp_rem_time", value.showRemainingTimeOnTimeline)
+                .putBoolean("stage2_disp_video_enabled", value.videoDisplayEnabled)
+                .putBoolean("stage2_disp_shortcuts_ribbon", value.showQuickShortcutsRibbon)
+                .apply()
+        }
+
+    var videoDisplayAdjustmentsMap: Map<String, VideoDisplaySettings>
+        get() {
+            val raw = prefs.getString(KEY_VIDEO_DISPLAY_ADJUSTMENTS, null) ?: return emptyMap()
+            return try {
+                val obj = JSONObject(raw)
+                val result = LinkedHashMap<String, VideoDisplaySettings>()
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next().trim()
+                    if (key.isEmpty()) continue
+                    val entry = obj.optJSONObject(key) ?: continue
+                    val brightness = entry.optDouble("brightness", 0.0).let {
+                        if (it.isFinite()) it.toFloat().coerceIn(-50f, 50f) else 0f
+                    }
+                    val contrast = entry.optDouble("contrast", 100.0).let {
+                        if (it.isFinite()) it.toFloat().coerceIn(50f, 150f) else 100f
+                    }
+                    val saturation = entry.optDouble("saturation", 100.0).let {
+                        if (it.isFinite()) it.toFloat().coerceIn(0f, 200f) else 100f
+                    }
+                    val warmth = entry.optDouble("warmth", 0.0).let {
+                        if (it.isFinite()) it.toFloat().coerceIn(0f, 100f) else 0f
+                    }
+                    val shadowLift = entry.optDouble("shadowLift", 0.0).let {
+                        if (it.isFinite()) it.toFloat().coerceIn(0f, 50f) else 0f
+                    }
+                    val base = VideoDisplaySettings(
+                        brightnessOffset = brightness,
+                        contrastPercent = contrast,
+                        saturationPercent = saturation,
+                        warmthTint = warmth,
+                        shadowLiftPercent = shadowLift,
+                        picturePreset = com.example.model.VideoPicturePreset.ORIGINAL,
+                        mirrorHorizontally = entry.optBoolean("mirrorHorizontally", false),
+                        canvasRotationDeg = entry.optInt("canvasRotationDeg", 0),
+                        videoDisplayEnabled = entry.optBoolean("videoDisplayEnabled", true)
+                    )
+                    val resolvedPreset = if (entry.has("picturePreset") && !entry.isNull("picturePreset")) {
+                        com.example.model.VideoPicturePreset.fromStoredName(
+                            entry.optString("picturePreset", null)
+                        )
+                    } else {
+                        com.example.model.VideoPicturePreset.matchFor(base)
+                            ?: if (!base.hasActiveColorGrading()) {
+                                com.example.model.VideoPicturePreset.ORIGINAL
+                            } else {
+                                null
+                            }
+                    }
+                    result[key] = base.copy(picturePreset = resolvedPreset)
+                }
+                result
+            } catch (_: Exception) {
+                emptyMap()
+            }
+        }
+        set(value) {
+            val trimmed = LinkedHashMap<String, VideoDisplaySettings>()
+            value.forEach { (rawKey, settings) ->
+                val key = rawKey.trim()
+                if (key.isNotEmpty() && !isNeutralVideoDisplayAdjustments(settings)) {
+                    trimmed.remove(key)
+                    trimmed[key] = settings
+                }
+            }
+            while (trimmed.size > MAX_VIDEO_DISPLAY_ADJUSTMENT_ENTRIES) {
+                val firstKey = trimmed.keys.firstOrNull() ?: break
+                trimmed.remove(firstKey)
+            }
+            if (trimmed.isEmpty()) {
+                prefs.edit().remove(KEY_VIDEO_DISPLAY_ADJUSTMENTS).apply()
+                return
+            }
+            val obj = JSONObject()
+            trimmed.forEach { (key, s) ->
+                val entry = JSONObject()
+                    .put("brightness", s.brightnessOffset.coerceIn(-50f, 50f).toDouble())
+                    .put("contrast", s.contrastPercent.coerceIn(50f, 150f).toDouble())
+                    .put("saturation", s.saturationPercent.coerceIn(0f, 200f).toDouble())
+                    .put("warmth", s.warmthTint.coerceIn(0f, 100f).toDouble())
+                    .put("shadowLift", s.shadowLiftPercent.coerceIn(0f, 50f).toDouble())
+                    .put("picturePreset", s.picturePreset?.name ?: "CUSTOM")
+                    .put("videoDisplayEnabled", s.videoDisplayEnabled)
+                    .put("mirrorHorizontally", s.mirrorHorizontally)
+                    .put("canvasRotationDeg", s.canvasRotationDeg)
+                obj.put(key, entry)
+            }
+            prefs.edit().putString(KEY_VIDEO_DISPLAY_ADJUSTMENTS, obj.toString()).apply()
+        }
+
+    fun getVideoDisplayAdjustments(uriString: String): VideoDisplaySettings? {
+        val normalized = uriString.trim()
+        if (normalized.isEmpty()) return null
+        return videoDisplayAdjustmentsMap[normalized]
+    }
+
+    fun setVideoDisplayAdjustments(uriString: String, settings: VideoDisplaySettings) {
+        val normalized = uriString.trim()
+        if (normalized.isEmpty()) return
+        val updated = LinkedHashMap(videoDisplayAdjustmentsMap)
+        updated.remove(normalized)
+        if (!isNeutralVideoDisplayAdjustments(settings)) {
+            updated[normalized] = settings
+        }
+        videoDisplayAdjustmentsMap = updated
+    }
+
+    fun clearVideoDisplayAdjustments(uriString: String) {
+        val normalized = uriString.trim()
+        if (normalized.isEmpty()) return
+        val current = videoDisplayAdjustmentsMap
+        if (normalized !in current) return
+        val updated = LinkedHashMap(current)
+        updated.remove(normalized)
+        videoDisplayAdjustmentsMap = updated
+    }
+
+    fun resolveDisplaySettingsForVideo(
+        uriString: String?,
+        displayAdjustmentsAllVideos: Boolean
+    ): VideoDisplaySettings {
+        val global = videoDisplaySettings
+        if (displayAdjustmentsAllVideos) return global
+        val perVideo = if (!uriString.isNullOrBlank()) getVideoDisplayAdjustments(uriString) else null
+        return if (perVideo != null) {
+            perVideo.copy(
+                showBatteryAndClock = global.showBatteryAndClock,
+                showRemainingTimeOnTimeline = global.showRemainingTimeOnTimeline,
+                showQuickShortcutsRibbon = global.showQuickShortcutsRibbon
+            )
+        } else {
+            VideoDisplaySettings(
+                showBatteryAndClock = global.showBatteryAndClock,
+                showRemainingTimeOnTimeline = global.showRemainingTimeOnTimeline,
+                showQuickShortcutsRibbon = global.showQuickShortcutsRibbon
+            )
+        }
+    }
+
+    private fun isNeutralVideoDisplayAdjustments(settings: VideoDisplaySettings): Boolean {
+        return !settings.hasActiveColorGrading() &&
+            !settings.hasActiveGeometry() &&
+            settings.videoDisplayEnabled
+    }
+
+    var gestureConfig: GestureCustomizationConfig
+        get() {
+            val centerRaw = prefs.getString("stage2_gest_center_dt", CenterDoubleTapAction.PLAY_PAUSE.name)
+            val singleRaw = prefs.getString("stage2_gest_single_tap", SingleTapAction.SHOW_HIDE_HUD.name)
+            val lpRaw = prefs.getString("stage2_gest_long_press", LongPressAction.SPEED_FF.name)
+            val sideRaw = prefs.getString("stage2_gest_indicator_side", IndicatorSideLayout.CROSS_HANDED.name)
+            val barSizeRaw = prefs.getString("stage2_gest_bar_size", GestureBarSize.DEFAULT.name)
+            val scrubRaw = prefs.getString("stage2_gest_h_scrub", HorizontalScrubSensitivity.BALANCED.name)
+            val hideRaw = prefs.getString("stage2_gest_hud_delay", HudAutoHideDelay.THREE_HALF_SEC.name)
+
+            val legacyPinchZoom = prefs.getBoolean("stage2_gest_pinch_zoom", true)
+            val pinchZoomEnabled = if (prefs.contains("stage2_gest_pinch_zoom_enabled")) {
+                prefs.getBoolean("stage2_gest_pinch_zoom_enabled", legacyPinchZoom)
+            } else {
+                legacyPinchZoom
+            }
+            val rawPinchZoomAndPan = if (prefs.contains("stage2_gest_pinch_zoom_and_pan_enabled")) {
+                prefs.getBoolean("stage2_gest_pinch_zoom_and_pan_enabled", legacyPinchZoom)
+            } else {
+                legacyPinchZoom
+            }
+            val pinchZoomAndPanEnabled = if (pinchZoomEnabled) rawPinchZoomAndPan else false
+
+            return GestureCustomizationConfig(
+                doubleTapSkipSec = doubleTapSkipSeconds,
+                centerDoubleTapAction = CenterDoubleTapAction.entries.find { it.name == centerRaw }
+                    ?: CenterDoubleTapAction.PLAY_PAUSE,
+                doubleTapLeftRightSeekEnabled = prefs.getBoolean("stage2_gest_dt_lr_seek", true),
+                singleTapAction = SingleTapAction.entries.find { it.name == singleRaw }
+                    ?: SingleTapAction.SHOW_HIDE_HUD,
+                longPressAction = LongPressAction.entries.find { it.name == lpRaw }
+                    ?: LongPressAction.SPEED_FF,
+                longPressSpeedMultiplier = prefs.getFloat("stage2_gest_lp_speed", 2.0f),
+                indicatorSideLayout = IndicatorSideLayout.entries.find { it.name == sideRaw }
+                    ?: IndicatorSideLayout.CROSS_HANDED,
+                gestureBarSize = GestureBarSize.fromStorageName(barSizeRaw),
+                swipeSensitivityPercent = prefs.getInt("stage2_gest_swipe_sens", 100),
+                horizontalScrubSensitivity = HorizontalScrubSensitivity.entries.find { it.name == scrubRaw }
+                    ?: HorizontalScrubSensitivity.BALANCED,
+                horizontalSeekSensitivity = prefs.getFloat("stage2_gest_h_seek_sens", 1.0f).coerceIn(0.5f, 2.5f),
+                volumeSwipeSensitivity = prefs.getFloat("stage2_gest_vol_sens", 1.0f).coerceIn(0.5f, 2.5f),
+                brightnessSwipeSensitivity = prefs.getFloat("stage2_gest_bright_sens", 1.0f).coerceIn(0.5f, 2.5f),
+                pinchZoomSensitivity = prefs.getFloat("stage2_gest_pinch_sens", 1.0f).coerceIn(0.5f, 2.0f),
+                menuDismissSensitivity = prefs.getFloat("stage2_gest_menu_dismiss_sens", 1.0f).coerceIn(0.5f, 2.0f),
+                edgeSwipeDeadZoneDp = prefs.getInt("stage2_gest_edge_dead_zone_dp", 28).coerceIn(16, 44),
+                volumeSwipeEnabled = prefs.getBoolean("stage2_gest_vol_swipe", true),
+                brightnessSwipeEnabled = prefs.getBoolean("stage2_gest_bright_swipe", true),
+                horizontalSeekEnabled = prefs.getBoolean("stage2_gest_h_seek", true),
+                pinchZoomEnabled = pinchZoomEnabled,
+                pinchZoomAndPanEnabled = pinchZoomAndPanEnabled,
+                hudAutoHideDelay = HudAutoHideDelay.entries.find { it.name == hideRaw }
+                    ?: HudAutoHideDelay.THREE_HALF_SEC,
+                doubleTapBackToExit = prefs.getBoolean("stage2_gest_dt_back_exit", true)
+            )
+        }
+        set(value) {
+            doubleTapSkipSeconds = value.doubleTapSkipSec
+            val effectivePinchZoom = value.pinchZoomEnabled
+            val effectiveZoomAndPan = if (effectivePinchZoom) value.pinchZoomAndPanEnabled else false
+            prefs.edit()
+                .putString("stage2_gest_center_dt", value.centerDoubleTapAction.name)
+                .putBoolean("stage2_gest_dt_lr_seek", value.doubleTapLeftRightSeekEnabled)
+                .putString("stage2_gest_single_tap", value.singleTapAction.name)
+                .putString("stage2_gest_long_press", value.longPressAction.name)
+                .putFloat("stage2_gest_lp_speed", value.longPressSpeedMultiplier)
+                .putString("stage2_gest_indicator_side", value.indicatorSideLayout.name)
+                .putString("stage2_gest_bar_size", value.gestureBarSize.name)
+                .putInt("stage2_gest_swipe_sens", value.swipeSensitivityPercent)
+                .putString("stage2_gest_h_scrub", value.horizontalScrubSensitivity.name)
+                .putFloat("stage2_gest_h_seek_sens", value.horizontalSeekSensitivity.coerceIn(0.5f, 2.5f))
+                .putFloat("stage2_gest_vol_sens", value.volumeSwipeSensitivity.coerceIn(0.5f, 2.5f))
+                .putFloat("stage2_gest_bright_sens", value.brightnessSwipeSensitivity.coerceIn(0.5f, 2.5f))
+                .putFloat("stage2_gest_pinch_sens", value.pinchZoomSensitivity.coerceIn(0.5f, 2.0f))
+                .putFloat("stage2_gest_menu_dismiss_sens", value.menuDismissSensitivity.coerceIn(0.5f, 2.0f))
+                .putInt("stage2_gest_edge_dead_zone_dp", value.edgeSwipeDeadZoneDp.coerceIn(16, 44))
+                .putBoolean("stage2_gest_vol_swipe", value.volumeSwipeEnabled)
+                .putBoolean("stage2_gest_bright_swipe", value.brightnessSwipeEnabled)
+                .putBoolean("stage2_gest_h_seek", value.horizontalSeekEnabled)
+                .putBoolean("stage2_gest_pinch_zoom_enabled", effectivePinchZoom)
+                .putBoolean("stage2_gest_pinch_zoom_and_pan_enabled", effectiveZoomAndPan)
+                .putBoolean("stage2_gest_pinch_zoom", effectivePinchZoom)
+                .putString("stage2_gest_hud_delay", value.hudAutoHideDelay.name)
+                .putBoolean("stage2_gest_dt_back_exit", value.doubleTapBackToExit)
+                .apply()
+        }
+
+    // ========================================================================
+    // STAGE 3: PIN-PROTECTED PRIVATE VAULT
+    // ========================================================================
+
+    val isVaultPinConfigured: Boolean
+        get() = !prefs.getString("stage3_vault_pin_sha256", null).isNullOrBlank()
+
+    fun setVaultPin(pin: String, recoveryPhrase: String = "") {
+        val hashed = sha256Hash(pin.trim())
+        val editor = prefs.edit().putString("stage3_vault_pin_sha256", hashed)
+        if (recoveryPhrase.isNotBlank()) {
+            editor.putString("stage3_vault_recovery_sha256", sha256Hash(recoveryPhrase.trim().lowercase()))
+        }
+        editor.apply()
+    }
+
+    fun verifyVaultPin(pin: String): Boolean {
+        val savedHash = prefs.getString("stage3_vault_pin_sha256", null) ?: return false
+        return savedHash == sha256Hash(pin.trim())
+    }
+
+    fun verifyVaultRecoveryPhrase(phrase: String): Boolean {
+        val savedHash = prefs.getString("stage3_vault_recovery_sha256", null) ?: return false
+        return savedHash == sha256Hash(phrase.trim().lowercase())
+    }
+
+    val hasVaultRecoveryPhrase: Boolean
+        get() = !prefs.getString("stage3_vault_recovery_sha256", null).isNullOrBlank()
+
+    var vaultBiometricEnabled: Boolean
+        get() = prefs.getBoolean(KEY_VAULT_BIOMETRIC_ENABLED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_VAULT_BIOMETRIC_ENABLED, value).apply()
+        }
+
+    var vaultBiometricPromptDismissed: Boolean
+        get() = prefs.getBoolean(KEY_VAULT_BIOMETRIC_PROMPT_DISMISSED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_VAULT_BIOMETRIC_PROMPT_DISMISSED, value).apply()
+        }
+
+    fun clearVaultPin() {
+        prefs.edit()
+            .remove("stage3_vault_pin_sha256")
+            .remove("stage3_vault_recovery_sha256")
+            .putBoolean(KEY_VAULT_BIOMETRIC_ENABLED, false)
+            .apply()
+    }
+
+    var lockedVaultUris: Set<String>
+        get() = prefs.getStringSet("stage3_vault_locked_uris", emptySet())?.toSet() ?: emptySet()
+        set(value) {
+            prefs.edit().putStringSet("stage3_vault_locked_uris", value.toSet()).apply()
+        }
+
+    var vaultHiddenUris: Set<String>
+        get() = lockedVaultUris
+        set(value) {
+            lockedVaultUris = value
+        }
+
+    var vaultLayoutMode: LayoutMode
+        get() {
+            val raw = try {
+                prefs.getString(KEY_VAULT_LAYOUT_MODE_V2, null)
+            } catch (_: ClassCastException) {
+                null
+            }
+            if (raw != null) {
+                LayoutMode.entries.find { it.name == raw }?.let { return it }
+            }
+            // Safely migrate legacy 2-state Boolean preference without crashing or resetting.
+            val legacyGrid = try {
+                if (prefs.contains(KEY_VAULT_LAYOUT_MODE)) {
+                    prefs.getBoolean(KEY_VAULT_LAYOUT_MODE, false)
+                } else {
+                    false
+                }
+            } catch (_: ClassCastException) {
+                false
+            }
+            val migrated = if (legacyGrid) LayoutMode.GRID else LayoutMode.LIST
+            if (prefs.contains(KEY_VAULT_LAYOUT_MODE)) {
+                prefs.edit().putString(KEY_VAULT_LAYOUT_MODE_V2, migrated.name).apply()
+            }
+            return migrated
+        }
+        set(value) {
+            prefs.edit()
+                .putString(KEY_VAULT_LAYOUT_MODE_V2, value.name)
+                .putBoolean(KEY_VAULT_LAYOUT_MODE, value == LayoutMode.GRID)
+                .apply()
+        }
+
+    var isVaultGridView: Boolean
+        get() = vaultLayoutMode == LayoutMode.GRID
+        set(value) {
+            vaultLayoutMode = if (value) LayoutMode.GRID else LayoutMode.LIST
+        }
+
+    fun lockVideosInVault(uris: Collection<String>): Set<String> {
+        val updated = lockedVaultUris.toMutableSet().apply { addAll(uris) }
+        lockedVaultUris = updated
+        if (lastPlayedUri in uris) {
+            lastPlayedUri = null
+        }
+        if (lastPublicLocalVideoUri in uris) {
+            lastPublicLocalVideoUri = null
+        }
+        return updated
+    }
+
+    fun unlockVideosFromVault(uris: Collection<String>): Set<String> {
+        val updated = lockedVaultUris.toMutableSet().apply { removeAll(uris.toSet()) }
+        lockedVaultUris = updated
+        return updated
+    }
+
+    var hasShownInitialStorageOnboarding: Boolean
+        get() = prefs.getBoolean("onyx_has_shown_initial_storage_onboarding", false)
+        set(value) {
+            prefs.edit().putBoolean("onyx_has_shown_initial_storage_onboarding", value).apply()
+        }
+
+    var hasRequestedVideoPermissionOnce: Boolean
+        get() = prefs.getBoolean("onyx_has_requested_video_permission_once", false)
+        set(value) {
+            prefs.edit().putBoolean("onyx_has_requested_video_permission_once", value).apply()
+        }
+
+    @Volatile
+    private var cachedVaultMediaEntries: List<VaultMediaEntry>? = null
+
+    @Volatile
+    private var hasSyncedVaultHeaderRegistry: Boolean = false
+
+    private fun invalidateVaultMediaEntriesCache() {
+        cachedVaultMediaEntries = null
+        hasSyncedVaultHeaderRegistry = false
+    }
+
+    fun getVaultMediaEntries(): List<VaultMediaEntry> {
+        cachedVaultMediaEntries?.let { cached ->
+            if (!hasSyncedVaultHeaderRegistry) {
+                OnyxVaultHeaderLock.syncRegistry(cached)
+                hasSyncedVaultHeaderRegistry = true
+            }
+            return cached
+        }
+        val raw = prefs.getString("vault_items_json", null) ?: run {
+            val metadataFile = java.io.File(appContext.filesDir, ".onyx_vault/vault_metadata.json")
+            if (metadataFile.exists()) {
+                try { metadataFile.readText() } catch (_: Exception) { null }
+            } else null
+        }
+        if (raw == null) {
+            cachedVaultMediaEntries = emptyList()
+            hasSyncedVaultHeaderRegistry = true
+            return emptyList()
+        }
+        val entries = try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    val addedSec = obj.optLong("dateAddedSec", System.currentTimeMillis() / 1000L)
+                    val modifiedSec = obj.optLong("dateModifiedSec", addedSec)
+                    val origLastModMs = obj.optLong(
+                        "originalLastModified",
+                        obj.optLong("originalLastModifiedMs", modifiedSec * 1000L)
+                    )
+                    add(
+                        VaultMediaEntry(
+                            originalUriString = obj.optString("originalUriString", ""),
+                            originalFileName = obj.optString("originalFileName", "Vault_Video.mp4"),
+                            originalPath = obj.optString("originalPath", ""),
+                            originalBucketId = obj.optString("originalBucketId", "movies"),
+                            originalBucketName = obj.optString("originalBucketName", "Movies"),
+                            vaultFilePath = obj.optString("vaultFilePath", ""),
+                            title = obj.optString("title", "Vault Video"),
+                            durationMs = obj.optLong("durationMs", 0L),
+                            sizeBytes = obj.optLong("sizeBytes", 0L),
+                            width = obj.optInt("width", 1920),
+                            height = obj.optInt("height", 1080),
+                            dateAddedSec = addedSec,
+                            dateModifiedSec = modifiedSec,
+                            originalLastModifiedMs = origLastModMs,
+                            mimeType = obj.optString("mimeType", "video/mp4"),
+                            isHeaderLocked = obj.optBoolean("isHeaderLocked", false),
+                            id = obj.optString("id", "")
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+        cachedVaultMediaEntries = entries
+        OnyxVaultHeaderLock.syncRegistry(entries)
+        hasSyncedVaultHeaderRegistry = true
+        return entries
+    }
+
+    fun saveVaultMediaEntries(entries: List<VaultMediaEntry>) {
+        cachedVaultMediaEntries = entries.toList()
+        val arr = JSONArray()
+        entries.forEach { item ->
+            arr.put(
+                JSONObject().apply {
+                    put("id", item.id)
+                    put("isHeaderLocked", item.isHeaderLocked)
+                    put("originalUriString", item.originalUriString)
+                    put("originalFileName", item.originalFileName)
+                    put("originalPath", item.originalPath)
+                    put("originalBucketId", item.originalBucketId)
+                    put("originalBucketName", item.originalBucketName)
+                    put("vaultFilePath", item.vaultFilePath)
+                    put("title", item.title)
+                    put("durationMs", item.durationMs)
+                    put("sizeBytes", item.sizeBytes)
+                    put("width", item.width)
+                    put("height", item.height)
+                    put("dateAddedSec", item.dateAddedSec)
+                    put("dateModifiedSec", item.dateModifiedSec)
+                    put("originalLastModified", item.originalLastModifiedMs)
+                    put("originalLastModifiedMs", item.originalLastModifiedMs)
+                    put("mimeType", item.mimeType)
+                }
+            )
+        }
+        val jsonStr = arr.toString()
+        prefs.edit().putString("vault_items_json", jsonStr).apply()
+        OnyxVaultHeaderLock.syncRegistry(entries)
+        hasSyncedVaultHeaderRegistry = true
+        try {
+            val vaultDir = java.io.File(appContext.filesDir, ".onyx_vault").apply { mkdirs() }
+            java.io.File(vaultDir, "vault_metadata.json").writeText(jsonStr)
+        } catch (_: Exception) {
+        }
+    }
+
+    fun addVaultMediaEntry(entry: VaultMediaEntry): List<VaultMediaEntry> {
+        val current = getVaultMediaEntries().toMutableList()
+        current.removeAll {
+            it.originalUriString == entry.originalUriString ||
+                (entry.vaultFilePath.isNotBlank() && it.vaultFilePath == entry.vaultFilePath)
+        }
+        current.add(0, entry)
+        saveVaultMediaEntries(current)
+        return current
+    }
+
+    fun removeVaultMediaEntry(uriOrVaultPath: String): List<VaultMediaEntry> {
+        val updated = getVaultMediaEntries().filterNot {
+            it.originalUriString == uriOrVaultPath ||
+                it.vaultFilePath == uriOrVaultPath ||
+                Uri.fromFile(java.io.File(it.vaultFilePath)).toString() == uriOrVaultPath
+        }
+        saveVaultMediaEntries(updated)
+        return updated
+    }
+
+    private fun sha256Hash(input: String): String {
+        val bytes = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
+
+    // ========================================================================
+    // STAGE 3: VIDEO PLAYLISTS & SMART AUTO-PLAYLISTS
+    // ========================================================================
+
+    private val orderedFavoritesPrefKey = "onyx_favorite_video_uris_ordered_v1"
+
+    fun getOrderedFavoriteVideoUris(): List<String> {
+        val raw = prefs.getString(orderedFavoritesPrefKey, null)
+        val legacySet = prefs.getStringSet("stage3_favorite_video_uris", emptySet()) ?: emptySet()
+        val ordered = LinkedHashSet<String>()
+        if (!raw.isNullOrBlank()) {
+            try {
+                val arr = JSONArray(raw)
+                for (i in 0 until arr.length()) {
+                    val uri = arr.optString(i, "")
+                    if (uri.isNotBlank()) ordered.add(uri)
+                }
+            } catch (_: Exception) {
+                // Fall back to legacy string set safely
+            }
+        }
+        // Merge any entries from legacy backups that only stored stage3_favorite_video_uris
+        for (uri in legacySet) {
+            if (uri.isNotBlank()) ordered.add(uri)
+        }
+        return ordered.toList()
+    }
+
+    private fun saveOrderedFavoriteVideoUris(uris: Collection<String>): Set<String> {
+        val deduped = LinkedHashSet<String>()
+        for (uri in uris) {
+            if (uri.isNotBlank()) deduped.add(uri)
+        }
+        val arr = JSONArray()
+        deduped.forEach { arr.put(it) }
+        prefs.edit()
+            .putString(orderedFavoritesPrefKey, arr.toString())
+            .putStringSet("stage3_favorite_video_uris", HashSet(deduped))
+            .apply()
+        return deduped
+    }
+
+    var favoriteVideoUris: Set<String>
+        get() = LinkedHashSet(getOrderedFavoriteVideoUris())
+        set(value) {
+            saveOrderedFavoriteVideoUris(value)
+        }
+
+    var watchLaterVideoUris: Set<String>
+        get() = prefs.getStringSet("stage3_watch_later_video_uris", emptySet())?.toSet() ?: emptySet()
+        set(value) {
+            prefs.edit().putStringSet("stage3_watch_later_video_uris", value.toSet()).apply()
+        }
+
+    var pinnedFolders: Set<String>
+        get() = prefs.getStringSet("onyx_pinned_folders_v1", emptySet())
+            ?.filterTo(LinkedHashSet()) { it.isNotBlank() }
+            ?: emptySet()
+        set(value) {
+            val cleaned = value.filterTo(HashSet(value.size)) { it.isNotBlank() }
+            prefs.edit().putStringSet("onyx_pinned_folders_v1", cleaned).apply()
+        }
+
+    var pinnedVideos: Set<String>
+        get() = prefs.getStringSet("onyx_pinned_videos_v1", emptySet())
+            ?.filterTo(LinkedHashSet()) { it.isNotBlank() }
+            ?: emptySet()
+        set(value) {
+            val cleaned = value.filterTo(HashSet(value.size)) { it.isNotBlank() }
+            prefs.edit().putStringSet("onyx_pinned_videos_v1", cleaned).apply()
+        }
+
+    fun togglePinFolders(folderKeys: Collection<String>): Pair<Set<String>, Boolean> {
+        val cleaned = folderKeys.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val current = pinnedFolders
+        if (cleaned.isEmpty()) return current to false
+        val allPinned = cleaned.all { it in current }
+        val next = current.toMutableSet()
+        val pinnedNow = if (allPinned) {
+            next.removeAll(cleaned.toSet())
+            false
+        } else {
+            next.addAll(cleaned)
+            true
+        }
+        val committed = next.toSet()
+        pinnedFolders = committed
+        return committed to pinnedNow
+    }
+
+    fun togglePinVideos(videoKeys: Collection<String>): Pair<Set<String>, Boolean> {
+        val cleaned = videoKeys.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val current = pinnedVideos
+        if (cleaned.isEmpty()) return current to false
+        val allPinned = cleaned.all { it in current }
+        val next = current.toMutableSet()
+        val pinnedNow = if (allPinned) {
+            next.removeAll(cleaned.toSet())
+            false
+        } else {
+            next.addAll(cleaned)
+            true
+        }
+        val committed = next.toSet()
+        pinnedVideos = committed
+        return committed to pinnedNow
+    }
+
+    fun toggleFavoriteVideo(uriString: String): Set<String> {
+        if (uriString.isBlank()) return favoriteVideoUris
+        val cur = getOrderedFavoriteVideoUris().toMutableList()
+        if (cur.contains(uriString)) {
+            cur.remove(uriString)
+        } else {
+            cur.add(0, uriString)
+        }
+        return saveOrderedFavoriteVideoUris(cur)
+    }
+
+    fun setFavoriteVideo(
+        uriString: String,
+        isFavorite: Boolean,
+        insertIndex: Int? = null
+    ): Set<String> {
+        if (uriString.isBlank()) return favoriteVideoUris
+        val cur = getOrderedFavoriteVideoUris().toMutableList()
+        cur.remove(uriString)
+        if (isFavorite) {
+            val safeIdx = (insertIndex ?: 0).coerceIn(0, cur.size)
+            cur.add(safeIdx, uriString)
+        }
+        return saveOrderedFavoriteVideoUris(cur)
+    }
+
+    fun toggleWatchLaterVideo(uriString: String): Set<String> {
+        val cur = watchLaterVideoUris.toMutableSet()
+        if (!cur.add(uriString)) cur.remove(uriString)
+        watchLaterVideoUris = cur
+        return cur
+    }
+
+    fun getCustomPlaylists(): List<VideoPlaylist> {
+        val raw = prefs.getString("stage3_custom_playlists_json", null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val id = obj.optString("id", "").ifBlank { continue }
+                    val name = obj.optString("name", "").ifBlank { "Playlist ${i + 1}" }
+                    val urisArr = obj.optJSONArray("videoUris") ?: JSONArray()
+                    val uris = buildList {
+                        for (j in 0 until urisArr.length()) {
+                            val u = urisArr.optString(j, "")
+                            if (u.isNotBlank()) add(u)
+                        }
+                    }.distinct()
+                    val created = when {
+                        obj.has("createdAtMs") -> obj.optLong("createdAtMs", 0L)
+                        obj.has("createdAt") -> obj.optLong("createdAt", 0L)
+                        else -> 0L
+                    }
+                    add(
+                        VideoPlaylist(
+                            id = id,
+                            name = name,
+                            description = obj.optString("description", ""),
+                            videoUris = uris,
+                            createdAtMs = created,
+                            isSmartPlaylist = false
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun createCustomPlaylist(
+        name: String,
+        description: String = "",
+        initialUris: List<String> = emptyList()
+    ): List<VideoPlaylist> {
+        val current = getCustomPlaylists().toMutableList()
+        val uniqueSuffix = java.util.UUID.randomUUID().toString().take(6)
+        val newPl = VideoPlaylist(
+            id = "pl_${System.currentTimeMillis()}_$uniqueSuffix",
+            name = name.trim().ifBlank { "New Playlist ${current.size + 1}" },
+            description = description.trim(),
+            videoUris = initialUris.filter { it.isNotBlank() }.distinct(),
+            createdAtMs = System.currentTimeMillis()
+        )
+        current.add(0, newPl)
+        saveCustomPlaylists(current)
+        return current
+    }
+
+    fun renameCustomPlaylist(
+        playlistId: String,
+        newName: String,
+        newDescription: String
+    ): List<VideoPlaylist> {
+        val updated = getCustomPlaylists().map { pl ->
+            if (pl.id == playlistId) {
+                pl.copy(
+                    name = newName.trim().ifBlank { pl.name },
+                    description = newDescription.trim()
+                )
+            } else pl
+        }
+        saveCustomPlaylists(updated)
+        return updated
+    }
+
+    fun deleteCustomPlaylist(playlistId: String): List<VideoPlaylist> {
+        val updated = getCustomPlaylists().filterNot { it.id == playlistId }
+        saveCustomPlaylists(updated)
+        return updated
+    }
+
+    fun addVideosToPlaylist(playlistId: String, uris: Collection<String>): List<VideoPlaylist> {
+        val cleaned = uris.filter { it.isNotBlank() }
+        val updated = getCustomPlaylists().map { pl ->
+            if (pl.id == playlistId) {
+                pl.copy(videoUris = (pl.videoUris + cleaned).distinct())
+            } else pl
+        }
+        saveCustomPlaylists(updated)
+        return updated
+    }
+
+    fun toggleVideosInPlaylist(playlistId: String, uris: Collection<String>): Pair<List<VideoPlaylist>, Boolean> {
+        val cleaned = uris.filter { it.isNotBlank() }.distinct()
+        if (cleaned.isEmpty()) return getCustomPlaylists() to false
+        var added = true
+        val updated = getCustomPlaylists().map { pl ->
+            if (pl.id == playlistId) {
+                val allPresent = cleaned.all { it in pl.videoUris }
+                if (allPresent) {
+                    added = false
+                    pl.copy(videoUris = pl.videoUris.filterNot { it in cleaned })
+                } else {
+                    added = true
+                    pl.copy(videoUris = (pl.videoUris + cleaned).distinct())
+                }
+            } else pl
+        }
+        saveCustomPlaylists(updated)
+        return updated to added
+    }
+
+    fun removeVideoFromPlaylist(playlistId: String, uriString: String): List<VideoPlaylist> {
+        val updated = getCustomPlaylists().map { pl ->
+            if (pl.id == playlistId) {
+                pl.copy(videoUris = pl.videoUris.filterNot { it == uriString })
+            } else pl
+        }
+        saveCustomPlaylists(updated)
+        return updated
+    }
+
+    fun insertVideoInPlaylistAt(playlistId: String, uriString: String, index: Int): List<VideoPlaylist> {
+        if (uriString.isBlank()) return getCustomPlaylists()
+        val updated = getCustomPlaylists().map { pl ->
+            if (pl.id == playlistId) {
+                val mutable = pl.videoUris.filterNot { it == uriString }.toMutableList()
+                val safeIdx = index.coerceIn(0, mutable.size)
+                mutable.add(safeIdx, uriString)
+                pl.copy(videoUris = mutable)
+            } else pl
+        }
+        saveCustomPlaylists(updated)
+        return updated
+    }
+
+    fun moveVideoInPlaylist(playlistId: String, fromIndex: Int, toIndex: Int): List<VideoPlaylist> {
+        val updated = getCustomPlaylists().map { pl ->
+            if (pl.id == playlistId && fromIndex in pl.videoUris.indices && toIndex in pl.videoUris.indices) {
+                val mutable = pl.videoUris.toMutableList()
+                val item = mutable.removeAt(fromIndex)
+                mutable.add(toIndex, item)
+                pl.copy(videoUris = mutable)
+            } else pl
+        }
+        saveCustomPlaylists(updated)
+        return updated
+    }
+
+    private fun saveCustomPlaylists(list: List<VideoPlaylist>) {
+        val arr = JSONArray()
+        list.forEach { pl ->
+            val urisJson = JSONArray()
+            pl.videoUris.forEach { urisJson.put(it) }
+            arr.put(
+                JSONObject().apply {
+                    put("id", pl.id)
+                    put("name", pl.name)
+                    put("description", pl.description)
+                    put("videoUris", urisJson)
+                    put("createdAtMs", pl.createdAtMs)
+                }
+            )
+        }
+        prefs.edit().putString("stage3_custom_playlists_json", arr.toString()).apply()
+    }
+
+    // ========================================================================
+    // STAGE 3 & ONYX: COMPLETE GLOBAL SETTINGS SUITE
+    // ========================================================================
+
+    var dynamicCinemaLastColor: Int
+        get() = prefs.getInt("dynamic_cinema_last_color", 0xFF1E2126.toInt())
+        set(value) {
+            prefs.edit().putInt("dynamic_cinema_last_color", value).apply()
+        }
+
+    var globalSettings: NocturneGlobalSettings
+        get() {
+            val appUiThemeRaw = prefs.getString("app_ui_theme", com.example.model.AppUiTheme.PURE_ONYX.name)
+            val selectedAppIconRaw = prefs.getString("selected_app_icon", com.example.model.AppIconStyle.PURE_ONYX.name)
+            val baseModeRaw = prefs.getString("onyx_base_theme_mode", com.example.model.AppBaseThemeMode.AMOLED.name)
+            val accentRaw = prefs.getString("stage3_set_accent", AccentThemeOption.OBSIDIAN_MONOCHROME.name)
+            val controlsThemeRaw = prefs.getString("onyx_player_controls_theme", com.example.model.PlayerControlsTheme.DEFAULT_ONYX_CLASSIC.name)
+            val sliderThemeRaw = prefs.getString("onyx_player_slider_theme", com.example.model.PlayerSliderTheme.DEFAULT.name)
+            val newTagRaw = prefs.getString("stage3_set_new_tag", NewTagPeriod.DAYS_7.name)
+            val hudStyleRaw = prefs.getString("stage3_set_hud_style", HudGlassStyle.DEEP_OBSIDIAN.name)
+            val orientRaw = prefs.getString("stage3_set_orientation", DefaultOrientationOption.AUTO_VIDEO_ASPECT.name)
+            val cutoutRaw = prefs.getString("stage3_set_cutout", CutoutMode.EXTEND_INTO_CUTOUT.name)
+            val resumeRaw = prefs.getString("stage3_set_resume_mode", ResumeMode.RESUME_AUTOMATICALLY.name)
+            val outChRaw = prefs.getString("stage3_set_audio_out_ch", AudioOutputChannelMode.AUTO.name)
+
+            val savedExtensions = prefs.getStringSet(
+                "stage3_set_enabled_extensions",
+                NocturneGlobalSettings.DEFAULT_VIDEO_EXTENSIONS
+            )?.toSet() ?: NocturneGlobalSettings.DEFAULT_VIDEO_EXTENSIONS
+
+            val hiddenFolders = prefs.getStringSet("stage3_set_hidden_folders", emptySet())?.toSet() ?: emptySet()
+            val hiddenFolderPaths = prefs.getStringSet("onyx_hidden_folder_paths_v1", emptySet())?.toSet() ?: emptySet()
+            val swipeRightRaw = prefs.getString("onyx_video_swipe_right_action", ListSwipeAction.MOVE_TO_VAULT.name)
+            val swipeLeftRaw = prefs.getString("onyx_video_swipe_left_action", ListSwipeAction.DELETE.name)
+            val folderSwipeRightRaw = prefs.getString("onyx_folder_swipe_right_action", FolderSwipeAction.PLAY.name)
+            val folderSwipeLeftRaw = prefs.getString("onyx_folder_swipe_left_action", FolderSwipeAction.HIDE.name)
+            val cornerStyleRaw = prefs.getString("onyx_thumbnail_corner_style", com.example.model.ThumbnailCornerStyle.BALANCED_10DP.name)
+            val rowDensityRaw = prefs.getString("onyx_list_row_density", com.example.model.ListRowDensity.COMFORTABLE.name)
+            val bgPipBehaviorRaw = prefs.getString(
+                "onyx_bg_pip_behavior",
+                com.example.model.BackgroundPipBehavior.AUTO_PIP.name
+            )
+            val pipWindowModeRaw = prefs.getString(
+                "onyx_bg_pip_window_mode",
+                com.example.model.PipWindowMode.SYSTEM_PIP.name
+            )
+
+            val rawSavedAspectRatios = prefs.getStringSet(
+                "onyx_enabled_aspect_ratios_v2",
+                null
+            )?.toSet()
+            val savedAspectRatios = if (rawSavedAspectRatios.isNullOrEmpty()) {
+                NocturneGlobalSettings.DEFAULT_ASPECT_RATIOS
+            } else {
+                rawSavedAspectRatios.mapNotNull { token ->
+                    AspectRatioMode.entries.find {
+                        it.label.equals(token, ignoreCase = true) ||
+                            it.name.equals(token, ignoreCase = true)
+                    }?.label
+                }.toSet().ifEmpty { NocturneGlobalSettings.DEFAULT_ASPECT_RATIOS }
+            }
+
+            val hiddenPlayerToolIds = com.example.model.PlayerToolTile.sanitizeHiddenIds(
+                prefs.getStringSet(KEY_HIDDEN_PLAYER_TOOL_IDS, emptySet())
+            )
+
+            val sanitizedBottomTabs = BottomTab.sanitizeTabs(
+                prefs.getString("onyx_bottom_nav_tabs_v1", null)?.split(",")
+            )
+            val showTopMenuVault = if (prefs.contains(KEY_TOP_MENU_SHOW_VAULT)) {
+                prefs.getBoolean(KEY_TOP_MENU_SHOW_VAULT, true)
+            } else {
+                BottomTab.VAULT !in sanitizedBottomTabs
+            }
+
+            return NocturneGlobalSettings(
+                appUiTheme = com.example.model.AppUiTheme.entries.find { it.name == appUiThemeRaw }
+                    ?: com.example.model.AppUiTheme.PURE_ONYX,
+                selectedAppIcon = com.example.model.AppIconStyle.entries.find { it.name == selectedAppIconRaw }
+                    ?: com.example.model.AppIconStyle.PURE_ONYX,
+                baseThemeMode = com.example.model.AppBaseThemeMode.entries.find { it.name == baseModeRaw }
+                    ?: com.example.model.AppBaseThemeMode.AMOLED,
+                accentTheme = AccentThemeOption.entries.find { it.name == accentRaw }
+                    ?: AccentThemeOption.OBSIDIAN_MONOCHROME,
+                playerControlsTheme = com.example.model.PlayerControlsTheme.entries.find { it.name == controlsThemeRaw }
+                    ?: com.example.model.PlayerControlsTheme.DEFAULT_ONYX_CLASSIC,
+                playerSliderTheme = com.example.model.PlayerSliderTheme.entries.find { it.name == sliderThemeRaw }
+                    ?: com.example.model.PlayerSliderTheme.DEFAULT,
+                hudGlassStyle = HudGlassStyle.fromStorageName(hudStyleRaw),
+                glassBorderGlowIntensity = prefs.getFloat("onyx_glass_border_glow", 0.35f),
+                thumbnailCornerStyle = com.example.model.ThumbnailCornerStyle.entries.find { it.name == cornerStyleRaw }
+                    ?: com.example.model.ThumbnailCornerStyle.BALANCED_10DP,
+                listRowDensity = com.example.model.ListRowDensity.entries.find { it.name == rowDensityRaw }
+                    ?: com.example.model.ListRowDensity.COMFORTABLE,
+                highlightLastMediaInFolder = prefs.getBoolean("stage3_set_highlight_last", true),
+                scrollToLastMedia = prefs.getBoolean("stage3_set_scroll_to_last", false),
+                selectThumbnailToMultiSelect = prefs.getBoolean("stage3_set_select_thumb", false),
+                showFloatingResumeMiniBar = prefs.getBoolean("stage3_set_show_mini_bar", true),
+                smartContextResume = prefs.getBoolean(KEY_SMART_CONTEXT_RESUME, true),
+                bottomNavTabs = sanitizedBottomTabs,
+                navBarMode = NavigationBarMode.fromStorageName(
+                    prefs.getString("onyx_nav_bar_mode_v1", NavigationBarMode.FIXED.name)
+                ),
+                navBarScrollSensitivity = NavBarScrollSensitivity.fromStorageName(
+                    prefs.getString("onyx_nav_bar_scroll_sensitivity_v1", NavBarScrollSensitivity.BALANCED.name)
+                ),
+                navBarShowLabels = prefs.getBoolean("onyx_nav_bar_show_labels_v1", true),
+                pinFirstShortcutToHomeTopBar = prefs.getBoolean("onyx_nav_bar_pin_first_shortcut_v1", false),
+                showTopMenuVault = showTopMenuVault,
+                showTopMenuLibrary = prefs.getBoolean(KEY_TOP_MENU_SHOW_LIBRARY, true),
+                showTopMenuNetworkStream = prefs.getBoolean(KEY_TOP_MENU_SHOW_NETWORK_STREAM, true),
+                navBarHeightPercent = run {
+                    if (prefs.contains("onyx_nav_bar_height_percent_v1")) {
+                        prefs.getInt("onyx_nav_bar_height_percent_v1", 100).coerceIn(75, 130)
+                    } else if (prefs.getBoolean("onyx_nav_bar_compact_height_v1", false)) {
+                        prefs.edit().putInt("onyx_nav_bar_height_percent_v1", 85).apply()
+                        85
+                    } else {
+                        100
+                    }
+                },
+                navBarMaxWidthPercent = prefs.getInt("onyx_nav_bar_max_width_percent_v1", 100).coerceIn(65, 100),
+                navBarButtonSpacingDp = prefs.getInt("onyx_nav_bar_button_spacing_dp_v1", 8).coerceIn(0, 32),
+                appFontPreset = AppFontPreset.fromStorageName(
+                    prefs.getString("onyx_app_font_preset_v1", AppFontPreset.DEFAULT.name)
+                ),
+                customFontFileName = prefs.getString("onyx_custom_font_file_v1", "")?.trim().orEmpty(),
+                customFontDisplayName = prefs.getString("onyx_custom_font_name_v1", "")?.trim().orEmpty(),
+                enableBackdropBlur = prefs.getBoolean(KEY_PERF_ENABLE_BACKDROP_BLUR, true),
+                enableNavBarAnimations = prefs.getBoolean(KEY_PERF_ENABLE_NAV_BAR_ANIMATIONS, true),
+                enableFolderEffects = prefs.getBoolean(KEY_PERF_ENABLE_FOLDER_EFFECTS, true),
+                newTagPeriod = NewTagPeriod.entries.find { it.name == newTagRaw } ?: NewTagPeriod.DAYS_7,
+                hiddenFolderBucketIds = hiddenFolders,
+                hiddenFolderPaths = hiddenFolderPaths,
+                showHiddenFolders = prefs.getBoolean("show_hidden_folders", false),
+                listSwipeGesturesEnabled = prefs.getBoolean("onyx_list_swipe_gestures_enabled", true),
+                videoSwipeRightAction = ListSwipeAction.fromStorageName(
+                    swipeRightRaw,
+                    ListSwipeAction.MOVE_TO_VAULT
+                ),
+                videoSwipeLeftAction = ListSwipeAction.fromStorageName(
+                    swipeLeftRaw,
+                    ListSwipeAction.DELETE
+                ),
+                folderSwipeRightAction = FolderSwipeAction.fromStorageName(
+                    folderSwipeRightRaw,
+                    FolderSwipeAction.PLAY
+                ),
+                folderSwipeLeftAction = FolderSwipeAction.fromStorageName(
+                    folderSwipeLeftRaw,
+                    FolderSwipeAction.HIDE
+                ),
+                swipeHomeFoldersEnabled = prefs.getBoolean("onyx_list_swipe_home_folders_enabled", true),
+                swipeHistoryEnabled = prefs.getBoolean("onyx_list_swipe_history_enabled", true),
+                swipeVaultEnabled = prefs.getBoolean("onyx_list_swipe_private_space_enabled", true),
+                enabledFileExtensions = savedExtensions,
+                showResolutionBadge = prefs.getBoolean("onyx_show_resolution_badge", true),
+                showFileSize = prefs.getBoolean("onyx_show_file_size", true),
+                showFileExtension = prefs.getBoolean("onyx_show_file_extension", true),
+                showNewTag = prefs.getBoolean("onyx_show_new_tag", true),
+                showFolderVideoCount = prefs.getBoolean("onyx_show_folder_video_count", true),
+                showFolderTotalSize = prefs.getBoolean("onyx_show_folder_total_size", true),
+                showFolderNewTag = prefs.getBoolean("onyx_show_folder_new_tag", true),
+                showLastTagOnFolders = prefs.getBoolean("onyx_show_last_tag_on_folders", true),
+                showLastTagOnVideos = prefs.getBoolean("onyx_show_last_tag_on_videos", true),
+                showSubtitleTypeBadge = prefs.getBoolean("onyx_show_subtitle_type_badge", true),
+                showSubtitleTag = prefs.getBoolean("onyx_show_subtitle_tag", true),
+
+                defaultOrientation = DefaultOrientationOption.entries.find { it.name == orientRaw }
+                    ?: DefaultOrientationOption.AUTO_VIDEO_ASPECT,
+                cutoutMode = CutoutMode.entries.find { it.name == cutoutRaw } ?: CutoutMode.EXTEND_INTO_CUTOUT,
+                hideStatusBarInPlayerControls = prefs.getBoolean("onyx_hide_status_bar_in_player", false),
+                edgeAlignedLandscapeHud = prefs.getBoolean("edge_aligned_landscape_hud", false),
+                showScreenLockButton = prefs.getBoolean("stage3_set_show_lock_btn", true),
+                rememberBrightnessAcrossSessions = prefs.getBoolean("onyx_rem_state_screen_brightness", false),
+                rememberManualZoomAllVideos = prefs.getBoolean(KEY_REM_MANUAL_ZOOM_ALL_VIDEOS, false),
+                rememberManualZoomPerVideo = if (prefs.getBoolean(KEY_REM_MANUAL_ZOOM_ALL_VIDEOS, false)) {
+                    false
+                } else {
+                    prefs.getBoolean(KEY_REM_MANUAL_ZOOM_PER_VIDEO, false)
+                },
+                fastKeyframeScrubbing = true,
+                useSeekPreviewCard = true,
+                showChaptersOnPlayer = prefs.getBoolean("onyx_show_chapters_on_player", true),
+                resumeMode = ResumeMode.entries.find { it.name == resumeRaw } ?: ResumeMode.RESUME_AUTOMATICALLY,
+                enabledAspectRatios = savedAspectRatios,
+                rememberState = run {
+                    val speedAll = prefs.getBoolean("onyx_rem_state_speed_all_videos", false)
+                    val speedPerFolder = if (speedAll) {
+                        false
+                    } else {
+                        prefs.getBoolean("onyx_rem_state_speed_per_folder", false)
+                    }
+                    val speedPerVideo = if (speedAll || speedPerFolder) {
+                        false
+                    } else {
+                        prefs.getBoolean("onyx_rem_state_speed_per_video", true)
+                    }
+                    RememberStateConfig(
+                        loopMode = prefs.getBoolean("onyx_rem_state_loop_mode", true),
+                        playbackSpeedPerVideo = speedPerVideo,
+                        aspectRatio = prefs.getBoolean("onyx_rem_state_aspect_ratio", true),
+                        playbackSpeedPerFolder = speedPerFolder,
+                        playbackSpeedAllVideos = speedAll,
+                        backgroundPlay = prefs.getBoolean("onyx_rem_state_background_play", false),
+                        shuffle = prefs.getBoolean("onyx_rem_state_shuffle", false),
+                        mute = prefs.getBoolean("onyx_rem_state_mute", false),
+                        pipMode = prefs.getBoolean("onyx_rem_state_pip_mode", false),
+                        abRepeat = prefs.getBoolean("onyx_rem_state_ab_repeat", false),
+                        equalizer = prefs.getBoolean("onyx_rem_state_equalizer", false),
+                        nightMode = prefs.getBoolean("onyx_rem_state_night_mode", false),
+                        screenBrightness = prefs.getBoolean("onyx_rem_state_screen_brightness", false),
+                        audioTrack = prefs.getBoolean("onyx_rem_state_audio_track", true),
+                        displayAdjustmentsAllVideos = prefs.getBoolean(KEY_REM_DISPLAY_ADJUSTMENTS_ALL_VIDEOS, false)
+                    )
+                },
+                backgroundPipBehavior = com.example.model.BackgroundPipBehavior.entries
+                    .find { it.name == bgPipBehaviorRaw }
+                    ?: com.example.model.BackgroundPipBehavior.AUTO_PIP,
+                pipWindowMode = com.example.model.PipWindowMode.entries
+                    .find { it.name == pipWindowModeRaw }
+                    ?: com.example.model.PipWindowMode.SYSTEM_PIP,
+                smoothSwitchAudioFade = prefs.getBoolean("onyx_bg_pip_smooth_switch_fade", true),
+                pipAutoPauseWhenDismissed = prefs.getBoolean("onyx_bg_pip_pause_on_dismiss", true),
+                popupRememberSizeAndPosition = prefs.getBoolean("onyx_bg_pip_remember_popup_bounds", true),
+
+                hwPlusLocalDefault = prefs.getBoolean("stage3_set_hwplus_local", true),
+                hwPlusNetworkDefault = prefs.getBoolean("stage3_set_hwplus_network", true),
+                tryHwIfHwPlusFails = prefs.getBoolean("stage3_set_try_hw_fallback", true),
+                tryHwPlusIfHwFails = prefs.getBoolean("stage3_set_try_hwplus_fallback", true),
+                hwPlusAudioOnSwVideo = prefs.getBoolean("stage3_set_hwplus_audio_on_sw", true),
+                correctAspectRatio = prefs.getBoolean("stage3_set_correct_ar", true),
+                calibratePlaybackPositionSec = prefs.getFloat("stage3_set_calibrate_sec", 0.00f),
+
+                audioOutputChannelMode = AudioOutputChannelMode.entries.find { it.name == outChRaw }
+                    ?: AudioOutputChannelMode.AUTO,
+                pauseOnAudioFocusLoss = prefs.getBoolean("stage3_set_pause_focus_loss", true),
+                autoPauseOnHeadphoneDisconnect = prefs.getBoolean("stage3_set_pause_headphone", true),
+                preferredAudioLanguage = prefs.getString("onyx_preferred_audio_lang", "")?.trim() ?: "",
+                preferredSubtitleLanguage = prefs.getString("onyx_preferred_subtitle_lang", "")?.trim() ?: "",
+                autoLoadMatchingSrt = prefs.getBoolean("stage3_set_autoload_srt", true),
+                liveDecoderDebugOverlay = prefs.getBoolean("stage3_set_debug_overlay", false),
+                hiddenPlayerToolIds = hiddenPlayerToolIds,
+                showStartupAnimation = prefs.getBoolean(
+                    "onyx_show_startup_animation",
+                    prefs.getBoolean(KEY_SHOW_STARTUP_ANIMATION_FAST, true)
+                )
+            )
+        }
+        set(value) {
+            val safeAspectSet = value.enabledAspectRatios.mapNotNull { token ->
+                AspectRatioMode.entries.find {
+                    it.label.equals(token, ignoreCase = true) ||
+                        it.name.equals(token, ignoreCase = true)
+                }?.label
+            }.toSet().ifEmpty { setOf(AspectRatioMode.FIT.label) }
+            val rem = value.rememberState
+            val normalizedSpeedPerFolder =
+                rem.playbackSpeedPerFolder && !rem.playbackSpeedAllVideos && !rem.playbackSpeedPerVideo
+            val normalizedSpeedAll =
+                rem.playbackSpeedAllVideos && !normalizedSpeedPerFolder && !rem.playbackSpeedPerVideo
+            val normalizedSpeedPer =
+                rem.playbackSpeedPerVideo && !normalizedSpeedAll && !normalizedSpeedPerFolder
+            prefs.edit()
+                .putString("app_ui_theme", value.appUiTheme.name)
+                .putString("selected_app_icon", value.selectedAppIcon.name)
+                .putString("onyx_base_theme_mode", value.baseThemeMode.name)
+                .putString("stage3_set_accent", value.accentTheme.name)
+                .putString("onyx_player_controls_theme", value.playerControlsTheme.name)
+                .putString("onyx_player_slider_theme", value.playerSliderTheme.name)
+                .putString("stage3_set_hud_style", value.hudGlassStyle.name)
+                .putFloat("onyx_glass_border_glow", value.glassBorderGlowIntensity)
+                .putString("onyx_thumbnail_corner_style", value.thumbnailCornerStyle.name)
+                .putString("onyx_list_row_density", value.listRowDensity.name)
+                .putBoolean("stage3_set_highlight_last", value.highlightLastMediaInFolder)
+                .putBoolean("stage3_set_scroll_to_last", value.scrollToLastMedia)
+                .putBoolean("stage3_set_select_thumb", value.selectThumbnailToMultiSelect)
+                .putBoolean("stage3_set_show_mini_bar", value.showFloatingResumeMiniBar)
+                .putBoolean(KEY_SMART_CONTEXT_RESUME, value.smartContextResume)
+                .putString(
+                    "onyx_bottom_nav_tabs_v1",
+                    BottomTab.sanitizeTabs(value.bottomNavTabs.map { it.name }).joinToString(",") { it.name }
+                )
+                .putString("onyx_nav_bar_mode_v1", value.navBarMode.name)
+                .putString("onyx_nav_bar_scroll_sensitivity_v1", value.navBarScrollSensitivity.name)
+                .putBoolean("onyx_nav_bar_show_labels_v1", value.navBarShowLabels)
+                .putBoolean("onyx_nav_bar_pin_first_shortcut_v1", value.pinFirstShortcutToHomeTopBar)
+                .putBoolean(KEY_TOP_MENU_SHOW_VAULT, value.showTopMenuVault)
+                .putBoolean(KEY_TOP_MENU_SHOW_LIBRARY, value.showTopMenuLibrary)
+                .putBoolean(KEY_TOP_MENU_SHOW_NETWORK_STREAM, value.showTopMenuNetworkStream)
+                .putInt("onyx_nav_bar_height_percent_v1", value.navBarHeightPercent.coerceIn(75, 130))
+                .putInt("onyx_nav_bar_max_width_percent_v1", value.navBarMaxWidthPercent.coerceIn(65, 100))
+                .putInt("onyx_nav_bar_button_spacing_dp_v1", value.navBarButtonSpacingDp.coerceIn(0, 32))
+                .putString("onyx_app_font_preset_v1", value.appFontPreset.name)
+                .putString("onyx_custom_font_file_v1", value.customFontFileName.trim())
+                .putString("onyx_custom_font_name_v1", value.customFontDisplayName.trim())
+                .putBoolean(KEY_PERF_ENABLE_BACKDROP_BLUR, value.enableBackdropBlur)
+                .putBoolean(KEY_PERF_ENABLE_NAV_BAR_ANIMATIONS, value.enableNavBarAnimations)
+                .putBoolean(KEY_PERF_ENABLE_FOLDER_EFFECTS, value.enableFolderEffects)
+                .putString("stage3_set_new_tag", value.newTagPeriod.name)
+                .putStringSet("stage3_set_hidden_folders", value.hiddenFolderBucketIds)
+                .putStringSet("onyx_hidden_folder_paths_v1", value.hiddenFolderPaths)
+                .putBoolean("show_hidden_folders", value.showHiddenFolders)
+                .putBoolean("onyx_list_swipe_gestures_enabled", value.listSwipeGesturesEnabled)
+                .putString("onyx_video_swipe_right_action", value.videoSwipeRightAction.name)
+                .putString("onyx_video_swipe_left_action", value.videoSwipeLeftAction.name)
+                .putString("onyx_folder_swipe_right_action", value.folderSwipeRightAction.name)
+                .putString("onyx_folder_swipe_left_action", value.folderSwipeLeftAction.name)
+                .putBoolean("onyx_list_swipe_home_folders_enabled", value.swipeHomeFoldersEnabled)
+                .putBoolean("onyx_list_swipe_history_enabled", value.swipeHistoryEnabled)
+                .putBoolean("onyx_list_swipe_private_space_enabled", value.swipeVaultEnabled)
+                .putStringSet("stage3_set_enabled_extensions", value.enabledFileExtensions)
+                .putBoolean("onyx_show_resolution_badge", value.showResolutionBadge)
+                .putBoolean("onyx_show_file_size", value.showFileSize)
+                .putBoolean("onyx_show_file_extension", value.showFileExtension)
+                .putBoolean("onyx_show_new_tag", value.showNewTag)
+                .putBoolean("onyx_show_folder_video_count", value.showFolderVideoCount)
+                .putBoolean("onyx_show_folder_total_size", value.showFolderTotalSize)
+                .putBoolean("onyx_show_folder_new_tag", value.showFolderNewTag)
+                .putBoolean("onyx_show_last_tag_on_folders", value.showLastTagOnFolders)
+                .putBoolean("onyx_show_last_tag_on_videos", value.showLastTagOnVideos)
+                .putBoolean("onyx_show_subtitle_type_badge", value.showSubtitleTypeBadge)
+                .putBoolean("onyx_show_subtitle_tag", value.showSubtitleTag)
+                .putString("stage3_set_orientation", value.defaultOrientation.name)
+                .putString("stage3_set_cutout", value.cutoutMode.name)
+                .putBoolean("onyx_hide_status_bar_in_player", value.hideStatusBarInPlayerControls)
+                .putBoolean("edge_aligned_landscape_hud", value.edgeAlignedLandscapeHud)
+                .putBoolean("stage3_set_show_lock_btn", value.showScreenLockButton)
+                .putBoolean("stage3_set_rem_brightness", rem.screenBrightness)
+                .putBoolean(
+                    KEY_REM_MANUAL_ZOOM_ALL_VIDEOS,
+                    value.rememberManualZoomAllVideos && !value.rememberManualZoomPerVideo
+                )
+                .putBoolean(
+                    KEY_REM_MANUAL_ZOOM_PER_VIDEO,
+                    value.rememberManualZoomPerVideo && !value.rememberManualZoomAllVideos
+                )
+                .putBoolean("onyx_rem_state_loop_mode", rem.loopMode)
+                .putBoolean("onyx_rem_state_speed_per_video", normalizedSpeedPer)
+                .putBoolean("onyx_rem_state_aspect_ratio", rem.aspectRatio)
+                .putBoolean("onyx_rem_state_speed_per_folder", normalizedSpeedPerFolder)
+                .putBoolean("onyx_rem_state_speed_all_videos", normalizedSpeedAll)
+                .putBoolean("onyx_rem_state_background_play", rem.backgroundPlay)
+                .putBoolean("onyx_rem_state_shuffle", rem.shuffle)
+                .putBoolean("onyx_rem_state_mute", rem.mute)
+                .putBoolean("onyx_rem_state_pip_mode", rem.pipMode)
+                .putBoolean("onyx_rem_state_ab_repeat", rem.abRepeat)
+                .putBoolean("onyx_rem_state_equalizer", rem.equalizer)
+                .putBoolean("onyx_rem_state_night_mode", rem.nightMode)
+                .putBoolean("onyx_rem_state_screen_brightness", rem.screenBrightness)
+                .putBoolean("onyx_rem_state_audio_track", rem.audioTrack)
+                .putBoolean(KEY_REM_DISPLAY_ADJUSTMENTS_ALL_VIDEOS, rem.displayAdjustmentsAllVideos)
+                .putBoolean("stage3_set_fast_scrub", value.fastKeyframeScrubbing)
+                .putBoolean("onyx_use_seek_preview_card", value.useSeekPreviewCard)
+                .putBoolean("onyx_show_chapters_on_player", value.showChaptersOnPlayer)
+                .putString("stage3_set_resume_mode", value.resumeMode.name)
+                .putStringSet("onyx_enabled_aspect_ratios_v2", safeAspectSet)
+                .putString("onyx_bg_pip_behavior", value.backgroundPipBehavior.name)
+                .putString("onyx_bg_pip_window_mode", value.pipWindowMode.name)
+                .putBoolean("onyx_bg_pip_smooth_switch_fade", value.smoothSwitchAudioFade)
+                .putBoolean("onyx_bg_pip_pause_on_dismiss", value.pipAutoPauseWhenDismissed)
+                .putBoolean("onyx_bg_pip_remember_popup_bounds", value.popupRememberSizeAndPosition)
+                .putBoolean("stage3_set_hwplus_local", value.hwPlusLocalDefault)
+                .putBoolean("stage3_set_hwplus_network", value.hwPlusNetworkDefault)
+                .putBoolean("stage3_set_try_hw_fallback", value.tryHwIfHwPlusFails)
+                .putBoolean("stage3_set_try_hwplus_fallback", value.tryHwPlusIfHwFails)
+                .putBoolean("stage3_set_hwplus_audio_on_sw", value.hwPlusAudioOnSwVideo)
+                .putBoolean("stage3_set_correct_ar", value.correctAspectRatio)
+                .putFloat("stage3_set_calibrate_sec", value.calibratePlaybackPositionSec)
+                .putString("stage3_set_audio_out_ch", value.audioOutputChannelMode.name)
+                .putBoolean("stage3_set_pause_focus_loss", value.pauseOnAudioFocusLoss)
+                .putBoolean("stage3_set_pause_headphone", value.autoPauseOnHeadphoneDisconnect)
+                .putString("onyx_preferred_audio_lang", value.preferredAudioLanguage.trim().lowercase(Locale.US))
+                .putString("onyx_preferred_subtitle_lang", value.preferredSubtitleLanguage.trim().lowercase(Locale.US))
+                .putBoolean("stage3_set_autoload_srt", value.autoLoadMatchingSrt)
+                .putBoolean("stage3_set_debug_overlay", value.liveDecoderDebugOverlay)
+                .putStringSet(
+                    KEY_HIDDEN_PLAYER_TOOL_IDS,
+                    com.example.model.PlayerToolTile.sanitizeHiddenIds(value.hiddenPlayerToolIds)
+                )
+                .putBoolean("onyx_show_startup_animation", value.showStartupAnimation)
+                .putBoolean(KEY_SHOW_STARTUP_ANIMATION_FAST, value.showStartupAnimation)
+                .apply()
+        }
+
+    fun setShowHiddenFoldersPref(enabled: Boolean) {
+        prefs.edit().putBoolean("show_hidden_folders", enabled).apply()
+    }
+
+    var favoriteStreamUris: Set<String>
+        get() = prefs.getStringSet("stage3_favorite_stream_uris", emptySet())?.toSet() ?: emptySet()
+        set(value) {
+            prefs.edit().putStringSet("stage3_favorite_stream_uris", value.toSet()).apply()
+        }
+
+    fun toggleFavoriteStream(uriString: String): Set<String> {
+        val cur = favoriteStreamUris.toMutableSet()
+        if (!cur.add(uriString)) cur.remove(uriString)
+        favoriteStreamUris = cur
+        return cur
+    }
+
+    fun resetAllSettingsToFactoryDefaults() {
+        defaultDecoderMode = DecoderMode.HW_PLUS
+        viewMode = ViewMode.ALL_FOLDERS
+        layoutMode = LayoutMode.LIST
+        folderViewMode = FolderViewMode.CLEAN_LIST
+        folderLayoutStyles = FolderLayoutStyles()
+        sortField = SortField.DATE
+        sortOrder = SortOrder.NEWEST_FIRST
+        folderSortField = SortField.DATE
+        folderSortOrder = SortOrder.NEWEST_FIRST
+        videoSortField = SortField.DATE
+        videoSortOrder = SortOrder.NEWEST_FIRST
+        doubleTapSkipSeconds = 10
+        volumeBoostEnabled = true
+        extendedVolumeBoostEnabled = false
+        backgroundPlayEnabled = false
+        nightModeEnabled = false
+        savedLoopMode = LoopMode.OFF
+        globalPlaybackSpeed = 1.0f
+        savedShuffleEnabled = false
+        savedMuteEnabled = false
+        savedPipPreferenceEnabled = false
+        swAudioPreferred = false
+        stereoMode = StereoMode.STEREO
+        audioSyncOffsetMs = 0L
+        avSyncEnabled = true
+        dialogueDrcEnabled = false
+        eqEnabled = false
+        eqPreset = EqPreset.FLAT
+        bassBoostStrength = 0
+        for (bandIdx in 0..4) {
+            setSavedEqBandLevel(bandIdx, 0)
+        }
+        subtitleSyncOffsetMs = 0L
+        subtitleSpeedMultiplier = 1.0f
+        subtitleCustomization = SubtitleCustomization()
+        videoDisplaySettings = VideoDisplaySettings()
+        gestureConfig = GestureCustomizationConfig()
+        globalSettings = NocturneGlobalSettings()
+        playerAspectLandscape = AspectRatioMode.FIT
+        playerAspectPortrait = AspectRatioMode.FIT
+        pinnedRibbonIds = QuickActionItem.entries.filter { it.defaultPinned }.map { it.id }
+        saveHudSlotAssignments(HudSlotPosition.entries.associateWith { it.defaultItem })
+        clearSavedPopupWindowBounds()
+    }
+
+    var savedPopupWidthPx: Int
+        get() = prefs.getInt("onyx_popup_width_px", -1)
+        set(value) {
+            prefs.edit().putInt("onyx_popup_width_px", value).apply()
+        }
+
+    var savedPopupX: Int
+        get() = prefs.getInt("onyx_popup_pos_x", Int.MIN_VALUE)
+        set(value) {
+            prefs.edit().putInt("onyx_popup_pos_x", value).apply()
+        }
+
+    var savedPopupY: Int
+        get() = prefs.getInt("onyx_popup_pos_y", Int.MIN_VALUE)
+        set(value) {
+            prefs.edit().putInt("onyx_popup_pos_y", value).apply()
+        }
+
+    fun clearSavedPopupWindowBounds() {
+        prefs.edit()
+            .remove("onyx_popup_width_px")
+            .remove("onyx_popup_pos_x")
+            .remove("onyx_popup_pos_y")
+            .apply()
+    }
+
+    // ========================================================================
+    // BOOKMARKS, PROGRESS & STREAM PERSISTENCE
+    // ========================================================================
+
+    fun getBookmarks(uriString: String): List<VideoBookmark> {
+        val raw = prefs.getString(bookmarkKey(uriString), null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    add(
+                        VideoBookmark(
+                            id = obj.getString("id"),
+                            videoUriString = uriString,
+                            positionMs = obj.getLong("positionMs"),
+                            label = obj.getString("label"),
+                            createdAtMs = obj.optLong("createdAtMs", 0L)
+                        )
+                    )
+                }
+            }.sortedBy { it.positionMs }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun addBookmark(uriString: String, positionMs: Long, label: String): List<VideoBookmark> {
+        val current = getBookmarks(uriString).toMutableList()
+        val newBookmark = VideoBookmark(
+            id = "bm_${System.currentTimeMillis()}_${positionMs}",
+            videoUriString = uriString,
+            positionMs = positionMs,
+            label = label.ifBlank { "Bookmark at ${com.example.model.formatDuration(positionMs)}" },
+            createdAtMs = System.currentTimeMillis()
+        )
+        current.add(newBookmark)
+        val sorted = current.sortedBy { it.positionMs }
+        saveBookmarkList(uriString, sorted)
+        return sorted
+    }
+
+    fun deleteBookmark(uriString: String, bookmarkId: String): List<VideoBookmark> {
+        val updated = getBookmarks(uriString).filterNot { it.id == bookmarkId }
+        saveBookmarkList(uriString, updated)
+        return updated
+    }
+
+    private fun saveBookmarkList(uriString: String, list: List<VideoBookmark>) {
+        val arr = JSONArray()
+        list.forEach { bm ->
+            arr.put(
+                JSONObject().apply {
+                    put("id", bm.id)
+                    put("positionMs", bm.positionMs)
+                    put("label", bm.label)
+                    put("createdAtMs", bm.createdAtMs)
+                }
+            )
+        }
+        prefs.edit().putString(bookmarkKey(uriString), arr.toString()).apply()
+    }
+
+    private fun bookmarkKey(uriString: String): String = "video_bookmarks_${uriString.hashCode()}"
+
+    @Volatile
+    private var cachedAllSavedProgressEntries: List<SavedVideoProgress>? = null
+
+    @Volatile
+    private var cachedSavedProgressByUri: Map<String, SavedVideoProgress>? = null
+
+    private fun invalidateSavedProgressCache() {
+        cachedAllSavedProgressEntries = null
+        cachedSavedProgressByUri = null
+    }
+
+    fun saveVideoProgress(
+        uri: Uri,
+        title: String,
+        folderName: String,
+        positionMs: Long,
+        durationMs: Long,
+        incrementPlayCount: Boolean = false,
+        displayName: String = "",
+        sizeBytes: Long = -1L
+    ) {
+        val key = uri.toString()
+        val existing = getVideoProgress(key)
+        val newWatchCount = (existing?.watchCount ?: 0) + if (incrementPlayCount) 1 else 0
+        val now = System.currentTimeMillis()
+        val effectiveDisplayName = displayName.trim().ifEmpty { existing?.displayName.orEmpty() }
+        val effectiveTitle = title.trim().ifEmpty { existing?.title.orEmpty() }
+        val effectiveSizeBytes = if (sizeBytes > 0L) sizeBytes else (existing?.sizeBytes ?: -1L)
+        val obj = JSONObject().apply {
+            put("uriString", key)
+            put("positionMs", positionMs.coerceAtLeast(0L))
+            put("durationMs", if (durationMs > 0L) durationMs else (existing?.durationMs ?: 0L))
+            put("watchCount", newWatchCount.coerceAtLeast(1))
+            put("lastPlayedTimestamp", now)
+            if (effectiveDisplayName.isNotEmpty()) {
+                put("displayName", effectiveDisplayName)
+            }
+            if (effectiveTitle.isNotEmpty()) {
+                put("title", effectiveTitle)
+            }
+            if (effectiveSizeBytes > 0L) {
+                put("sizeBytes", effectiveSizeBytes)
+            }
+            if (existing?.explicitWatched != null) {
+                put("explicitWatched", existing.explicitWatched)
+            }
+        }
+        val editor = prefs.edit().putString(progressKey(key), obj.toString())
+        val isNetworkStream = key.startsWith("http://", ignoreCase = true) ||
+            key.startsWith("https://", ignoreCase = true) ||
+            folderName.equals("Network Stream", ignoreCase = true) ||
+            folderName.equals("Custom Streams", ignoreCase = true)
+        val isVaultItem = lockedVaultUris.contains(key) || OnyxVaultHeaderLock.isVaultPath(key)
+        if (!isVaultItem && !isNetworkStream) {
+            editor
+                .putString(KEY_LAST_PLAYED_URI, key)
+                .putString(KEY_LAST_PUBLIC_LOCAL_VIDEO_URI, key)
+                .putString(KEY_LAST_PLAYED_TITLE, title)
+                .putString(KEY_LAST_PLAYED_FOLDER, folderName)
+        }
+        editor.apply()
+        invalidateSavedProgressCache()
+        if (incrementPlayCount) {
+            totalPlaysCount += 1
+        }
+    }
+
+    /**
+     * Updates ONLY a previously matched internal video's saved playback position without touching
+     * KEY_LAST_PLAYED_URI / KEY_LAST_PUBLIC_LOCAL_VIDEO_URI (so Floating Resume FAB is never hijacked).
+     */
+    fun saveMatchedInternalProgressOnly(
+        uriString: String,
+        positionMs: Long,
+        durationMs: Long,
+        displayName: String = "",
+        sizeBytes: Long = -1L
+    ) {
+        val key = uriString.trim()
+        if (key.isEmpty()) return
+        val existing = getVideoProgress(key)
+        val effectiveDisplayName = displayName.trim().ifEmpty { existing?.displayName.orEmpty() }
+        val effectiveTitle = existing?.title?.takeIf { it.isNotBlank() }
+            ?: effectiveDisplayName.substringBeforeLast('.').ifBlank { effectiveDisplayName }
+        val effectiveSizeBytes = if (sizeBytes > 0L) sizeBytes else (existing?.sizeBytes ?: -1L)
+        val obj = JSONObject().apply {
+            put("uriString", key)
+            put("positionMs", positionMs.coerceAtLeast(0L))
+            put("durationMs", if (durationMs > 0L) durationMs else (existing?.durationMs ?: 0L))
+            put("watchCount", (existing?.watchCount ?: 1).coerceAtLeast(1))
+            put("lastPlayedTimestamp", existing?.lastPlayedTimestamp?.takeIf { it > 0L } ?: System.currentTimeMillis())
+            if (effectiveDisplayName.isNotEmpty()) {
+                put("displayName", effectiveDisplayName)
+            }
+            if (effectiveTitle.isNotEmpty()) {
+                put("title", effectiveTitle)
+            }
+            if (effectiveSizeBytes > 0L) {
+                put("sizeBytes", effectiveSizeBytes)
+            }
+            if (existing?.explicitWatched != null) {
+                put("explicitWatched", existing.explicitWatched)
+            }
+        }
+        prefs.edit().putString(progressKey(key), obj.toString()).apply()
+        invalidateSavedProgressCache()
+    }
+
+    fun externalFallbackPositionKey(displayName: String, sizeBytes: Long): String {
+        val cleanName = displayName.trim().lowercase(Locale.US)
+        return "ext_pos_${cleanName}_${sizeBytes}"
+    }
+
+    /**
+     * Saves lightweight resume position for external File Manager launches, capped to the most recent 50 entries.
+     */
+    fun saveExternalFallbackPosition(
+        displayName: String,
+        sizeBytes: Long,
+        positionMs: Long,
+        durationMs: Long
+    ) {
+        val cleanName = displayName.trim()
+        if (cleanName.isEmpty() || positionMs <= 1_000L) return
+        val key = externalFallbackPositionKey(cleanName, sizeBytes)
+        val now = System.currentTimeMillis()
+        val payload = JSONObject().apply {
+            put("positionMs", positionMs.coerceAtLeast(0L))
+            put("durationMs", durationMs.coerceAtLeast(0L))
+            put("updatedAtMs", now)
+            put("displayName", cleanName)
+            put("sizeBytes", sizeBytes)
+        }.toString()
+
+        val currentOrder = getExternalFallbackKeyOrder().toMutableList()
+        currentOrder.remove(key)
+        currentOrder.add(key)
+
+        val editor = prefs.edit().putString(key, payload)
+        while (currentOrder.size > MAX_EXTERNAL_FALLBACK_POSITIONS) {
+            val evictedKey = currentOrder.removeAt(0)
+            editor.remove(evictedKey)
+        }
+        val orderArr = JSONArray()
+        currentOrder.forEach { orderArr.put(it) }
+        editor.putString(KEY_EXTERNAL_POS_LRU_ORDER, orderArr.toString())
+        editor.apply()
+    }
+
+    fun getExternalFallbackPosition(
+        displayName: String,
+        sizeBytes: Long
+    ): ExternalFallbackPosition? {
+        val cleanName = displayName.trim()
+        if (cleanName.isEmpty()) return null
+        val exactKey = externalFallbackPositionKey(cleanName, sizeBytes)
+        parseExternalFallbackJson(prefs.getString(exactKey, null))?.let { return it }
+
+        // Normalized filename fallback (extension-stripped, case-insensitive) ONLY when sizeBytes <= 0
+        if (sizeBytes <= 0L) {
+            val targetStem = cleanName.substringBeforeLast('.').ifBlank { cleanName }.lowercase(Locale.US)
+            var bestMatch: ExternalFallbackPosition? = null
+            for (key in getExternalFallbackKeyOrder().asReversed()) {
+                val raw = prefs.getString(key, null) ?: continue
+                val obj = runCatching { JSONObject(raw) }.getOrNull() ?: continue
+                val storedName = obj.optString("displayName", "").trim()
+                val storedStem = storedName.substringBeforeLast('.').ifBlank { storedName }.lowercase(Locale.US)
+                if (storedName.equals(cleanName, ignoreCase = true) ||
+                    (targetStem.isNotEmpty() && storedStem == targetStem)
+                ) {
+                    val parsed = parseExternalFallbackJson(raw)
+                    if (parsed != null && (bestMatch == null || parsed.updatedAtMs > bestMatch.updatedAtMs)) {
+                        bestMatch = parsed
+                    }
+                }
+            }
+            return bestMatch
+        }
+        return null
+    }
+
+    private fun getExternalFallbackKeyOrder(): List<String> {
+        val raw = prefs.getString(KEY_EXTERNAL_POS_LRU_ORDER, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    val k = arr.optString(i, "")
+                    if (k.startsWith("ext_pos_")) add(k)
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun parseExternalFallbackJson(raw: String?): ExternalFallbackPosition? {
+        if (raw.isNullOrBlank()) return null
+        return try {
+            val obj = JSONObject(raw)
+            ExternalFallbackPosition(
+                positionMs = obj.optLong("positionMs", 0L),
+                durationMs = obj.optLong("durationMs", 0L),
+                updatedAtMs = obj.optLong("updatedAtMs", 0L)
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun getAllSavedVideoProgressEntries(): List<SavedVideoProgress> {
+        cachedAllSavedProgressEntries?.let { return it }
+        val result = mutableListOf<SavedVideoProgress>()
+        prefs.all.forEach { (key, value) ->
+            if (key.startsWith("video_progress_") && value is String) {
+                try {
+                    val obj = JSONObject(value)
+                    val uriStr = obj.optString("uriString", "")
+                    val explicit = if (obj.has("explicitWatched")) obj.getBoolean("explicitWatched") else null
+                    result.add(
+                        SavedVideoProgress(
+                            uriString = uriStr,
+                            positionMs = obj.optLong("positionMs", 0L),
+                            durationMs = obj.optLong("durationMs", 0L),
+                            watchCount = obj.optInt("watchCount", 0),
+                            lastPlayedTimestamp = obj.optLong("lastPlayedTimestamp", 0L),
+                            explicitWatched = explicit,
+                            displayName = obj.optString("displayName", ""),
+                            title = obj.optString("title", ""),
+                            sizeBytes = obj.optLong("sizeBytes", -1L)
+                        )
+                    )
+                } catch (_: Exception) {
+                }
+            }
+        }
+        val immutable = result.toList()
+        cachedAllSavedProgressEntries = immutable
+        val byUri = HashMap<String, SavedVideoProgress>(immutable.size * 2)
+        immutable.forEach { entry ->
+            if (entry.uriString.isNotBlank()) {
+                byUri[entry.uriString] = entry
+            }
+        }
+        cachedSavedProgressByUri = byUri
+        return immutable
+    }
+
+    /**
+     * O(1) snapshot map of all persisted video watch progress keyed by URI string.
+     * Avoids per-row SharedPreferences + JSONObject parsing inside MediaStore scan loops.
+     */
+    fun getAllSavedProgressMap(): Map<String, SavedVideoProgress> {
+        cachedSavedProgressByUri?.let { return it }
+        getAllSavedVideoProgressEntries()
+        return cachedSavedProgressByUri ?: emptyMap()
+    }
+
+    fun setExplicitWatched(uri: Uri, watched: Boolean) {
+        val key = uri.toString()
+        val existing = getVideoProgress(key)
+        val obj = JSONObject().apply {
+            put("uriString", key)
+            put("positionMs", if (watched) (existing?.durationMs ?: 0L) else 0L)
+            put("durationMs", existing?.durationMs ?: 0L)
+            put("watchCount", existing?.watchCount ?: if (watched) 1 else 0)
+            put("lastPlayedTimestamp", existing?.lastPlayedTimestamp ?: System.currentTimeMillis())
+            put("explicitWatched", watched)
+            if (!existing?.displayName.isNullOrBlank()) {
+                put("displayName", existing?.displayName)
+            }
+            if (!existing?.title.isNullOrBlank()) {
+                put("title", existing?.title)
+            }
+            if ((existing?.sizeBytes ?: -1L) > 0L) {
+                put("sizeBytes", existing?.sizeBytes)
+            }
+        }
+        prefs.edit().putString(progressKey(key), obj.toString()).apply()
+        invalidateSavedProgressCache()
+    }
+
+    fun clearExplicitWatchedIfSet(uri: Uri) {
+        val key = uri.toString()
+        val existing = getVideoProgress(key) ?: return
+        if (existing.explicitWatched == null) return
+        val obj = JSONObject().apply {
+            put("uriString", key)
+            put("positionMs", existing.positionMs)
+            put("durationMs", existing.durationMs)
+            put("watchCount", existing.watchCount)
+            put("lastPlayedTimestamp", existing.lastPlayedTimestamp)
+            if (existing.displayName.isNotBlank()) {
+                put("displayName", existing.displayName)
+            }
+            if (existing.title.isNotBlank()) {
+                put("title", existing.title)
+            }
+            if (existing.sizeBytes > 0L) {
+                put("sizeBytes", existing.sizeBytes)
+            }
+        }
+        prefs.edit().putString(progressKey(key), obj.toString()).apply()
+        invalidateSavedProgressCache()
+    }
+
+    private fun isPublicContextResumeUri(uriString: String): Boolean {
+        val clean = uriString.trim()
+        if (clean.isEmpty()) return false
+        if (clean.startsWith("http://", ignoreCase = true) ||
+            clean.startsWith("https://", ignoreCase = true) ||
+            clean.startsWith("rtsp://", ignoreCase = true)
+        ) {
+            return false
+        }
+        if (clean.contains(".onyx_vault", ignoreCase = true) ||
+            OnyxVaultHeaderLock.isVaultPath(clean) ||
+            lockedVaultUris.contains(clean)
+        ) {
+            return false
+        }
+        return true
+    }
+
+    private fun readBoundedStringMap(prefKey: String): LinkedHashMap<String, String> {
+        val raw = prefs.getString(prefKey, null) ?: return LinkedHashMap()
+        return try {
+            val obj = JSONObject(raw)
+            val result = LinkedHashMap<String, String>()
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next().trim()
+                val v = obj.optString(k, "").trim()
+                if (k.isNotEmpty() && v.isNotEmpty()) {
+                    result[k] = v
+                }
+            }
+            result
+        } catch (_: Exception) {
+            LinkedHashMap()
+        }
+    }
+
+    private fun recordBoundedContextEntry(prefKey: String, mapKey: String, uriString: String) {
+        val cleanKey = mapKey.trim()
+        val cleanUri = uriString.trim()
+        if (cleanKey.isEmpty() || !isPublicContextResumeUri(cleanUri)) return
+        val map = readBoundedStringMap(prefKey)
+        map.remove(cleanKey)
+        map[cleanKey] = cleanUri
+        while (map.size > MAX_CONTEXT_LAST_PLAYED_ENTRIES) {
+            val oldest = map.keys.firstOrNull() ?: break
+            map.remove(oldest)
+        }
+        val obj = JSONObject()
+        map.forEach { (k, v) -> obj.put(k, v) }
+        prefs.edit().putString(prefKey, obj.toString()).apply()
+    }
+
+    fun getFolderLastPlayedMap(): Map<String, String> =
+        readBoundedStringMap(KEY_FOLDER_LAST_PLAYED_MAP)
+
+    fun getFolderLastPlayedUri(bucketId: String): String? {
+        val cleanKey = bucketId.trim()
+        if (cleanKey.isEmpty()) return null
+        return readBoundedStringMap(KEY_FOLDER_LAST_PLAYED_MAP)[cleanKey]
+    }
+
+    fun recordFolderLastPlayed(bucketId: String, uriString: String) {
+        recordBoundedContextEntry(KEY_FOLDER_LAST_PLAYED_MAP, bucketId, uriString)
+    }
+
+    fun getPlaylistLastPlayedMap(): Map<String, String> =
+        readBoundedStringMap(KEY_PLAYLIST_LAST_PLAYED_MAP)
+
+    fun getPlaylistLastPlayedUri(playlistId: String): String? {
+        val cleanKey = playlistId.trim()
+        if (cleanKey.isEmpty()) return null
+        return readBoundedStringMap(KEY_PLAYLIST_LAST_PLAYED_MAP)[cleanKey]
+    }
+
+    fun recordPlaylistLastPlayed(playlistId: String, uriString: String) {
+        recordBoundedContextEntry(KEY_PLAYLIST_LAST_PLAYED_MAP, playlistId, uriString)
+    }
+
+    fun getVideoProgress(uriString: String): SavedVideoProgress? {
+        val raw = prefs.getString(progressKey(uriString), null) ?: return null
+        return try {
+            val obj = JSONObject(raw)
+            val explicit = if (obj.has("explicitWatched")) obj.getBoolean("explicitWatched") else null
+            SavedVideoProgress(
+                uriString = obj.optString("uriString", uriString).ifBlank { uriString },
+                positionMs = obj.optLong("positionMs", 0L),
+                durationMs = obj.optLong("durationMs", 0L),
+                watchCount = obj.optInt("watchCount", 0),
+                lastPlayedTimestamp = obj.optLong("lastPlayedTimestamp", 0L),
+                explicitWatched = explicit,
+                displayName = obj.optString("displayName", ""),
+                title = obj.optString("title", ""),
+                sizeBytes = obj.optLong("sizeBytes", -1L)
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun clearWatchHistory() {
+        val editor = prefs.edit()
+        prefs.all.keys.filter { it.startsWith("video_progress_") }.forEach { key ->
+            editor.remove(key)
+        }
+        editor.remove(KEY_LAST_PLAYED_URI)
+        editor.remove(KEY_LAST_PUBLIC_LOCAL_VIDEO_URI)
+        editor.remove(KEY_LAST_PLAYED_TITLE)
+        editor.remove(KEY_LAST_PLAYED_FOLDER)
+        editor.apply()
+        invalidateSavedProgressCache()
+    }
+
+    fun removeVideoFromHistory(uriString: String) {
+        removeVideosFromHistoryBatch(listOf(uriString))
+    }
+
+    fun removeVideosFromHistoryBatch(uriStrings: Collection<String>) {
+        if (uriStrings.isEmpty()) return
+        val deadSet = uriStrings.toSet()
+        val editor = prefs.edit()
+        deadSet.forEach { uriString ->
+            editor.remove(progressKey(uriString))
+        }
+        if (lastPlayedUri in deadSet) {
+            editor.remove(KEY_LAST_PLAYED_URI)
+            editor.remove(KEY_LAST_PLAYED_TITLE)
+            editor.remove(KEY_LAST_PLAYED_FOLDER)
+        }
+        if (lastPublicLocalVideoUri in deadSet) {
+            editor.remove(KEY_LAST_PUBLIC_LOCAL_VIDEO_URI)
+        }
+        editor.apply()
+        invalidateSavedProgressCache()
+    }
+
+    fun restoreVideoProgressSnapshot(snapshot: SavedVideoProgress) {
+        val key = snapshot.uriString.trim()
+        if (key.isEmpty()) return
+        val obj = JSONObject().apply {
+            put("uriString", key)
+            put("positionMs", snapshot.positionMs.coerceAtLeast(0L))
+            put("durationMs", snapshot.durationMs.coerceAtLeast(0L))
+            put("watchCount", snapshot.watchCount.coerceAtLeast(1))
+            put("lastPlayedTimestamp", snapshot.lastPlayedTimestamp)
+            if (snapshot.displayName.isNotBlank()) {
+                put("displayName", snapshot.displayName)
+            }
+            if (snapshot.title.isNotBlank()) {
+                put("title", snapshot.title)
+            }
+            if (snapshot.sizeBytes > 0L) {
+                put("sizeBytes", snapshot.sizeBytes)
+            }
+            if (snapshot.explicitWatched != null) {
+                put("explicitWatched", snapshot.explicitWatched)
+            }
+        }
+        prefs.edit().putString(progressKey(key), obj.toString()).apply()
+        invalidateSavedProgressCache()
+    }
+
+    @Volatile
+    private var cachedCustomVideoTitles: Map<String, String>? = null
+
+    private fun invalidateCustomVideoTitlesCache() {
+        cachedCustomVideoTitles = null
+    }
+
+    fun getCustomVideoTitlesSnapshot(): Map<String, String> {
+        cachedCustomVideoTitles?.let { return it }
+        val result = HashMap<String, String>()
+        prefs.all.forEach { (key, value) ->
+            if (key.startsWith("onyx_custom_title_") && value is String && value.isNotBlank()) {
+                result[key] = value
+            }
+        }
+        cachedCustomVideoTitles = result
+        return result
+    }
+
+    fun customTitleKeyFor(uriString: String): String = "onyx_custom_title_${uriString.hashCode()}"
+
+    fun setCustomVideoTitle(uriString: String, newTitle: String) {
+        val cleaned = newTitle.trim()
+        if (cleaned.isNotEmpty()) {
+            prefs.edit().putString(customTitleKeyFor(uriString), cleaned).apply()
+            invalidateCustomVideoTitlesCache()
+            if (lastPlayedUri == uriString) {
+                lastPlayedTitle = cleaned
+            }
+        }
+    }
+
+    fun getCustomVideoTitle(uriString: String): String? {
+        return getCustomVideoTitlesSnapshot()[customTitleKeyFor(uriString)]
+    }
+
+    var deletedVideoUris: Set<String>
+        get() = prefs.getStringSet("onyx_deleted_video_uris", emptySet())?.toSet() ?: emptySet()
+        set(value) {
+            prefs.edit().putStringSet("onyx_deleted_video_uris", value.toSet()).apply()
+        }
+
+    fun markVideoDeleted(uriString: String) {
+        val updated = deletedVideoUris.toMutableSet().apply { add(uriString) }
+        deletedVideoUris = updated
+        removeVideoFromHistory(uriString)
+        removeCustomStream(uriString)
+    }
+
+    fun addCustomStream(entry: CustomStreamEntry) {
+        val current = getCustomStreams().toMutableList()
+        current.removeAll { it.uriString == entry.uriString }
+        current.add(0, entry)
+        saveCustomStreamEntries(current)
+    }
+
+    fun removeCustomStream(uriString: String) {
+        val updated = getCustomStreams().filterNot { it.uriString == uriString }
+        saveCustomStreamEntries(updated)
+    }
+
+    private fun saveCustomStreamEntries(list: List<CustomStreamEntry>) {
+        val arr = JSONArray()
+        list.forEach { item ->
+            arr.put(
+                JSONObject().apply {
+                    put("uriString", item.uriString)
+                    put("title", item.title)
+                    put("folderName", item.folderName)
+                    put("durationMs", item.durationMs)
+                    put("width", item.width)
+                    put("height", item.height)
+                    put("frameRate", item.frameRate.toDouble())
+                    put("sizeBytes", item.sizeBytes)
+                    put("addedSec", item.addedSec)
+                    put("thumbnailUrl", item.thumbnailUrl)
+                }
+            )
+        }
+        prefs.edit().putString(KEY_CUSTOM_STREAMS, arr.toString()).apply()
+    }
+
+    fun getCustomStreams(): List<CustomStreamEntry> {
+        val raw = prefs.getString(KEY_CUSTOM_STREAMS, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    add(
+                        CustomStreamEntry(
+                            uriString = obj.getString("uriString"),
+                            title = obj.getString("title"),
+                            folderName = obj.optString("folderName", "Custom Streams"),
+                            durationMs = obj.optLong("durationMs", 120_000L),
+                            width = obj.optInt("width", 1920),
+                            height = obj.optInt("height", 1080),
+                            frameRate = obj.optDouble("frameRate", 60.0).toFloat(),
+                            sizeBytes = obj.optLong("sizeBytes", 0L),
+                            addedSec = obj.optLong("addedSec", System.currentTimeMillis() / 1000L),
+                            thumbnailUrl = obj.optString("thumbnailUrl", "")
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    var autoCheckUpdates: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_CHECK_UPDATES, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_AUTO_CHECK_UPDATES, value).apply()
+        }
+
+    var ignoredNoticeIds: Set<String>
+        get() = prefs.getStringSet(KEY_IGNORED_NOTICE_IDS, emptySet())?.toSet() ?: emptySet()
+        set(value) {
+            prefs.edit().putStringSet(KEY_IGNORED_NOTICE_IDS, value.toSet()).apply()
+        }
+
+    fun addIgnoredNoticeId(noticeId: String) {
+        val trimmed = noticeId.trim()
+        if (trimmed.isEmpty()) return
+        val updated = ignoredNoticeIds.toMutableSet().apply { add(trimmed) }
+        ignoredNoticeIds = updated
+    }
+
+    var dismissedHomepageNoticeIds: Set<String>
+        get() = prefs.getStringSet(KEY_DISMISSED_HOMEPAGE_NOTICE_IDS, emptySet())?.toSet() ?: emptySet()
+        set(value) {
+            prefs.edit().putStringSet(KEY_DISMISSED_HOMEPAGE_NOTICE_IDS, value.toSet()).apply()
+        }
+
+    fun addDismissedHomepageNoticeId(noticeId: String) {
+        val trimmed = noticeId.trim()
+        if (trimmed.isEmpty()) return
+        val updated = LinkedHashSet<String>(dismissedHomepageNoticeIds).apply {
+            remove(trimmed)
+            add(trimmed)
+        }
+        val bounded = if (updated.size > MAX_DISMISSED_HOMEPAGE_NOTICE_IDS) {
+            updated.toList().takeLast(MAX_DISMISSED_HOMEPAGE_NOTICE_IDS).toSet()
+        } else {
+            updated.toSet()
+        }
+        dismissedHomepageNoticeIds = bounded
+    }
+
+    var homepageNoticeEtag: String
+        get() = prefs.getString(KEY_HOMEPAGE_NOTICE_ETAG, "") ?: ""
+        set(value) {
+            prefs.edit().putString(KEY_HOMEPAGE_NOTICE_ETAG, value).apply()
+        }
+
+    var homepageNoticeCachedJson: String
+        get() = prefs.getString(KEY_HOMEPAGE_NOTICE_CACHED_JSON, "") ?: ""
+        set(value) {
+            prefs.edit().putString(KEY_HOMEPAGE_NOTICE_CACHED_JSON, value).apply()
+        }
+
+    fun getRecentSettingsSearches(): List<String> {
+        val raw = prefs.getString(KEY_RECENT_SETTINGS_SEARCHES, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            val seen = HashSet<String>(arr.length())
+            buildList(MAX_RECENT_SETTINGS_SEARCHES) {
+                for (i in 0 until arr.length()) {
+                    val item = arr.optString(i, "").trim()
+                    if (item.isNotEmpty() && seen.add(item.lowercase(Locale.ROOT))) {
+                        add(item)
+                        if (size >= MAX_RECENT_SETTINGS_SEARCHES) break
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun addRecentSettingsSearch(query: String): List<String> {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return getRecentSettingsSearches()
+        val updated = buildList(MAX_RECENT_SETTINGS_SEARCHES) {
+            add(trimmed)
+            getRecentSettingsSearches().forEach { existing ->
+                if (!existing.equals(trimmed, ignoreCase = true) && size < MAX_RECENT_SETTINGS_SEARCHES) {
+                    add(existing)
+                }
+            }
+        }
+        val arr = JSONArray()
+        updated.forEach { arr.put(it) }
+        prefs.edit().putString(KEY_RECENT_SETTINGS_SEARCHES, arr.toString()).apply()
+        return updated
+    }
+
+    fun clearRecentSettingsSearches() {
+        prefs.edit().remove(KEY_RECENT_SETTINGS_SEARCHES).apply()
+    }
+
+    private fun progressKey(uriString: String): String = "video_progress_${uriString.hashCode()}"
+
+    companion object {
+        internal const val KEY_PERF_ENABLE_BACKDROP_BLUR = "onyx_perf_enable_backdrop_blur_v1"
+        internal const val KEY_PERF_ENABLE_NAV_BAR_ANIMATIONS = "onyx_perf_enable_nav_bar_animations_v1"
+        internal const val KEY_PERF_ENABLE_FOLDER_EFFECTS = "onyx_perf_enable_folder_effects_v1"
+        internal const val PREFS_NAME = "nocturne_prefs"
+        private const val KEY_SHOW_STARTUP_ANIMATION_FAST = "onyx_show_startup_animation_fast"
+        private const val KEY_DECODER_MODE = "default_decoder_mode"
+        private const val KEY_VIEW_MODE = "view_mode"
+        private const val KEY_LAYOUT_MODE = "layout_mode"
+        private const val KEY_FOLDER_VIEW_MODE = "folder_view_mode"
+        private const val KEY_CLEAN_LIST_FOLDER_STYLE = "folder_style_clean_list"
+        private const val KEY_COMPACT_LIST_FOLDER_STYLE = "folder_style_compact_list"
+        private const val KEY_GLASS_POCKETS_FOLDER_STYLE = "folder_style_glass_pockets"
+        private const val KEY_FOLIO_FOLDER_STYLE = "folder_style_folio"
+        private const val KEY_SORT_FIELD = "sort_field"
+        private const val KEY_SORT_ORDER = "sort_order"
+        private const val KEY_FOLDER_SORT_FIELD = "folder_sort_field"
+        private const val KEY_FOLDER_SORT_ORDER = "folder_sort_order"
+        private const val KEY_VIDEO_SORT_FIELD = "video_sort_field"
+        private const val KEY_VIDEO_SORT_ORDER = "video_sort_order"
+        private const val KEY_DOUBLE_TAP_SKIP = "double_tap_skip_sec"
+        private const val KEY_VOLUME_BOOST_ENABLED = "volume_boost_enabled"
+        internal const val KEY_EXTENDED_VOLUME_BOOST = "extended_volume_boost_enabled"
+        private const val KEY_BACKGROUND_PLAY = "background_play_enabled"
+        private const val KEY_NIGHT_MODE = "night_mode_enabled"
+        private const val KEY_VIRTUAL_BRIGHTNESS = "virtual_brightness"
+        private const val KEY_VIRTUAL_VOLUME = "virtual_volume"
+        private const val KEY_TOTAL_WATCHED_MS = "total_watched_ms"
+        private const val KEY_TOTAL_PLAYS_COUNT = "total_plays_count"
+        private const val KEY_LAST_PLAYED_URI = "last_played_uri"
+        private const val KEY_LAST_PUBLIC_LOCAL_VIDEO_URI = "last_public_local_video_uri"
+        private const val KEY_LAST_PLAYED_TITLE = "last_played_title"
+        private const val KEY_LAST_PLAYED_FOLDER = "last_played_folder"
+        private const val KEY_PINNED_RIBBON = "onyx_pinned_ribbon_ids_v3"
+        private const val KEY_CUSTOM_STREAMS = "custom_streams_json"
+        private const val KEY_ACTIVE_PLAYER_WAS_OPEN = "active_player_was_open"
+        private const val KEY_ACTIVE_PLAYER_URI = "active_player_uri"
+        private const val KEY_ACTIVE_PLAYER_TITLE = "active_player_title"
+        private const val KEY_ACTIVE_PLAYER_POSITION_MS = "active_player_position_ms"
+        private const val KEY_EXTERNAL_POS_LRU_ORDER = "onyx_ext_pos_lru_order_v1"
+        private const val KEY_AUTO_CHECK_UPDATES = "onyx_auto_check_updates_v1"
+        private const val KEY_IGNORED_NOTICE_IDS = "onyx_ignored_notice_ids_v1"
+        private const val KEY_DISMISSED_HOMEPAGE_NOTICE_IDS = "onyx_dismissed_homepage_notice_ids_v1"
+        private const val KEY_HOMEPAGE_NOTICE_ETAG = "onyx_homepage_notice_etag_v1"
+        private const val KEY_HOMEPAGE_NOTICE_CACHED_JSON = "onyx_homepage_notice_cached_json_v1"
+        private const val MAX_DISMISSED_HOMEPAGE_NOTICE_IDS = 60
+        private const val KEY_RECENT_SETTINGS_SEARCHES = "onyx_recent_settings_searches_v1"
+        private const val KEY_VAULT_LAYOUT_MODE = "onyx_vault_layout_mode_v1"
+        private const val KEY_VAULT_LAYOUT_MODE_V2 = "onyx_vault_layout_mode_v2"
+        internal const val KEY_VAULT_BIOMETRIC_ENABLED = "stage3_vault_biometric_enabled"
+        internal const val KEY_VAULT_BIOMETRIC_PROMPT_DISMISSED = "stage3_vault_biometric_prompt_dismissed"
+        internal const val MAX_EXTERNAL_FALLBACK_POSITIONS = 50
+        internal const val MAX_MANUAL_ZOOM_VIDEO_ENTRIES = 150
+        internal const val KEY_REM_MANUAL_ZOOM_ALL_VIDEOS = "onyx_rem_manual_zoom_all_videos"
+        internal const val KEY_REM_MANUAL_ZOOM_PER_VIDEO = "onyx_rem_manual_zoom_per_video"
+        internal const val KEY_MANUAL_ZOOM_GLOBAL_SCALE = "manual_zoom_scale_global"
+        internal const val KEY_MANUAL_ZOOM_VIDEO_SCALES = "onyx_manual_zoom_video_scales_v1"
+        internal const val KEY_REM_DISPLAY_ADJUSTMENTS_ALL_VIDEOS = "onyx_rem_state_display_adjustments_all_videos"
+        internal const val KEY_VIDEO_DISPLAY_ADJUSTMENTS = "onyx_video_display_adjustments_v1"
+        internal const val MAX_VIDEO_DISPLAY_ADJUSTMENT_ENTRIES = 150
+        internal const val KEY_SMART_CONTEXT_RESUME = "stage3_set_smart_context_resume"
+        internal const val KEY_TOP_MENU_SHOW_VAULT = "onyx_top_menu_show_vault_v1"
+        internal const val KEY_TOP_MENU_SHOW_LIBRARY = "onyx_top_menu_show_library_v1"
+        internal const val KEY_TOP_MENU_SHOW_NETWORK_STREAM = "onyx_top_menu_show_network_stream_v1"
+        internal const val KEY_HIDDEN_PLAYER_TOOL_IDS = "stage3_set_hidden_player_tool_ids"
+        internal const val KEY_APP_LANGUAGE_TAG = "stage3_set_app_language_tag"
+        internal const val KEY_FOLDER_LAST_PLAYED_MAP = "folder_last_played_map_json"
+        internal const val KEY_PLAYLIST_LAST_PLAYED_MAP = "playlist_last_played_map_json"
+        internal const val MAX_CONTEXT_LAST_PLAYED_ENTRIES = 200
+        private const val MAX_RECENT_SETTINGS_SEARCHES = 6
+
+        fun isStartupAnimationEnabled(context: Context): Boolean {
+            if (!com.example.model.ENABLE_STARTUP_ANIMATION_FEATURE) return false
+            return context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_SHOW_STARTUP_ANIMATION_FAST, true)
+        }
+
+        fun getSelectedAppIconSync(context: Context): com.example.model.AppIconStyle {
+            val raw = context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString("selected_app_icon", com.example.model.AppIconStyle.PURE_ONYX.name)
+            return com.example.model.AppIconStyle.entries.find { it.name == raw }
+                ?: com.example.model.AppIconStyle.PURE_ONYX
+        }
+
+        fun setSelectedAppIconSync(context: Context, style: com.example.model.AppIconStyle) {
+            context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString("selected_app_icon", style.name)
+                .commit()
+        }
+    }
+}
