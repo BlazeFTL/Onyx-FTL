@@ -48,54 +48,39 @@ def setting(source):
         '    <string name="meta_folder_size">Folder Size</string>\n',
         '    <string name="meta_folder_path">Folder Path</string>\n',
     )
-    source.replace(
-        LIBRARY,
-        "                            LocalOnyxSubtitleTagLookup provides subtitleTagLookup\n",
-        "                            LocalOnyxSubtitleTagLookup provides subtitleTagLookup,\n"
-        "                            LocalOnyxShowFolderPath provides globalSettings.showFolderPath\n",
-    )
 
 
 def lists(source):
-    source.before(
+    source.after_block(
         LIBRARY,
-        "                if (subtitleText.isNotEmpty()) {\n"
+        "if (subtitleText.isNotEmpty()) {\n"
         "                    Spacer(modifier = Modifier.height(2.dp))\n"
         "                    val formattedRowSub",
+        "{",
         line(16, "folder.path", "TextSecondary", "11.sp"),
     )
 
 
 def pockets(source):
-    source.before(
+    source.after_block(
         HOME,
         "                Spacer(modifier = Modifier.height(if (isThreeCol) 3.dp else 5.dp))\n",
+        "Text(",
         line(16, "folder.path", "if (onyxTheme.isMaterialExpressive) m3eSubtitleColor else TextSecondary", "9.5.sp"),
     )
-    source.before(
-        POCKETS,
-        "                Spacer(modifier = Modifier.height(3.dp))\n"
-        "                val formattedSub",
-        line(16, "folder.path", "frostedSubtitleColor", "9.5.sp"),
-    )
-    source.before(
-        POCKETS,
-        "                    Spacer(modifier = Modifier.height(2.dp))\n"
-        "                    val formattedTabSub",
-        line(20, "folder.path", "tabSpec.subtitleColor", "9.5.sp"),
-    )
-    source.before(
-        POCKETS,
-        "                    Spacer(modifier = Modifier.height(2.5.dp))\n"
-        "                    val formattedSleeveSub",
-        line(20, "folderPath", "sleeveSpec.subtitleColor", "9.sp"),
-    )
-    source.before(
-        POCKETS,
-        "                Spacer(modifier = Modifier.height(2.5.dp))\n"
-        "                val formattedAltSub",
-        line(16, "folderPath", "sleeveSubtitleColor", "9.sp"),
-    )
+    for indent, gap, name, path, color, size in (
+        (16, "3.dp", "formattedSub", "folder.path", "frostedSubtitleColor", "9.5.sp"),
+        (20, "2.dp", "formattedTabSub", "folder.path", "tabSpec.subtitleColor", "9.5.sp"),
+        (20, "2.5.dp", "formattedSleeveSub", "folderPath", "sleeveSpec.subtitleColor", "9.sp"),
+        (16, "2.5.dp", "formattedAltSub", "folderPath", "sleeveSubtitleColor", "9.sp"),
+    ):
+        pad = " " * indent
+        source.after_block(
+            POCKETS,
+            f"{pad}Spacer(modifier = Modifier.height({gap}))\n{pad}val {name}",
+            "Text(",
+            line(indent, path, color, size),
+        )
     source.replace(
         POCKETS,
         "        name = folder.name,\n"
@@ -119,26 +104,16 @@ def pockets(source):
 
 
 def folio(source):
-    source.before(
-        FOLIO,
-        "                if (data.subtitleText.isNotEmpty()) {\n"
-        "                    Spacer(modifier = Modifier.height(if (isMini)",
-        line(16, "data.folderPath", "folioSubtitleColor", "if (isMini) 8.sp else 9.sp"),
-    )
-    source.before(
-        FOLIO,
-        "                if (data.subtitleText.isNotEmpty()) {\n"
-        "                    Spacer(modifier = Modifier.height(2.dp))\n"
-        "                    val formattedUnboundSub",
-        line(16, "data.folderPath", "subtitleColor", "9.sp"),
-    )
-    source.before(
-        FOLIO,
-        "                if (data.subtitleText.isNotEmpty()) {\n"
-        "                    Spacer(modifier = Modifier.height(1.5.dp))\n"
-        "                    val formattedFolioUnboundSub",
-        line(16, "data.folderPath", "folioUnboundSubtitleColor", "9.sp"),
-    )
+    for gap, name, color, size in (
+        ("if (isMini)", "formattedFolioSub", "folioSubtitleColor", "if (isMini) 8.sp else 9.sp"),
+        ("2.dp)", "formattedUnboundSub", "subtitleColor", "9.sp"),
+        ("1.5.dp)", "formattedFolioUnboundSub", "folioUnboundSubtitleColor", "9.sp"),
+    ):
+        anchor = (
+            "if (data.subtitleText.isNotEmpty()) {\n"
+            f"                    Spacer(modifier = Modifier.height({gap}"
+        )
+        source.after_block(FOLIO, anchor, "{", line(16, "data.folderPath", color, size))
 
 
 def apply(source):
